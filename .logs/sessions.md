@@ -123,3 +123,8 @@ CTS plugin installed; fixed push-gate bug (rhorba/CTS branch fix/push-gate-comma
 
 ### [2026-11-27] SESSION_START (14)
 - Resumed from session 13. PR #14 merged (22b2380), main CI green. Branch feature/3.3-search-query cut from main.
+
+### [2026-11-27] SESSION_END (14)
+**Done:** Story 3.3 UNDERSTAND/BRAINSTORM (🟢 + price sort)/PLAN approved. B1 committed 401518b (StayAvailability, SearchableRoomTypes, resilience4j 2.3.0; spec+quality PASS). B2 code written (uncommitted): HotelSearchQuery + ES adapter, CircuitBreakingHotelSearchQuery, SearchBreakerConfig/Properties, SearchService, SearchCriteria (rooms ≤9, ≤30 nights, 10k window), per-room-type price filter; spec PASS, quality FAIL.
+**Next:** inspect uncommitted B2 tree (fix round stopped mid-way) → finish the 6 quality findings (month-crossing prefilter, index_not_found → unavailable, app.search.query-timeout 1s, maxPrice+0.005, timer in finally w/ outcome tag, half-open/slow-call tests) → re-run quality review → commit B2 → B3 (controller permitAll + validation, SearchIT incl. ES down, docs ADR-8) → VERIFY → SHIP.
+**Carry:** public search not rate-limited (ingress, Sprint 6) → add to risks; no hotel(city,name,id) index for fallback (YAGNI); 3.2 lows unchanged.

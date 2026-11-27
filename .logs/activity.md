@@ -417,3 +417,8 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - inventory StayAvailability (one SQL, NUMERIC sum*rooms, half-open), catalog SearchableRoomTypes (byHotel capacities, activeInCity fallback page), resilience4j 2.3.0 core+micrometer.
 - Spec review PASS; quality review PASS (3 lows: id-list cap → enforce at B2 caller; no hotel(city,name,id) index for fallback → YAGNI; confirm R4j micrometer binding in B2).
 - Tests: 403 unit green; StayAvailabilityIT 7, SearchableRoomTypesIT 6, neighbouring catalog/inventory ITs green.
+
+### [2026-11-27] [EXECUTE] — 3.3 B2 search core (in progress, uncommitted)
+- Implementer built ES query adapter, breaker decorator (R4j core, Micrometer bound), SearchService; spec review PASS.
+- Quality review FAIL: (H) month-crossing maxPrice prefilter drops valid hotels; (H) missing alias → 500 not fallback; (M) per-search timeout vs 5s socket timeout; (M) scaled_float lte cents bound; (L) time failures; (L) half-open/slow-call tests.
+- Fix round was running when owner ended the session; implementer stopped mid-fix. Working tree state unverified.
