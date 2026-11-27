@@ -53,6 +53,28 @@ interface RoomTypeJpaRepository extends JpaRepository<RoomTypeJpaEntity, UUID> {
         UUID getRoomTypeId();
     }
 
+    /**
+     * For SearchableRoomTypes: every room type of the given hotels that are ACTIVE, with its capacity, in one query
+     * ordered by hotel then room type id.
+     */
+    @Query("""
+            select r.hotelId as hotelId, r.id as roomTypeId, r.capacity as capacity from RoomTypeJpaEntity r
+            where r.hotelId in :hotelIds
+              and exists (select 1 from HotelJpaEntity h
+                          where h.id = r.hotelId and h.status = ma.nuzul.catalog.domain.HotelStatus.ACTIVE)
+            order by r.hotelId, r.id
+            """)
+    List<HotelRoomTypeCapacity> findActiveCapacitiesOf(@Param("hotelIds") Collection<UUID> hotelIds);
+
+    /** Projection of {@link #findActiveCapacitiesOf}. */
+    interface HotelRoomTypeCapacity {
+        UUID getHotelId();
+
+        UUID getRoomTypeId();
+
+        Short getCapacity();
+    }
+
     /** For other modules (BookableRoomTypes): the room type's hotel id, only when that hotel is ACTIVE. */
     @Query("""
             select r.hotelId from RoomTypeJpaEntity r

@@ -399,3 +399,21 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Summary: feature/3.2-search-index @ ae89684, PR #14 (https://github.com/rhorba/nuzul/pull/14), CI green; awaiting owner merge
 - Video: n/a — no user-facing UI change (backend + admin endpoint; search UI is a later story)
 - Status: complete
+### [2026-11-26 12:00] [CI] — PR #14 run 45811866148 GREEN @ 3c6df93 (logs commit)
+
+### [2026-11-27 10:00] [UNDERSTAND] — Story 3.3 GET /search
+- Track: Standard (public API + SQL + resilience; backend, DBA, security, tester touched).
+- Scope: public `GET /api/v1/search` — ES query (city, stars, amenities, coarse price) → one batched PG availability + exact stay price for the page → Resilience4j circuit breaker falling back to a degraded PG query (city + dates).
+- Env vars: none new (breaker/timeout thresholds as `app.search.*` properties with defaults).
+- Open: Resilience4j not yet a dependency; Spring Boot 4 starter compatibility to check.
+
+### [2026-11-27 10:30] [PLAN] — Story 3.3 (awaiting owner confirmation)
+- B1 ports+SQL: inventory StayAvailability (batched stay totals), catalog SearchableRoomTypes (capacities by hotel + fallback city page), resilience4j-circuitbreaker 2.3.0 core (no Boot 4 starter exists).
+- B2 search core: HotelSearchQuery port + ES impl (filters, price sort on checkIn month), SearchService (merge, exact price post-filter, breaker → PG fallback, latency timer).
+- B3 API: GET /api/v1/search (permitAll, validation caps), SearchIT incl. ES-down degraded path, docs (ADR-8, system design, security, test strategy).
+- [2026-11-27 10:40] Owner confirmed PLAN; EXECUTE B1 started.
+
+### [2026-11-27 11:15] [EXECUTE] — 3.3 B1 ports + SQL done
+- inventory StayAvailability (one SQL, NUMERIC sum*rooms, half-open), catalog SearchableRoomTypes (byHotel capacities, activeInCity fallback page), resilience4j 2.3.0 core+micrometer.
+- Spec review PASS; quality review PASS (3 lows: id-list cap → enforce at B2 caller; no hotel(city,name,id) index for fallback → YAGNI; confirm R4j micrometer binding in B2).
+- Tests: 403 unit green; StayAvailabilityIT 7, SearchableRoomTypesIT 6, neighbouring catalog/inventory ITs green.
