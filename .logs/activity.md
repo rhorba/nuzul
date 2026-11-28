@@ -422,3 +422,14 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Implementer built ES query adapter, breaker decorator (R4j core, Micrometer bound), SearchService; spec review PASS.
 - Quality review FAIL: (H) month-crossing maxPrice prefilter drops valid hotels; (H) missing alias → 500 not fallback; (M) per-search timeout vs 5s socket timeout; (M) scaled_float lte cents bound; (L) time failures; (L) half-open/slow-call tests.
 - Fix round was running when owner ended the session; implementer stopped mid-fix. Working tree state unverified.
+
+### [2026-11-28] [EXECUTE] — 3.3 B2 quality r1 fixes verified + finished
+- Working tree had all 6 fixes (month-crossing should-prefilter, index_not_found → SearchUnavailable, query-timeout 1s, +0.005 slack, timer in finally w/ outcome, half-open/slow tests).
+- Found: per-request RequestConfig responseTimeout is IGNORED by the Rest5 async HttpClient 5 (probe: 300 ms config, 8 s wait) → query timeout never worked. Fixed: ElasticsearchAsyncClient + future.get(timeout) + cancel (aborts exchange) → SocketTimeoutException → outage.
+- Added ITs: stay crossing into cheaper month, 1.13 slack bound, missing alias → SearchUnavailableException.
+- Tests: 101 search/arch unit + 56 IT (search + StayAvailability + SearchableRoomTypes) green. Quality r2 dispatched.
+
+### [2026-11-28] [EXECUTE] — 3.3 B2 done (quality r2 PASS)
+- r2 all 6 r1 items confirmed fixed. Applied: (M) slow-call threshold default 500ms + startup guard < query-timeout; (L) javadoc claim, CompletionException unwrap, @DurationMin/@NotNull on durations; interrupt-as-outage documented.
+- Open low: pool-release-after-cancel test (cancel chain verified by bytecode; deferred).
+- Tests: 102 unit + HotelSearchQueryIT 12/12 green.

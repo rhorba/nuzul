@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.io.UncheckedIOException;
 import java.net.ConnectException;
+import java.time.Duration;
 import ma.nuzul.search.application.HotelSearchIndex;
 import ma.nuzul.search.application.SearchProperties;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class SearchIndexBootstrapTest {
 
     @Test
     void ensuresTheAliasWhenEnabled() {
-        new SearchIndexBootstrap(index, new SearchProperties("hotels", true)).ensureIndex();
+        new SearchIndexBootstrap(index, new SearchProperties("hotels", true, Duration.ofSeconds(1))).ensureIndex();
 
         verify(index).ensureAliasExists();
     }
@@ -29,7 +30,7 @@ class SearchIndexBootstrapTest {
         doThrow(new UncheckedIOException(new ConnectException("Connection refused")))
                 .when(index)
                 .ensureAliasExists();
-        var bootstrap = new SearchIndexBootstrap(index, new SearchProperties("hotels", true));
+        var bootstrap = new SearchIndexBootstrap(index, new SearchProperties("hotels", true, Duration.ofSeconds(1)));
 
         assertThatCode(bootstrap::ensureIndex).doesNotThrowAnyException();
         verify(index).ensureAliasExists();
@@ -37,7 +38,7 @@ class SearchIndexBootstrapTest {
 
     @Test
     void doesNothingWhenDisabled() {
-        new SearchIndexBootstrap(index, new SearchProperties("hotels", false)).ensureIndex();
+        new SearchIndexBootstrap(index, new SearchProperties("hotels", false, Duration.ofSeconds(1))).ensureIndex();
 
         verifyNoInteractions(index);
     }

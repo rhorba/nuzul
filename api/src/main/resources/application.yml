@@ -103,10 +103,24 @@ app:
     alias: ${APP_SEARCH_ALIAS:hotels}
     # Create the index and alias at startup when missing. An unreachable cluster only logs a WARN.
     bootstrap-enabled: ${APP_SEARCH_BOOTSTRAP_ENABLED:true}
+    # Story 3.3: longest a public search waits for Elasticsearch (bounded wait + cancel on the async client, below the client-wide
+    # socket timeout above); a timeout counts as an outage for the breaker and the search is served from Postgres.
+    query-timeout: ${APP_SEARCH_QUERY_TIMEOUT:1s}
     listener:
       # Story 3.2: the search indexer (consumer group search-indexer) keeps the alias in sync from catalog-events.
       # Off: the index only changes on a reindex (POST /api/v1/admin/search/reindex).
       enabled: ${APP_SEARCH_LISTENER_ENABLED:true}
+    breaker:
+      # Story 3.3: circuit breaker "search" in front of Elasticsearch queries. Open: searches go straight to Postgres
+      # (degraded: name order, no amenity filter). Count-based over the last sliding-window-size calls, judged once
+      # minimum-number-of-calls were made; only outages (unreachable, timeout, 429, 5xx) and slow calls count.
+      failure-rate-threshold: ${APP_SEARCH_BREAKER_FAILURE_RATE_THRESHOLD:50}
+      slow-call-duration-threshold: ${APP_SEARCH_BREAKER_SLOW_CALL_DURATION_THRESHOLD:500ms}
+      slow-call-rate-threshold: ${APP_SEARCH_BREAKER_SLOW_CALL_RATE_THRESHOLD:50}
+      sliding-window-size: ${APP_SEARCH_BREAKER_SLIDING_WINDOW_SIZE:20}
+      minimum-number-of-calls: ${APP_SEARCH_BREAKER_MINIMUM_NUMBER_OF_CALLS:10}
+      wait-duration-in-open-state: ${APP_SEARCH_BREAKER_WAIT_DURATION_IN_OPEN_STATE:30s}
+      permitted-calls-in-half-open-state: ${APP_SEARCH_BREAKER_PERMITTED_CALLS_IN_HALF_OPEN_STATE:3}
   kafka:
     # Story 3.1: reservation-events and catalog-events are created at startup with these settings. Partitions cap
     # consumer parallelism (an aggregate's events stay on one partition); replicas must not exceed the broker count.
