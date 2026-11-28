@@ -135,3 +135,9 @@
 - Tests: HotelDocumentAssemblerTest 3/3 locally; production code unchanged since full verify (393 unit + 289 IT)
 - Security: pass (test-only change)
 - Status: pass
+
+### [2026-11-28 18:00] [VERIFY] — Story 3.3 GET /api/v1/search (B1–B3)
+- Tests: 431 unit + 322 IT passed / 0 failed (`./mvnw -B verify`, incl. SearchIT 8, HotelSearchQueryIT 12, StayAvailabilityIT, SearchableRoomTypesIT, Modularity + Hexagonal)
+- Security: pass — anonymous route is exact-path GET/HEAD only (others 401, tested); all params bounded, invalid → 400 even on degraded path; errors don't echo input; no secrets, no new dependencies. Open: no app rate limit (risk logged, Sprint 6 ingress).
+- Reviews: B2 spec PASS / quality PASS r2; B3 spec FAIL→fixed / quality PASS (medium + 2 lows fixed).
+- Status: pass

@@ -31,6 +31,34 @@ Consumers are idempotent: they record each processed event id.
 - **Relay.** `OutboxRelay` runs under ShedLock in one transaction per run. It sends rows in order and acknowledges each one, keyed by `aggregate_id` so one aggregate's events stay ordered. A row that fails for a permanent reason is parked after `app.outbox.max-attempts`, and the rows of other aggregates keep flowing. Published rows are deleted after `app.outbox.retention`. Every record has an `event-id` header (the row id) and an `event-type` header.
 - **Consuming.** `IdempotentConsumer.handleOnce` inserts `(consumer, event_id)` into `processed_event` (`ON CONFLICT DO NOTHING`) in the same transaction as the handler, so a handler failure rolls the claim back. The single `DefaultErrorHandler` retries 3 times (0.5, 1, 2 s), then publishes to `<topic>.DLT` on the same partition. A bad header or payload goes to the DLT at once. DLT records keep only the exception class names: messages and stack traces are dropped because they can carry PII. Offsets are committed per record. The consumer name is also the consumer group, so it must never be renamed (a new group replays the whole topic).
 
+### ADR-8: Public search: the index picks candidates, Postgres decides; breaker falls back to Postgres (story 3.3)
+**Context.** `GET /api/v1/search` must never show a hotel that cannot take the stay or a price that is not the real one,
+yet Elasticsearch only holds the cheapest rate per month and is updated asynchronously. Search must also survive an
+Elasticsearch outage without failing the guest app.
+
+**Decision.**
+- Elasticsearch filters (city, stars, all amenities, a coarse max-price pre-filter over every month the nights touch,
+  widened by half a cent for `scaled_float` flooring) and orders one page by the check-in month's price, then id.
+- Postgres then decides for that page only, in two batched queries: room types that fit (`capacity × rooms ≥ guests`) and
+  exact NUMERIC stay totals for those free and priced every night of [checkIn, checkOut). The exact min/max nightly
+  filter runs on those totals; each hotel shows its cheapest in-range room type. A page can therefore come back short.
+- A Resilience4j `search` breaker sits in the Elasticsearch adapter (the application only sees
+  `SearchUnavailableException`). Unreachable cluster, a 1 s per-search timeout, 429/5xx and a missing alias count as
+  outages; slow calls (≥ 500 ms, must stay below the timeout) count too; other errors are bugs and never open it.
+  Unavailable or open → the page comes from Postgres (active hotels in the city by name, no amenity filter), marked
+  `degraded: true`.
+- The timeout is a bounded wait on the async client plus `cancel()` (aborts the HTTP exchange): the Rest5 client's
+  per-request `RequestConfig` response timeout is ignored by the async HttpClient 5.
+
+**Rejected.**
+- Availability or exact prices in the index: inventory changes on every hold; the index would always be stale.
+- Resilience4j Spring Boot starter: none exists for Boot 4; the core library is wired by hand.
+- Fallback that also filters amenities in SQL: YAGNI while the fallback is a rare, degraded mode.
+
+**Consequences.** `hasMore` reflects the candidate source, not what survived. Deep paging is capped at the 10 000-result
+window. Breaker state and `search.latency{degraded,outcome}` are Micrometer meters. The endpoint is not rate-limited
+in the app (ingress limit, Sprint 6; risks log).
+
 ### ADR-7: Search reindex by alias swap, with an outbox catch-up (story 3.2)
 **Context.** The hotel index must be rebuildable (mapping change, data loss) with no window where search is empty or
 half-built, while the `search-indexer` keeps applying live catalog changes.

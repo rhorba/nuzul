@@ -433,3 +433,17 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - r2 all 6 r1 items confirmed fixed. Applied: (M) slow-call threshold default 500ms + startup guard < query-timeout; (L) javadoc claim, CompletionException unwrap, @DurationMin/@NotNull on durations; interrupt-as-outage documented.
 - Open low: pool-release-after-cancel test (cancel chain verified by bytecode; deferred).
 - Tests: 102 unit + HotelSearchQueryIT 12/12 green.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 started: controller/SecurityConfig/SearchIT dispatched to implementer; docs (ADR-8, system design, security, test strategy, risks) inline
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 implemented (mvnw verify: 431 unit + 321 IT green, JaCoCo 98.19% line); spec review dispatched
+- SearchController (permitAll GET only), SearchIT 7 tests (27 invalid queries, forced-open breaker → degraded). Deviations: lone blank amenities= → no filter; comma-split stars/amenities accepted.
+- Docs inline: ADR-8, system design API row + ES fallback row, security anonymous route, test strategy §Public search, risk: search not rate-limited.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 spec FAIL → fixed → quality dispatched
+- Spec gap: stars=4&stars= / stars=,4 → null element → NPE 500. Orchestrator fix: List<@NotNull @Min(1) @Max(5) Integer> + 2 SearchIT cases; SearchIT 7/7. Deviations (lone blank amenities, comma split) judged acceptable.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 done (quality PASS)
+- Fixed (orchestrator): (M) degraded-path 500s → checkIn < today + StayAvailability.BOOKING_WINDOW_DAYS (180, published on the inventory port), no control chars in city/amenities; (L) HEAD permitAll alongside GET; (L) breaker reset in @BeforeEach. SearchIT 8/8 (raw-param cases: MockMvc re-encodes %-escapes in templates).
+- Accepted: midnight-boundary flake in the "today is accepted" test (tiny window).
+- Docs: security route row (GET/HEAD, 180-day window, control chars), test strategy updated.

@@ -52,5 +52,11 @@ A new resource is not done until it has a row here.
 - `JdbcReindexLockIT`, `JdbcRecentCatalogChangesIT`: lock held only during the work and released after a failure; the catch-up query's window and filtering.
 - Unit: listener branches (payload hotelId, unknown type skipped, poison → DLT before claim); retry classification (ES outage and transient DB errors retried without limit, everything else bounded → DLT).
 
+## Public search (story 3.3)
+- `SearchIT`: anonymous 200 with exact NUMERIC totals and nightly prices, cheapest fitting room type, price order; sold-out night and too-big party drop the hotel; exact min/max; breaker forced open → 200 `degraded: true` from Postgres; every invalid parameter → 400 `VALIDATION_FAILED`, including raw values only Postgres would refuse (NUL, a year it cannot store, check-in past the 180-day window); HEAD is public, POST is not.
+- `HotelSearchQueryIT`: filters, inclusive max-price pre-filter incl. a stay crossing into a cheaper month and the half-cent `scaled_float` bound, sort and paging, unmapped month, missing alias → outage.
+- `StayAvailabilityIT`, `SearchableRoomTypesIT`: batched half-open stay totals; capacities and the fallback city page.
+- Unit: breaker (outages open it, other errors never do, half-open close/reopen, slow calls), query timeout against a server that never answers, `SearchService` merge/price/fallback/latency tags, criteria bounds.
+
 ## Coverage
 JaCoCo ≥ 80 % lines on `api` (CTS rule 6), enforced by the Sonar quality gate, which also requires 0 new bugs or vulnerabilities and ≤ 3 % duplication.

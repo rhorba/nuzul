@@ -10,6 +10,12 @@ import java.util.UUID;
 public interface StayAvailability {
 
     /**
+     * Nights can only be stocked and booked in [today, today + this many days) (the inventory booking window): a stay
+     * starting later can never be available, so callers may refuse it up front.
+     */
+    int BOOKING_WINDOW_DAYS = ma.nuzul.inventory.domain.BookingWindow.DAYS;
+
+    /**
      * For each given room type that has at least {@code rooms} free rooms ({@code total - reserved}) and a rate on
      * EVERY night of the half-open stay [checkIn, checkOut), the exact stay total: the sum of those nights'
      * {@code price_mad} times {@code rooms}, computed in SQL as NUMERIC, never a double. A room type with any night
