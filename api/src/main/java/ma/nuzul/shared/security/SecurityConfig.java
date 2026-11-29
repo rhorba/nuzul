@@ -2,6 +2,7 @@ package ma.nuzul.shared.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -26,6 +27,12 @@ class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
                                 "/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**")
+                        .permitAll()
+                        // Story 3.3: public hotel search, anonymous. GET (and HEAD, which MVC serves from the GET
+                        // mapping) only: other methods on the path stay closed.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/search")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/search")
                         .permitAll()
                         /*
                          * First authorization layer: decided in the filter chain, before Spring MVC parses and

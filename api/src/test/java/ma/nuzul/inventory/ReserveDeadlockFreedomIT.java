@@ -1,7 +1,6 @@
 package ma.nuzul.inventory;
 
 import static ma.nuzul.inventory.ReserveFixtures.inTransaction;
-import static ma.nuzul.inventory.ReserveFixtures.night;
 import static ma.nuzul.inventory.ReserveFixtures.race;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>To make this a regression guard, nothing may lock in night order by accident: the nights are stored in
  * DESCENDING physical (heap) order, and each reserve transaction turns index and bitmap scans off (SET LOCAL, test
  * side only), so a scan returns rows in heap order. Only an explicit ORDER BY night in the locking CTE keeps the
- * lock order ascending.
+ * lock order ascending. All nights lie in one month: room_inventory is partitioned by month, and rows of two partitions
+ * have no common heap order (a range crossing a month boundary made the precondition fail).
  *
  * <p>Effective database concurrency: {@value #WRITERS_DESCRIPTION}.
  */
@@ -74,6 +74,17 @@ class ReserveDeadlockFreedomIT {
         boolean covers(int night) {
             return night >= from && night < to;
         }
+    }
+
+    /*
+     * The first night of the month after ReserveFixtures.BASE_NIGHT: 31 to 61 days ahead, inside the booking window and
+     * the premade partitions, and NIGHTS + 1 nights (the last check-out included) always fit in that month.
+     */
+    private static final LocalDate MONTH_START =
+            ReserveFixtures.BASE_NIGHT.withDayOfMonth(1).plusMonths(1);
+
+    private static LocalDate night(int i) {
+        return MONTH_START.plusDays(i);
     }
 
     private static boolean isDeadlock(Throwable t) {

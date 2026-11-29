@@ -120,3 +120,18 @@ CTS plugin installed; fixed push-gate bug (rhorba/CTS branch fix/push-gate-comma
 **Done:** Story 3.2 complete and shipped: PR #14 open, CI green @ ae89684. B3 indexer + reindex (fc59d71; quality r1 HIGH stale JPA catch-up fixed with lock on dedicated connection + IT proving it), B4 hardening + docs (bc8f76b: alias self-heal, outage WARN, orphan cleanup, transient-DB retry; database §5, ADR-7, security role table, test strategy), CI tz fix (ae89684). Owner decisions: catch-up after swap; retry ES outages unbounded; all four B4 leftovers.
 **Next:** owner merges PR #14 → check main CI. Then next story per docs/stories-nuzul.md (search query API likely 3.3).
 **Carry (3.2 lows):** heal during reindex can fail the swap + heal WARN should say "run reindex"; QueryTimeoutException unbounded if statement_timeout added; remove_index must_exist(false); HotelSearchIndexIT leaves 2 test indices; setRetryListeners replaces (no add API in spring-kafka 4.1.2); Casablanca-zone tests are tzdata-sensitive (prefer fixed offsets). Older carries unchanged: keep consumer "notification" (3.4); gauge scrape on exhausted pool; DLT any-partition fallback; 2.5 lows; SonarCloud binding; Stripe refund Idempotency-Key; reconciliation job; 6.1 seeder guard; OneDrive target/ lock; Docker VM 7.6 GB tight.
+
+### [2026-11-27] SESSION_START (14)
+- Resumed from session 13. PR #14 merged (22b2380), main CI green. Branch feature/3.3-search-query cut from main.
+
+### [2026-11-27] SESSION_END (14)
+**Done:** Story 3.3 UNDERSTAND/BRAINSTORM (🟢 + price sort)/PLAN approved. B1 committed 401518b (StayAvailability, SearchableRoomTypes, resilience4j 2.3.0; spec+quality PASS). B2 code written (uncommitted): HotelSearchQuery + ES adapter, CircuitBreakingHotelSearchQuery, SearchBreakerConfig/Properties, SearchService, SearchCriteria (rooms ≤9, ≤30 nights, 10k window), per-room-type price filter; spec PASS, quality FAIL.
+**Next:** inspect uncommitted B2 tree (fix round stopped mid-way) → finish the 6 quality findings (month-crossing prefilter, index_not_found → unavailable, app.search.query-timeout 1s, maxPrice+0.005, timer in finally w/ outcome tag, half-open/slow-call tests) → re-run quality review → commit B2 → B3 (controller permitAll + validation, SearchIT incl. ES down, docs ADR-8) → VERIFY → SHIP.
+**Carry:** public search not rate-limited (ingress, Sprint 6) → add to risks; no hotel(city,name,id) index for fallback (YAGNI); 3.2 lows unchanged.
+
+### [2026-11-28] SESSION_START (15)
+Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-review → commit → B3.
+
+## SESSION_END 15 — 2026-11-29
+- Done: story 3.3 B2 + B3 (ES query with 1s bounded async timeout, circuit breaker + Postgres fallback, public GET /api/v1/search with validation, SearchIT, ADR-8). VERIFY: 431 unit + 322 IT, coverage 98.2%. PR #15 open, CI green after fixing a date-dependent bug in ReserveDeadlockFreedomIT (nights crossed a monthly partition).
+- Next: review/merge PR #15 (user), then story 3.4. Open items: no app-level rate limit on search (Sprint 6 ingress), pool-release-after-cancel test, midnight flake risk in SearchIT "today accepted".

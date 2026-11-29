@@ -42,3 +42,10 @@
 - Quality review of B1 (M3): listener writes during a reindex go to the old index and are dropped at the swap. B3 plan change: while the reindex holds its advisory lock, the listener also writes to the in-progress index (or reindex re-applies changes after swap). Replaces the "accepted limit" in the 3.2 plan.
 
 ### [2026-11-26] [CORRECTION] — 3.2 B3 resolves the 2026-11-25 live-write correction via catch-up (not dual-write); B3 also carries its ITs (implementer is test-first), B4 = docs + VERIFY + ship
+
+### [2026-11-28] [EXECUTE] — Rest5 per-request responseTimeout ignored (3.3 B2)
+- Plan said per-request RequestConfig; it does not work on the async client. Switched to async client bounded wait + cancel.
+
+### [2026-11-29 06:20] [CORRECTION] — Wrong first diagnosis of the ReserveDeadlockFreedomIT CI failure
+- What changed: the fixture retry (6d3979a) treated the failure as a page free-space flake; it was really a month-boundary range across the monthly partitions. Reverted and replaced with nights pinned to one month.
+- Lesson: a failure that repeats identically across retries is deterministic; check the schema (partitioning) before blaming storage luck.

@@ -1,5 +1,6 @@
 package ma.nuzul.catalog.adapter.out.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,4 +25,11 @@ interface HotelJpaRepository extends JpaRepository<HotelJpaEntity, UUID> {
     List<HotelJpaEntity> findByStatusOrderByIdAsc(HotelStatus status, Limit limit);
 
     List<HotelJpaEntity> findByStatusAndIdGreaterThanOrderByIdAsc(HotelStatus status, UUID afterId, Limit limit);
+
+    /* Offset pages for SearchableRoomTypes.activeInCity (the degraded search). A List result runs no count query;
+     * the id tie-break makes pages deterministic between hotels of the same name. */
+    List<HotelJpaEntity> findByStatusAndCityOrderByNameAscIdAsc(HotelStatus status, String city, Pageable pageable);
+
+    List<HotelJpaEntity> findByStatusAndCityAndStarsInOrderByNameAscIdAsc(
+            HotelStatus status, String city, Collection<Short> stars, Pageable pageable);
 }

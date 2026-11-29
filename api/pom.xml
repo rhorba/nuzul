@@ -22,6 +22,7 @@
 		<jib.version>3.5.2</jib.version>
 		<shedlock.version>7.10.1</shedlock.version>
 		<bucket4j.version>8.14.0</bucket4j.version>
+		<resilience4j.version>2.3.0</resilience4j.version>
 		<sonar.organization>rhorba</sonar.organization>
 		<sonar.projectKey>rhorba_nuzul</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -98,6 +99,18 @@
 			<groupId>com.bucket4j</groupId>
 			<artifactId>bucket4j_jdk17-lettuce</artifactId>
 			<version>${bucket4j.version}</version>
+		</dependency>
+
+		<!-- Story 3.3: circuit breaker around Elasticsearch search (no Boot 4 starter yet: plain modules). -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-circuitbreaker</artifactId>
+			<version>${resilience4j.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-micrometer</artifactId>
+			<version>${resilience4j.version}</version>
 		</dependency>
 
 		<dependency>

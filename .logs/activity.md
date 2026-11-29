@@ -399,3 +399,66 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Summary: feature/3.2-search-index @ ae89684, PR #14 (https://github.com/rhorba/nuzul/pull/14), CI green; awaiting owner merge
 - Video: n/a — no user-facing UI change (backend + admin endpoint; search UI is a later story)
 - Status: complete
+### [2026-11-26 12:00] [CI] — PR #14 run 45811866148 GREEN @ 3c6df93 (logs commit)
+
+### [2026-11-27 10:00] [UNDERSTAND] — Story 3.3 GET /search
+- Track: Standard (public API + SQL + resilience; backend, DBA, security, tester touched).
+- Scope: public `GET /api/v1/search` — ES query (city, stars, amenities, coarse price) → one batched PG availability + exact stay price for the page → Resilience4j circuit breaker falling back to a degraded PG query (city + dates).
+- Env vars: none new (breaker/timeout thresholds as `app.search.*` properties with defaults).
+- Open: Resilience4j not yet a dependency; Spring Boot 4 starter compatibility to check.
+
+### [2026-11-27 10:30] [PLAN] — Story 3.3 (awaiting owner confirmation)
+- B1 ports+SQL: inventory StayAvailability (batched stay totals), catalog SearchableRoomTypes (capacities by hotel + fallback city page), resilience4j-circuitbreaker 2.3.0 core (no Boot 4 starter exists).
+- B2 search core: HotelSearchQuery port + ES impl (filters, price sort on checkIn month), SearchService (merge, exact price post-filter, breaker → PG fallback, latency timer).
+- B3 API: GET /api/v1/search (permitAll, validation caps), SearchIT incl. ES-down degraded path, docs (ADR-8, system design, security, test strategy).
+- [2026-11-27 10:40] Owner confirmed PLAN; EXECUTE B1 started.
+
+### [2026-11-27 11:15] [EXECUTE] — 3.3 B1 ports + SQL done
+- inventory StayAvailability (one SQL, NUMERIC sum*rooms, half-open), catalog SearchableRoomTypes (byHotel capacities, activeInCity fallback page), resilience4j 2.3.0 core+micrometer.
+- Spec review PASS; quality review PASS (3 lows: id-list cap → enforce at B2 caller; no hotel(city,name,id) index for fallback → YAGNI; confirm R4j micrometer binding in B2).
+- Tests: 403 unit green; StayAvailabilityIT 7, SearchableRoomTypesIT 6, neighbouring catalog/inventory ITs green.
+
+### [2026-11-27] [EXECUTE] — 3.3 B2 search core (in progress, uncommitted)
+- Implementer built ES query adapter, breaker decorator (R4j core, Micrometer bound), SearchService; spec review PASS.
+- Quality review FAIL: (H) month-crossing maxPrice prefilter drops valid hotels; (H) missing alias → 500 not fallback; (M) per-search timeout vs 5s socket timeout; (M) scaled_float lte cents bound; (L) time failures; (L) half-open/slow-call tests.
+- Fix round was running when owner ended the session; implementer stopped mid-fix. Working tree state unverified.
+
+### [2026-11-28] [EXECUTE] — 3.3 B2 quality r1 fixes verified + finished
+- Working tree had all 6 fixes (month-crossing should-prefilter, index_not_found → SearchUnavailable, query-timeout 1s, +0.005 slack, timer in finally w/ outcome, half-open/slow tests).
+- Found: per-request RequestConfig responseTimeout is IGNORED by the Rest5 async HttpClient 5 (probe: 300 ms config, 8 s wait) → query timeout never worked. Fixed: ElasticsearchAsyncClient + future.get(timeout) + cancel (aborts exchange) → SocketTimeoutException → outage.
+- Added ITs: stay crossing into cheaper month, 1.13 slack bound, missing alias → SearchUnavailableException.
+- Tests: 101 search/arch unit + 56 IT (search + StayAvailability + SearchableRoomTypes) green. Quality r2 dispatched.
+
+### [2026-11-28] [EXECUTE] — 3.3 B2 done (quality r2 PASS)
+- r2 all 6 r1 items confirmed fixed. Applied: (M) slow-call threshold default 500ms + startup guard < query-timeout; (L) javadoc claim, CompletionException unwrap, @DurationMin/@NotNull on durations; interrupt-as-outage documented.
+- Open low: pool-release-after-cancel test (cancel chain verified by bytecode; deferred).
+- Tests: 102 unit + HotelSearchQueryIT 12/12 green.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 started: controller/SecurityConfig/SearchIT dispatched to implementer; docs (ADR-8, system design, security, test strategy, risks) inline
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 implemented (mvnw verify: 431 unit + 321 IT green, JaCoCo 98.19% line); spec review dispatched
+- SearchController (permitAll GET only), SearchIT 7 tests (27 invalid queries, forced-open breaker → degraded). Deviations: lone blank amenities= → no filter; comma-split stars/amenities accepted.
+- Docs inline: ADR-8, system design API row + ES fallback row, security anonymous route, test strategy §Public search, risk: search not rate-limited.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 spec FAIL → fixed → quality dispatched
+- Spec gap: stars=4&stars= / stars=,4 → null element → NPE 500. Orchestrator fix: List<@NotNull @Min(1) @Max(5) Integer> + 2 SearchIT cases; SearchIT 7/7. Deviations (lone blank amenities, comma split) judged acceptable.
+
+### [2026-11-28] [EXECUTE] — 3.3 B3 done (quality PASS)
+- Fixed (orchestrator): (M) degraded-path 500s → checkIn < today + StayAvailability.BOOKING_WINDOW_DAYS (180, published on the inventory port), no control chars in city/amenities; (L) HEAD permitAll alongside GET; (L) breaker reset in @BeforeEach. SearchIT 8/8 (raw-param cases: MockMvc re-encodes %-escapes in templates).
+- Accepted: midnight-boundary flake in the "today is accepted" test (tiny window).
+- Docs: security route row (GET/HEAD, 180-day window, control chars), test strategy updated.
+
+### [2026-11-29 05:38] [CI] — PR #15 run 46229522396: RED
+- web: pass. api: fail, 1 of 322 IT. The precondition check in `ReserveDeadlockFreedomIT` failed: the heap order was not the reverse of night order, because the last 3 rows landed on an earlier page with free space. This is an environmental flake in an inventory test from an earlier story; no 3.3 code is involved.
+- Fix: the fixture now retries on a fresh room type, up to 5 times, until the heap order holds; the assertion is unchanged, so the guard stays as strong. All other work stopped until CI is green (rule 11).
+
+### [2026-11-29 06:00] [CI] — PR #15 run 46230923490: RED again
+- The same precondition failed on all 5 retries, so my first diagnosis (free space on another page) was wrong. Real cause: `room_inventory` is split into monthly partitions, and the test's nights (BASE_NIGHT = today+30, so 2026-12-29 to 2027-01-07) cross Dec/Jan. Rows in two partitions have no common physical order, so the precondition could never pass. This bug depends on the date: it has been in the test since story 1.4 and surfaced today.
+- Fix: the retry is reverted. The test's nights now start on the 1st of the month after BASE_NIGHT (31 to 61 days ahead, inside the booking window and the premade partitions), so all 11 dates stay in one month.
+
+### [2026-11-29 06:35] [CI] — PR #15 run 46232533569: GREEN
+- api verify + SonarCloud: pass (6m59s); images build + Trivy: pass; web: pass.
+
+### [2026-11-29 06:36] [SHIP] — Story 3.3 public search GET /api/v1/search
+- Summary: branch feature/3.3-search-query (401518b, d874e23, 3445c48, 6d3979a, 967a81b) pushed; PR https://github.com/rhorba/nuzul/pull/15 open to main, CI green. Video: n/a (no UI change).
+- Status: complete

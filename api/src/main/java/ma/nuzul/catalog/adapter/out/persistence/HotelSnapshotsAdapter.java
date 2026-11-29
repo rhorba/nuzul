@@ -44,6 +44,14 @@ class HotelSnapshotsAdapter implements HotelSnapshots {
         List<HotelJpaEntity> page = afterId == null
                 ? hotels.findByStatusOrderByIdAsc(HotelStatus.ACTIVE, Limit.of(limit))
                 : hotels.findByStatusAndIdGreaterThanOrderByIdAsc(HotelStatus.ACTIVE, afterId, Limit.of(limit));
+        return snapshotsOf(page);
+    }
+
+    /**
+     * The snapshots of already loaded hotels, in their order, with every room type id read in one batched query
+     * (none for an empty page). Shared with {@link SearchableRoomTypesAdapter}.
+     */
+    List<HotelSnapshot> snapshotsOf(List<HotelJpaEntity> page) {
         if (page.isEmpty()) {
             return List.of();
         }

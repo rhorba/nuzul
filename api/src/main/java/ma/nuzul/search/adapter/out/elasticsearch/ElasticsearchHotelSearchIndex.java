@@ -131,7 +131,8 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
         }
     }
 
-    private static boolean isIndexNotFound(ElasticsearchException e) {
+    /** A 404 for a missing index or alias, as opposed to a missing document. */
+    static boolean isIndexNotFound(ElasticsearchException e) {
         return e.status() == 404
                 && e.error() != null
                 && INDEX_NOT_FOUND.equals(e.error().type());

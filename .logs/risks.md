@@ -9,3 +9,7 @@
 
 ### [2026-11-26] [RISK] — search-indexer partition stall on persistent ES 5xx (owner-accepted trade-off)
 - Signal today: consumer lag on search-indexer only. Mitigation: WARN per outage retry + lag alert (observability backlog); runbook: fix cluster or reset offsets + reindex.
+
+### [2026-11-28] [RISK] — public GET /api/v1/search not rate-limited (story 3.3)
+- Anonymous, each call = 1 ES query + 2 PG queries (bounded by size ≤ 50, ≤ 30 nights, rooms ≤ 9). Scraping or a flood loads PG, more so when the breaker is open (fallback).
+- Mitigation: ingress rate limit in Sprint 6 (6.1 Helm/ingress); breaker caps ES impact. Impact: medium. Owner: DevOps, Sprint 6.

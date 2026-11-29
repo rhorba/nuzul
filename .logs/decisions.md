@@ -97,3 +97,8 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-11-26] [DECISION] — 3.2 B4 scope: owner picked all four review leftovers
 - Missing-alias self-heal; rate-limited WARN on outage retries; orphan <alias>-* index cleanup on swap; transient Postgres errors retried like ES outages in search-indexer.
+
+### [2026-11-27 10:15] [BRAINSTORM] — Story 3.3 search approach
+- Options: 🟢 page→batched PG availability, short pages, R4j core breaker + PG fallback, latency histogram · 🟡 + over-fetch/search_after + Redis hit cache · 🔴 + geo/full-text/sorts/bulkhead/dashboards.
+- Chosen (owner): 🟢 + sort by price asc (ES sort on minPriceByMonth.<checkIn month>).
+- Why: matches system-design §"search" and UX "sort by price"; YAGNI on fill-pages/cache until Sprint 4 UI shows need.
