@@ -455,3 +455,10 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-11-29 06:00] [CI] — PR #15 run 46230923490: RED again
 - The same precondition failed on all 5 retries, so my first diagnosis (free space on another page) was wrong. Real cause: `room_inventory` is split into monthly partitions, and the test's nights (BASE_NIGHT = today+30, so 2026-12-29 to 2027-01-07) cross Dec/Jan. Rows in two partitions have no common physical order, so the precondition could never pass. This bug depends on the date: it has been in the test since story 1.4 and surfaced today.
 - Fix: the retry is reverted. The test's nights now start on the 1st of the month after BASE_NIGHT (31 to 61 days ahead, inside the booking window and the premade partitions), so all 11 dates stay in one month.
+
+### [2026-11-29 06:35] [CI] — PR #15 run 46232533569: GREEN
+- api verify + SonarCloud: pass (6m59s); images build + Trivy: pass; web: pass.
+
+### [2026-11-29 06:36] [SHIP] — Story 3.3 public search GET /api/v1/search
+- Summary: branch feature/3.3-search-query (401518b, d874e23, 3445c48, 6d3979a, 967a81b) pushed; PR https://github.com/rhorba/nuzul/pull/15 open to main, CI green. Video: n/a (no UI change).
+- Status: complete
