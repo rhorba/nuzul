@@ -146,3 +146,8 @@
 - Tests: 431 unit + 322 IT passed, 0 failed (full ./mvnw -B verify)
 - Security: pass (test-only change)
 - Status: pass
+
+### [2026-11-29 06:20] [VERIFY] — CI fix v2: ReserveDeadlockFreedomIT nights pinned to one month (one partition)
+- Tests: 431 unit + 322 IT passed, 0 failed (full ./mvnw -B verify)
+- Security: pass (test-only change)
+- Status: pass

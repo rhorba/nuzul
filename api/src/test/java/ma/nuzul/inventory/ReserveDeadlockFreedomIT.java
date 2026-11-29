@@ -1,7 +1,6 @@
 package ma.nuzul.inventory;
 
 import static ma.nuzul.inventory.ReserveFixtures.inTransaction;
-import static ma.nuzul.inventory.ReserveFixtures.night;
 import static ma.nuzul.inventory.ReserveFixtures.race;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>To make this a regression guard, nothing may lock in night order by accident: the nights are stored in
  * DESCENDING physical (heap) order, and each reserve transaction turns index and bitmap scans off (SET LOCAL, test
  * side only), so a scan returns rows in heap order. Only an explicit ORDER BY night in the locking CTE keeps the
- * lock order ascending.
+ * lock order ascending. All nights lie in one month: room_inventory is partitioned by month, and rows of two partitions
+ * have no common heap order (a range crossing a month boundary made the precondition fail).
  *
  * <p>Effective database concurrency: {@value #WRITERS_DESCRIPTION}.
  */
@@ -48,7 +48,6 @@ class ReserveDeadlockFreedomIT {
 
     private static final String DEADLOCK_DETECTED = "40P01";
     private static final int NIGHTS = 10;
-    private static final int HEAP_ORDER_ATTEMPTS = 5;
     private static final int INITIAL_TOTAL = 40;
     private static final int RESERVES = 240;
     private static final int UPSERTS = 60;
@@ -77,6 +76,17 @@ class ReserveDeadlockFreedomIT {
         }
     }
 
+    /*
+     * The first night of the month after ReserveFixtures.BASE_NIGHT: 31 to 61 days ahead, inside the booking window and
+     * the premade partitions, and NIGHTS + 1 nights (the last check-out included) always fit in that month.
+     */
+    private static final LocalDate MONTH_START =
+            ReserveFixtures.BASE_NIGHT.withDayOfMonth(1).plusMonths(1);
+
+    private static LocalDate night(int i) {
+        return MONTH_START.plusDays(i);
+    }
+
     private static boolean isDeadlock(Throwable t) {
         for (Throwable c = t; c != null; c = c.getCause()) {
             if (c instanceof SQLException sql && DEADLOCK_DETECTED.equals(sql.getSQLState())) {
@@ -84,15 +94,6 @@ class ReserveDeadlockFreedomIT {
             }
         }
         return false;
-    }
-
-    private static boolean isDescending(List<LocalDate> nights) {
-        for (int i = 1; i < nights.size(); i++) {
-            if (!nights.get(i).isBefore(nights.get(i - 1))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     @Test
@@ -104,30 +105,18 @@ class ReserveDeadlockFreedomIT {
 
         var fx = new ReserveFixtures(jdbc);
         String owner = "owner-" + UUID.randomUUID();
-        UUID rt = null;
-        List<LocalDate> heapOrder = List.of();
-        /* The shared database has free space scattered by earlier tests, so the rows of one room type can straddle
-         * pages out of order. A fresh room type is tried until its rows lie in descending night order. */
-        for (int attempt = 0; attempt < HEAP_ORDER_ATTEMPTS; attempt++) {
-            rt = fx.roomType(owner);
-            for (int i = NIGHTS - 1; i >= 0; i--) {
-                fx.inventory(rt, night(i), INITIAL_TOTAL, 0);
-            }
-            /* A no-op update per night, last night first: each appends a new row version in that order. */
-            for (int i = NIGHTS - 1; i >= 0; i--) {
-                jdbc.update(
-                        "UPDATE room_inventory SET total = total WHERE room_type_id = ? AND night = ?", rt, night(i));
-            }
-            heapOrder = jdbc.queryForList(
-                    "SELECT night FROM room_inventory WHERE room_type_id = ? ORDER BY ctid", LocalDate.class, rt);
-            if (isDescending(heapOrder)) {
-                break;
-            }
+        UUID rt = fx.roomType(owner);
+        for (int i = NIGHTS - 1; i >= 0; i--) {
+            fx.inventory(rt, night(i), INITIAL_TOTAL, 0);
         }
-        assertThat(heapOrder)
+        /* A no-op update per night, last night first: each appends a new row version in that order. */
+        for (int i = NIGHTS - 1; i >= 0; i--) {
+            jdbc.update("UPDATE room_inventory SET total = total WHERE room_type_id = ? AND night = ?", rt, night(i));
+        }
+        assertThat(jdbc.queryForList(
+                        "SELECT night FROM room_inventory WHERE room_type_id = ? ORDER BY ctid", LocalDate.class, rt))
                 .as("precondition: heap order is the reverse of night order")
                 .isSortedAccordingTo(Comparator.reverseOrder());
-        UUID roomType = Objects.requireNonNull(rt);
 
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         List<Reserve> requests = new ArrayList<>();
@@ -141,7 +130,7 @@ class ReserveDeadlockFreedomIT {
                 jdbc.execute("SET LOCAL enable_indexscan = off");
                 jdbc.execute("SET LOCAL enable_bitmapscan = off");
                 jdbc.execute(FAST_DEADLOCK_DETECTION);
-                reservations.reserve(roomType, night(r.from()), night(r.to()), r.rooms());
+                reservations.reserve(rt, night(r.from()), night(r.to()), r.rooms());
             }));
         }
         for (int i = 0; i < UPSERTS; i++) {
@@ -158,7 +147,7 @@ class ReserveDeadlockFreedomIT {
             /* The service joins this transaction (REQUIRED), so the setting applies to its upsert too. */
             tasks.add(() -> inTransaction(tx, () -> {
                 jdbc.execute(FAST_DEADLOCK_DETECTION);
-                inventoryAdmin.setTotals(owner, roomType, changes);
+                inventoryAdmin.setTotals(owner, rt, changes);
             }));
         }
         List<Integer> order = new ArrayList<>();
@@ -206,10 +195,10 @@ class ReserveDeadlockFreedomIT {
                     .filter(i -> outcomes[i] == null && requests.get(i).covers(night))
                     .map(i -> requests.get(i).rooms())
                     .sum();
-            assertThat(fx.reserved(roomType, night(n)))
+            assertThat(fx.reserved(rt, night(n)))
                     .as("reserved on night %d == sum of successful reserves covering it", n)
                     .isEqualTo(expected);
-            assertThat(fx.reserved(roomType, night(n))).isLessThanOrEqualTo(fx.total(roomType, night(n)));
+            assertThat(fx.reserved(rt, night(n))).isLessThanOrEqualTo(fx.total(rt, night(n)));
         }
     }
 }

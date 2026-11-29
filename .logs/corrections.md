@@ -45,3 +45,7 @@
 
 ### [2026-11-28] [EXECUTE] — Rest5 per-request responseTimeout ignored (3.3 B2)
 - Plan said per-request RequestConfig; it does not work on the async client. Switched to async client bounded wait + cancel.
+
+### [2026-11-29 06:20] [CORRECTION] — Wrong first diagnosis of the ReserveDeadlockFreedomIT CI failure
+- What changed: the fixture retry (6d3979a) treated the failure as a page free-space flake; it was really a month-boundary range across the monthly partitions. Reverted and replaced with nights pinned to one month.
+- Lesson: a failure that repeats identically across retries is deterministic; check the schema (partitioning) before blaming storage luck.

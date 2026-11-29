@@ -19,3 +19,4 @@
 - [2026-11-26] Coverage: 98.4% (line; branch 92.7%) — story 3.2, 393 unit + 289 IT
 - [2026-11-28] Coverage: 98% (story 3.3: JaCoCo line 98.20% = 2344/2387, branch 92.59%; unit + IT)
 - [2026-11-29] Coverage: 98% (line 98.20%, branch 92.59%; after the ReserveDeadlockFreedomIT CI fix)
+- [2026-11-29] Coverage: 98% (line 98.20%, branch 92.59%; after the one-month fix in ReserveDeadlockFreedomIT)
