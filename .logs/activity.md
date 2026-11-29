@@ -447,3 +447,7 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Fixed (orchestrator): (M) degraded-path 500s → checkIn < today + StayAvailability.BOOKING_WINDOW_DAYS (180, published on the inventory port), no control chars in city/amenities; (L) HEAD permitAll alongside GET; (L) breaker reset in @BeforeEach. SearchIT 8/8 (raw-param cases: MockMvc re-encodes %-escapes in templates).
 - Accepted: midnight-boundary flake in the "today is accepted" test (tiny window).
 - Docs: security route row (GET/HEAD, 180-day window, control chars), test strategy updated.
+
+### [2026-11-29 05:38] [CI] — PR #15 run 46229522396: RED
+- web: pass. api: fail, 1 of 322 IT. The precondition check in `ReserveDeadlockFreedomIT` failed: the heap order was not the reverse of night order, because the last 3 rows landed on an earlier page with free space. This is an environmental flake in an inventory test from an earlier story; no 3.3 code is involved.
+- Fix: the fixture now retries on a fresh room type, up to 5 times, until the heap order holds; the assertion is unchanged, so the guard stays as strong. All other work stopped until CI is green (rule 11).

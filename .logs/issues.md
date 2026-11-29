@@ -141,3 +141,8 @@
 - Security: pass — anonymous route is exact-path GET/HEAD only (others 401, tested); all params bounded, invalid → 400 even on degraded path; errors don't echo input; no secrets, no new dependencies. Open: no app rate limit (risk logged, Sprint 6 ingress).
 - Reviews: B2 spec PASS / quality PASS r2; B3 spec FAIL→fixed / quality PASS (medium + 2 lows fixed).
 - Status: pass
+
+### [2026-11-29 06:05] [VERIFY] — CI fix: ReserveDeadlockFreedomIT heap-order precondition made robust
+- Tests: 431 unit + 322 IT passed, 0 failed (full ./mvnw -B verify)
+- Security: pass (test-only change)
+- Status: pass
