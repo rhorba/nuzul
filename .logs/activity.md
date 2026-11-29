@@ -462,3 +462,6 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-11-29 06:36] [SHIP] — Story 3.3 public search GET /api/v1/search
 - Summary: branch feature/3.3-search-query (401518b, d874e23, 3445c48, 6d3979a, 967a81b) pushed; PR https://github.com/rhorba/nuzul/pull/15 open to main, CI green. Video: n/a (no UI change).
 - Status: complete
+
+### [2026-11-29 06:50] [CI] — PR #15 run 46233428325 (logs commit e710fd3): GREEN
+- api, images, web: all pass.
