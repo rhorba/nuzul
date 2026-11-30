@@ -498,3 +498,13 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 
 ### [2026-11-30] [OPS] — Freed Docker VM memory for VERIFY (owner request)
 - Removed containers (volumes kept): madrasti-db, restoledger-postgres, moqawil-postgres-1 (running) + exited tabibdemo-*, mizan-*, da3m-dev-db. Kept hdra-* and nuzul.
+
+### [2026-11-30] [SHIP] — 3.4 pushed, PR opened
+- feature/3.4-notifier pushed (2cd9ac7, 08d6827, a1df864, ac8d47b); PR https://github.com/rhorba/nuzul/pull/16. CI watch started. Video: n/a (no UI change).
+
+### [2026-11-30] [CI] — PR #16 run 46514670544: GREEN
+- api verify + SonarCloud: pass (6m7s); images build + Trivy: pass; web: pass.
+
+### [2026-11-30] [SHIP] — Story 3.4 guest emails (notifier)
+- Summary: feature/3.4-notifier (2cd9ac7, 08d6827, a1df864, ac8d47b) pushed; PR https://github.com/rhorba/nuzul/pull/16 open to main, CI green. Sprint 3 stories complete once merged. Video: n/a (no UI change).
+- Status: complete

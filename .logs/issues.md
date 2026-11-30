@@ -165,3 +165,8 @@
 - Tests: 531 unit + 341 IT passed / 0 failed (spotless, Modulith, ArchUnit, JaCoCo checks met)
 - Security: pass (diff review: PII only in reservation table + SMTP message, logs ids only + Logback masking, no th:utext, no secrets; risks logged: SMTP STARTTLS for prod, FAILED-email ops path)
 - Status: pass
+
+### [2026-11-30] [VERIFY] — Session 16 log-only commit (after 3.4 SHIP)
+- Tests: n/a, the commit changes .logs/ only (no executable code); 3.4 code verified above and CI green on PR #16.
+- Security: pass (no code, no secrets)
+- Status: pass
