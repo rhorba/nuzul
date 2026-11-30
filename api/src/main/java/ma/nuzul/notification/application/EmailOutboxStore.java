@@ -17,10 +17,11 @@ public interface EmailOutboxStore {
     Optional<PendingEmail> claimNextDue(Instant now);
 
     /**
-     * Locks this row if it is still PENDING and no other transaction holds it, due or not: the second transaction that
-     * records a failure after the row's own transaction rolled back.
+     * Locks this row if it is still PENDING with the given attempt count and no other transaction holds it, due or
+     * not: the second transaction that records a failure after the row's own transaction rolled back. A row whose
+     * attempts changed meanwhile was handled by an overlapping run, so it answers empty and is left alone.
      */
-    Optional<PendingEmail> lockPending(UUID id);
+    Optional<PendingEmail> lockPending(UUID id, int attempts);
 
     void markSent(UUID id, Instant sentAt);
 

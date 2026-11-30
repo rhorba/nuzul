@@ -81,6 +81,33 @@ connection (no PgBouncer transaction pooling) and no `idle_session_timeout` shor
 Elasticsearch outages (IO, 429, 5xx) and transient Postgres errors without limit (1 s → 30 s, rate-limited WARN); a
 persistent failure therefore stalls the partition, visible as `search-indexer` consumer lag (risks log).
 
+### ADR-9: Guest emails through an email outbox drained by a ShedLock sender (story 3.4)
+**Context.** Confirmed, cancelled and expired reservations email the guest. Reservation events carry no PII (ADR-4),
+and SMTP is slow, can be down for long, and is not transactional, so the Kafka consumer must not send mail itself:
+an SMTP outage would burn its 3 retries and dead-letter the event, losing the email.
+
+**Decision.**
+- The `notification` consumer (name fixed, ADR-4) only inserts an `email_outbox` row (ids only, V7) inside its
+  `handleOnce` claim. Held and unknown types are claimed with no row. Its container retries Postgres outages without
+  limit (shared `ListenerErrorHandlers.withOutageRetry`, as the search indexer), so a DB failover never drops an email.
+- `EmailSenderJob` (ShedLock `notification-sender`) claims one due row per short transaction
+  (`FOR UPDATE SKIP LOCKED`), reads guest contact data through reservation's published `ReservationContacts` and the
+  hotel through `HotelSnapshots`, renders bilingual (French, then English) Thymeleaf HTML + text, sends
+  `multipart/alternative`, and marks the row in the same transaction.
+- **Stale rule** (owner decision): a row is sent only if the reservation's current status still equals its kind;
+  otherwise (e.g. a confirmation still retrying after the guest cancelled) it becomes `SKIPPED`.
+- Failures: attempts + 1, backoff min(30 s × 2^(n-1), 30 min), `FAILED` after 8 (≈ 2 h); a malformed address is
+  `FAILED` at once; an unexpected error counts as a failure so one poison row cannot block the queue. `last_error`
+  holds the exception class name only.
+- `notifications_sent_total{kind,outcome}` and the `notifications.failed` gauge; mail health is off (an SMTP outage
+  delays email, it does not make the API unhealthy).
+
+**Consequences.**
+- At-least-once: a crash between the SMTP server accepting a message and the commit resends it. The Message-ID is
+  `<event-id@nuzul>`, so receiving servers can drop the duplicate. Without SMTP transactions this cannot be closed.
+- No guest locale is stored: one bilingual email covers FR/EN (YAGNI).
+- The sender holds one row lock and one pooled connection during an SMTP exchange (5 s per socket operation).
+
 ### ADR-5: Auth through Keycloak; the API is a resource server
 The Angular app uses the OIDC code flow with PKCE (angular-auth-oidc-client). The API validates JWTs and maps realm roles to authorities.
 Hotel-admin scope is checked in the DB (`hotel.owner_sub = jwt.sub`), never from a claim alone.

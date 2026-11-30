@@ -4,12 +4,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.ExponentialBackOff;
 
@@ -74,36 +71,5 @@ public final class ListenerErrorHandlers {
         var backOff = new ExponentialBackOff(OUTAGE_INITIAL_INTERVAL_MS, OUTAGE_MULTIPLIER);
         backOff.setMaxInterval(OUTAGE_MAX_INTERVAL_MS);
         return backOff;
-    }
-
-    /**
-     * The first cause in {@code exception}'s chain that says Postgres is unavailable rather than the record or the code
-     * being wrong, or null. Such a failure passes once the database is back:
-     *
-     * <ul>
-     *   <li>{@link TransientDataAccessException}: Spring's "may succeed if retried" (query or lock timeout, deadlock,
-     *       a connection reset mid-statement, an exhausted pool).
-     *   <li>{@link DataAccessResourceFailureException}: Postgres unreachable, including
-     *       {@code CannotGetJdbcConnectionException}, its subclass.
-     *   <li>{@link CannotCreateTransactionException}: no connection to begin the claim's transaction with; the
-     *       transaction manager wraps the raw {@code SQLException}, so no DataAccessException is in the chain. It is
-     *       not a DataAccessException either, hence listed on its own.
-     * </ul>
-     *
-     * Every other DataAccessException (constraint violation, bad SQL, ...) is a bug or bad data: retrying it forever
-     * would block the partition for good, so it keeps the bounded retries and the DLT.
-     */
-    public static @Nullable Throwable databaseOutageCause(Throwable exception) {
-        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TransientDataAccessException
-                    || cause instanceof DataAccessResourceFailureException
-                    || cause instanceof CannotCreateTransactionException) {
-                return cause;
-            }
-            if (cause.getCause() == cause) {
-                return null;
-            }
-        }
-        return null;
     }
 }

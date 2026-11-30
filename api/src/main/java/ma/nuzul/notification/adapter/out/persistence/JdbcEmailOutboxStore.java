@@ -36,7 +36,7 @@ class JdbcEmailOutboxStore implements EmailOutboxStore {
     static final String LOCK_PENDING = """
             SELECT id, event_id, reservation_id, kind, attempts
             FROM email_outbox
-            WHERE id = :id AND status = 'PENDING'
+            WHERE id = :id AND status = 'PENDING' AND attempts = :attempts
             FOR UPDATE SKIP LOCKED
             """;
 
@@ -80,9 +80,10 @@ class JdbcEmailOutboxStore implements EmailOutboxStore {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<PendingEmail> lockPending(UUID id) {
+    public Optional<PendingEmail> lockPending(UUID id, int attempts) {
         return jdbc.sql(LOCK_PENDING)
                 .param("id", id)
+                .param("attempts", attempts)
                 .query(JdbcEmailOutboxStore::pendingEmail)
                 .optional();
     }

@@ -108,4 +108,11 @@ class SmtpMailSenderTest {
                 });
         verify(javaMail, never()).send(any(MimeMessage.class));
     }
+
+    @Test
+    void aFromAddressThatDoesNotParseFailsAtConstruction() {
+        assertThatThrownBy(() -> new SmtpMailSender(javaMail, "not an address <<"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("app.notification.from");
+    }
 }

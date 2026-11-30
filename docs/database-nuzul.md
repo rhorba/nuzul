@@ -69,6 +69,18 @@ ALTER TABLE outbox_event ADD COLUMN aggregate_id UUID NOT NULL,
 -- Consumer dedup (story 3.1): IdempotentConsumer inserts (consumer, event_id) ON CONFLICT DO NOTHING in the handler's
 -- transaction; a handler failure rolls the claim back, so the retry is handled.
 CREATE TABLE processed_event (consumer TEXT, event_id UUID, PRIMARY KEY (consumer, event_id));
+
+-- V7 (story 3.4, ADR-9): guest emails waiting to be sent. Filled by the "notification" consumer in its claim
+-- transaction, drained by the ShedLock email sender. Ids only, no PII: name and address are read from
+-- reservation when the email is sent. SENT/SKIPPED rows are deleted after app.notification.retention; FAILED kept.
+CREATE TABLE email_outbox (id UUID PRIMARY KEY, event_id UUID NOT NULL UNIQUE,  -- event_id = Message-ID
+  reservation_id UUID NOT NULL REFERENCES reservation(id),
+  kind TEXT NOT NULL CHECK (kind IN ('CONFIRMED','CANCELLED','EXPIRED')),
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','SENT','SKIPPED','FAILED')),
+  attempts INT NOT NULL DEFAULT 0 CHECK (attempts >= 0), next_attempt_at TIMESTAMPTZ NOT NULL,
+  last_error TEXT,  -- exception class name only, never a message
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), sent_at TIMESTAMPTZ);
+CREATE INDEX email_outbox_due ON email_outbox (next_attempt_at) WHERE status = 'PENDING';
 ```
 
 ### 2.1 Partitioning (pg_partman)

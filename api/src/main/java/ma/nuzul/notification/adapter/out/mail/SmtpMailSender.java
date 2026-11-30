@@ -27,7 +27,8 @@ import org.springframework.stereotype.Component;
  * <p>A failure is reported as an {@link EmailDeliveryException} carrying its class name only: an SMTP reply or an
  * address parser's message can quote the guest's address, so neither the message nor the cause travels further. A
  * recipient address that does not parse ({@link AddressException}) is permanent, since no retry can fix it; every
- * other failure is worth retrying.
+ * other failure is worth retrying. The From address is parsed once, at startup: a bad {@code app.notification.from}
+ * fails the boot instead of parking every email as a bad recipient.
  */
 @Component
 class SmtpMailSender implements MailSenderPort {
@@ -37,16 +38,21 @@ class SmtpMailSender implements MailSenderPort {
     private static final String UTF_8 = StandardCharsets.UTF_8.name();
 
     private final JavaMailSender javaMail;
-    private final String from;
+    private final InternetAddress from;
 
     @Autowired
     SmtpMailSender(JavaMailSender javaMail, NotificationProperties properties) {
         this(javaMail, properties.from());
     }
 
+    /** @throws IllegalArgumentException when {@code from} is not an address, so a bad setting fails startup */
     SmtpMailSender(JavaMailSender javaMail, String from) {
         this.javaMail = javaMail;
-        this.from = from;
+        try {
+            this.from = new InternetAddress(from, true);
+        } catch (AddressException e) {
+            throw new IllegalArgumentException("app.notification.from is not a valid address: " + from, e);
+        }
     }
 
     @Override
@@ -54,7 +60,7 @@ class SmtpMailSender implements MailSenderPort {
         MimeMessage message;
         try {
             message = javaMail.createMimeMessage();
-            message.setFrom(new InternetAddress(from, true));
+            message.setFrom(from);
             message.setRecipient(Message.RecipientType.TO, new InternetAddress(email.to(), true));
             message.setSubject(email.content().subject(), UTF_8);
             message.setContent(

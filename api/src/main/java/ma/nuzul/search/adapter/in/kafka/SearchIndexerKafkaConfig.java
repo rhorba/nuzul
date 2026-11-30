@@ -3,6 +3,7 @@ package ma.nuzul.search.adapter.in.kafka;
 import java.time.Clock;
 import ma.nuzul.search.application.SearchUnavailableException;
 import ma.nuzul.shared.outbox.ListenerErrorHandlers;
+import ma.nuzul.shared.persistence.DatabaseOutages;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.kafka.autoconfigure.ConcurrentKafkaListenerContainerFactoryConfigurer;
@@ -73,7 +74,7 @@ class SearchIndexerKafkaConfig {
      * The first cause in {@code exception}'s chain that says a dependency is down rather than the record or the code
      * being wrong, or null. Such a failure passes once the dependency is back, so the record waits for it instead of
      * being dead-lettered: a {@link SearchUnavailableException} (Elasticsearch unreachable, timed out, 429 or 5xx) or
-     * a Postgres outage ({@link ListenerErrorHandlers#databaseOutageCause}: transient data access failure, database
+     * a Postgres outage ({@link DatabaseOutages#cause}: transient data access failure, database
      * unreachable, no connection for the transaction). Every other failure keeps the bounded retries and the DLT.
      */
     static @Nullable Throwable outageCause(Throwable exception) {
@@ -85,7 +86,7 @@ class SearchIndexerKafkaConfig {
                 break;
             }
         }
-        return ListenerErrorHandlers.databaseOutageCause(exception);
+        return DatabaseOutages.cause(exception);
     }
 
     /** No max attempts and no max elapsed time: the record waits for the cluster (1 s growing to 30 s). */

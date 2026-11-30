@@ -2,6 +2,7 @@ package ma.nuzul.notification.adapter.in.kafka;
 
 import java.time.Clock;
 import ma.nuzul.shared.outbox.ListenerErrorHandlers;
+import ma.nuzul.shared.persistence.DatabaseOutages;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.kafka.autoconfigure.ConcurrentKafkaListenerContainerFactoryConfigurer;
 import org.springframework.context.annotation.Bean;
@@ -15,7 +16,7 @@ import org.springframework.util.backoff.BackOff;
 /**
  * The notification consumer's own listener container factory (story 3.4): Boot's settings (same configurer as the
  * default factory) and the standard error handler, except that a Postgres outage
- * ({@link ListenerErrorHandlers#databaseOutageCause}, anywhere in the cause chain) is retried without limit, every 1 s
+ * ({@link DatabaseOutages#cause}, anywhere in the cause chain) is retried without limit, every 1 s
  * growing to every 30 s, instead of 3 times (~3.5 s) and then to the DLT, which would lose the event's guest email for
  * a database blip. Other failures keep the bounded retries and the DLT; bad headers and payloads still go straight to
  * the DLT. While it waits, {@code OutageRetryLog} logs a WARN per stuck partition once a minute.
@@ -50,7 +51,6 @@ class NotificationKafkaConfig {
 
     /** {@code handler} with {@code outageBackOff} for Postgres outages, its own bounded back-off for the rest. */
     static DefaultErrorHandler withOutageRetry(DefaultErrorHandler handler, BackOff outageBackOff, Clock clock) {
-        return ListenerErrorHandlers.withOutageRetry(
-                handler, ListenerErrorHandlers::databaseOutageCause, outageBackOff, clock, LISTENER);
+        return ListenerErrorHandlers.withOutageRetry(handler, DatabaseOutages::cause, outageBackOff, clock, LISTENER);
     }
 }

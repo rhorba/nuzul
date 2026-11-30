@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Boot's default Logback setup (console always, rolling file only when logging.file.name / logging.file.path sets
+  LOG_FILE), plus email masking (security §5: PII never in logs). Boot 4.1 applies this file instead of its programmatic
+  DefaultLogbackConfiguration, so the includes below rebuild that default from the resources in spring-boot.jar.
+
+  Masking: the message words (%m, %msg, %message) and Boot's exception words (%wEx, its default, and %wex) are
+  re-registered with converters from ma.nuzul.shared.logging that mask any address ("jane.doe@example.com" becomes
+  "j***@example.com") in the message and in the whole rendered exception chain. Re-registering the built-in words, rather
+  than adding new ones, keeps Boot's patterns unchanged and also covers a custom logging.pattern.console/file that uses
+  them. Not covered: other exception words (%ex, %xEx, %throwable ...) set through logging.exception-conversion-word,
+  and a custom pattern with no exception word at all (Logback then appends a plain, unmasked %xEx).
+
+  Structured (JSON) logging (logging.structured.format.console/file) is not wired here: this file always uses the plain
+  pattern appenders. Enabling it means including structured-console-appender.xml / structured-file-appender.xml and
+  masking inside the JSON encoder (a StructuredLoggingJsonMembersCustomizer, or a custom StructuredLogFormatter, that
+  passes "message" and the stack trace through EmailMasker).
+-->
+<configuration>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+	<conversionRule conversionWord="m" class="ma.nuzul.shared.logging.EmailMaskingMessageConverter"/>
+	<conversionRule conversionWord="msg" class="ma.nuzul.shared.logging.EmailMaskingMessageConverter"/>
+	<conversionRule conversionWord="message" class="ma.nuzul.shared.logging.EmailMaskingMessageConverter"/>
+	<conversionRule conversionWord="wEx" class="ma.nuzul.shared.logging.EmailMaskingExtendedWhitespaceThrowableProxyConverter"/>
+	<conversionRule conversionWord="wex" class="ma.nuzul.shared.logging.EmailMaskingWhitespaceThrowableProxyConverter"/>
+
+	<include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+	<root level="INFO">
+		<appender-ref ref="CONSOLE"/>
+	</root>
+
+	<!-- Logback 1.5's Janino-free conditional: the <condition> right before <if> decides its branch. -->
+	<condition class="ch.qos.logback.core.boolex.IsPropertyDefinedCondition">
+		<key>LOG_FILE</key>
+	</condition>
+	<if>
+		<then>
+			<include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+			<root>
+				<appender-ref ref="FILE"/>
+			</root>
+		</then>
+	</if>
+</configuration>

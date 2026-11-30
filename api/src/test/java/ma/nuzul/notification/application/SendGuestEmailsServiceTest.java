@@ -60,16 +60,22 @@ class SendGuestEmailsServiceTest {
         }
 
         @Override
-        public Optional<PendingEmail> lockPending(UUID id) {
+        public Optional<PendingEmail> lockPending(UUID id, int attempts) {
             calls.add("lock " + id);
-            return Optional.ofNullable(locked.get(id));
+            return Optional.ofNullable(locked.get(id)).filter(row -> row.attempts() == attempts);
         }
 
         /** What lockPending answers: the rows still PENDING after a rollback (as the database would hold them). */
         final Map<UUID, PendingEmail> locked = new HashMap<>();
 
+        @Nullable
+        RuntimeException markSentFailure;
+
         @Override
         public void markSent(UUID id, Instant sentAt) {
+            if (markSentFailure != null) {
+                throw markSentFailure;
+            }
             calls.add("sent " + id + " at " + sentAt);
         }
 
@@ -520,6 +526,16 @@ class SendGuestEmailsServiceTest {
     void aRowAnotherRunTookMeanwhileIsLeftAlone() {
         PendingEmail poison = queue(EmailKind.CONFIRMED, "CONFIRMED", 0);
         store.locked.clear();
+        PendingEmail handledElsewhere = queue(EmailKind.CONFIRMED, "CONFIRMED", 0);
+        // An overlapping run already counted an attempt on this one: its attempts no longer match.
+        store.locked.put(
+                handledElsewhere.id(),
+                new PendingEmail(
+                        handledElsewhere.id(),
+                        handledElsewhere.eventId(),
+                        handledElsewhere.reservationId(),
+                        handledElsewhere.kind(),
+                        1));
 
         SendResult result = serviceSendingWith(email -> {
                     throw new IllegalStateException("bug");
@@ -527,7 +543,21 @@ class SendGuestEmailsServiceTest {
                 .sendDue();
 
         assertThat(result).isEqualTo(new SendResult(0, 0, 0, 0, Stop.DRAINED));
-        assertThat(store.calls).containsExactly("lock " + poison.id());
+        assertThat(store.calls).containsExactly("lock " + poison.id(), "lock " + handledElsewhere.id());
+        assertThat(outcomes).isEmpty();
+    }
+
+    @Test
+    void aFailureToMarkASentEmailEndsTheRunWithoutCountingAFailure() {
+        queue(EmailKind.CONFIRMED, "CONFIRMED", 0);
+        var failure = new IllegalStateException("update failed");
+        store.markSentFailure = failure;
+
+        assertThatThrownBy(() -> service().sendDue()).isSameAs(failure);
+
+        assertThat(sent).hasSize(1);
+        assertThat(store.calls).isEmpty(); // no lock, retry or failed mark
+        assertThat(outcomes).isEmpty();
     }
 
     @Test

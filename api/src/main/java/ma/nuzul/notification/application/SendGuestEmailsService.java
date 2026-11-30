@@ -13,7 +13,7 @@ import ma.nuzul.notification.domain.EmailKind;
 import ma.nuzul.notification.domain.EmailOutcome;
 import ma.nuzul.reservation.ReservationContact;
 import ma.nuzul.reservation.ReservationContacts;
-import ma.nuzul.shared.outbox.ListenerErrorHandlers;
+import ma.nuzul.shared.persistence.DatabaseOutages;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +48,7 @@ import org.springframework.transaction.support.TransactionOperations;
  *       in a second short transaction that locks the row again; the run then carries on with the next row.
  * </ul>
  *
- * A Postgres outage ({@link ListenerErrorHandlers#databaseOutageCause}) is not the row's fault: it rolls the row's
+ * A Postgres outage ({@link DatabaseOutages#cause}) is not the row's fault: it rolls the row's
  * transaction back without counting an attempt and ends the run; the next run tries the row again. So does any
  * exception from the claim or the marks themselves.
  *
@@ -234,7 +234,7 @@ class SendGuestEmailsService implements SendGuestEmailsUseCase {
 
     /** A Postgres outage as it is (ends the run, no attempt counted); anything else as a failure of the row. */
     private static RuntimeException unexpected(PendingEmail row, RuntimeException e) {
-        if (ListenerErrorHandlers.databaseOutageCause(e) != null) {
+        if (DatabaseOutages.cause(e) != null) {
             return e;
         }
         return new UnexpectedRowFailure(row, e.getClass().getSimpleName());
@@ -242,7 +242,7 @@ class SendGuestEmailsService implements SendGuestEmailsUseCase {
 
     /** Locks the rolled-back row again and records the failure; null when the row is no longer this run's. */
     private @Nullable Handled recordUnexpected(UnexpectedRowFailure failure) {
-        Optional<PendingEmail> row = store.lockPending(failure.row.id());
+        Optional<PendingEmail> row = store.lockPending(failure.row.id(), failure.row.attempts());
         if (row.isEmpty()) {
             return null;
         }

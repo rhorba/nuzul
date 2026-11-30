@@ -140,7 +140,7 @@ class EmailOutboxIT {
     }
 
     @Test
-    void lockPendingLocksAPendingRowWhetherDueOrNotAndNothingElse() {
+    void lockPendingLocksAPendingRowWithTheSameAttemptsWhetherDueOrNotAndNothingElse() {
         UUID eventId = UUID.randomUUID();
         UUID reservationId = reservation();
         enqueue(eventId, reservationId, EmailKind.CANCELLED);
@@ -149,11 +149,15 @@ class EmailOutboxIT {
                 eventId);
         UUID id = jdbc.queryForObject("SELECT id FROM email_outbox WHERE event_id = ?", UUID.class, eventId);
 
-        Optional<PendingEmail> pending = tx.execute(status -> store.lockPending(id));
+        Optional<PendingEmail> pending = tx.execute(status -> store.lockPending(id, 3));
         assertThat(pending).contains(new PendingEmail(id, eventId, reservationId, EmailKind.CANCELLED, 3));
 
+        // An overlapping run counted another attempt meanwhile: the row is no longer the one that failed.
+        Optional<PendingEmail> changed = tx.execute(status -> store.lockPending(id, 2));
+        assertThat(changed).isEmpty();
+
         jdbc.update("UPDATE email_outbox SET status = 'FAILED' WHERE id = ?", id);
-        Optional<PendingEmail> failed = tx.execute(status -> store.lockPending(id));
+        Optional<PendingEmail> failed = tx.execute(status -> store.lockPending(id, 3));
         assertThat(failed).isEmpty();
     }
 }
