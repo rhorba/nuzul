@@ -58,5 +58,11 @@ A new resource is not done until it has a row here.
 - `StayAvailabilityIT`, `SearchableRoomTypesIT`: batched half-open stay totals; capacities and the fallback city page.
 - Unit: breaker (outages open it, other errors never do, half-open close/reopen, slow calls), query timeout against a server that never answers, `SearchService` merge/price/fallback/latency tags, criteria bounds.
 
+## Guest emails (story 3.4)
+- `NotificationOutboxIT`: Kafka → `email_outbox` through the real `notification` listener: Confirmed gives one PENDING row; Held and unknown types are claimed with no row; a duplicate gives one row.
+- `EmailOutboxIT`, `ReservationContactsIT`: ON CONFLICT, MANDATORY transaction, FK, CHECKs, no PII columns, partial index; contact lookup.
+- `MailpitIT` (Mailpit Testcontainer, inbox read through its API): one bilingual `multipart/alternative` email with Message-ID `<event-id@nuzul>`; a superseded row is SKIPPED with no email; SMTP down → retried, then sent; max attempts → FAILED; retention deletes old SENT/SKIPPED and keeps FAILED.
+- Unit: backoff and stale rule, status transitions, poison row and bad address, template rendering (both languages, escaping, MAD rounding, CR/LF in the subject), outage retry vs DLT classification for the consumer, metrics, no guest name or address in logs or `last_error`, and email masking in log output.
+
 ## Coverage
 JaCoCo ≥ 80 % lines on `api` (CTS rule 6), enforced by the Sonar quality gate, which also requires 0 new bugs or vulnerabilities and ≤ 3 % duplication.

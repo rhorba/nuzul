@@ -20,3 +20,5 @@
 - [2026-11-28] Coverage: 98% (story 3.3: JaCoCo line 98.20% = 2344/2387, branch 92.59%; unit + IT)
 - [2026-11-29] Coverage: 98% (line 98.20%, branch 92.59%; after the ReserveDeadlockFreedomIT CI fix)
 - [2026-11-29] Coverage: 98% (line 98.20%, branch 92.59%; after the one-month fix in ReserveDeadlockFreedomIT)
+- [2026-11-30] Coverage: 98.25% (story 3.4, line, 2754/2803, unit + IT)
+- [2026-11-30] Coverage: n/a — log-only commit after 3.4 ship

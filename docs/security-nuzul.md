@@ -34,6 +34,11 @@ Admin routes are guarded twice: a request matcher in `SecurityConfig` and `@PreA
 
 ## 5. Data protection
 TLS everywhere (Traefik + Let's Encrypt). PII stays in Postgres only, never in ES or logs (Logback masking for email).
+*As built (story 3.4, ADR-9):* guest emails leave Postgres only in the SMTP message itself. Kafka events and
+`email_outbox` hold ids only; the sender reads name and address from `reservation` at send time. `last_error`, DLT
+records and `EmailDeliveryException` keep exception class names only. The records that carry guest data mask them in
+`toString`. Metric tags are kind and outcome only. As a last line of defence, `logback-spring.xml` masks any email
+address in log messages and stack traces (plain-text logs; JSON logging would need its own masking).
 S3 bucket is private; reads go through CloudFront with OAC, writes through 5-minute presigned PUTs limited to `image/jpeg|png|webp` and 5 MB.
 
 ## 6. Requirements for the dev team

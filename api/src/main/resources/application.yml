@@ -50,6 +50,19 @@ spring:
     password: ${ES_PASSWORD:}
     connection-timeout: 2s
     socket-timeout: 5s
+  mail:
+    # Story 3.4: guest emails (the notification sender). Mailpit in compose (SMTP 1025, UI 8025); a provider's SMTP
+    # relay in production. Short timeouts: one slow server must not hold a row lock and a connection for long, and
+    # the sender's startup guard counts these three toward its ShedLock lock.
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   security:
     oauth2:
       resourceserver:
@@ -65,6 +78,10 @@ management:
     elasticsearch:
       # Elasticsearch is a rebuildable search projection, never authoritative: bookings work without it, so it must not
       # turn health DOWN (story 3.2).
+      enabled: false
+    mail:
+      # Guest emails are queued (email_outbox) and retried: an SMTP outage delays them but never fails a request, so
+      # it must not turn health DOWN (story 3.4). The notifications.failed gauge shows emails it cost.
       enabled: false
   endpoints:
     web:
@@ -98,6 +115,29 @@ app:
     retention: ${APP_OUTBOX_RETENTION:P7D}
     # Nightly delete of rows published more than retention ago (Spring cron: sec min hour day month weekday).
     retention-cron: ${APP_OUTBOX_RETENTION_CRON:0 30 3 * * *}
+  notification:
+    # Story 3.4: guest emails. The consumer queues one email_outbox row per confirmed, cancelled or expired
+    # reservation; one replica at a time (ShedLock) sends due rows over SMTP (spring.mail), bilingual (fr, then en).
+    # An email whose reservation has since moved to another status is skipped (never sent stale). A failed send is
+    # retried after 30 s, doubling up to 30 min; the row is parked as FAILED (notifications.failed gauge) once it has
+    # failed max-attempts times.
+    from: ${MAIL_FROM:no-reply@nuzul.local}
+    listener:
+      # Consumer group "notification" on reservation-events (never rename it: see ReservationEventsListener).
+      enabled: ${APP_NOTIFICATION_LISTENER_ENABLED:true}
+    sender:
+      enabled: ${APP_NOTIFICATION_SENDER_ENABLED:true}
+    interval: ${APP_NOTIFICATION_INTERVAL:PT5S}
+    batch-size: ${APP_NOTIFICATION_BATCH_SIZE:50}
+    max-attempts: ${APP_NOTIFICATION_MAX_ATTEMPTS:8}
+    # A run stops starting sends after this long, so a slow SMTP server rarely keeps it past its 2-minute ShedLock
+    # lock (sizing check at startup: budget + the three mail.smtp timeouts + 10 s under the lock; the timeouts are per
+    # socket operation, so this is a heuristic). Overlapping runs never send a row twice: rows are locked one by one.
+    run-budget: ${APP_NOTIFICATION_RUN_BUDGET:PT30S}
+    # SENT rows are deleted this long after sending, SKIPPED rows this long after queueing; FAILED rows are kept.
+    retention: ${APP_NOTIFICATION_RETENTION:P7D}
+    # Nightly delete (Spring cron: sec min hour day month weekday), after the outbox's at 03:30.
+    retention-cron: ${APP_NOTIFICATION_RETENTION_CRON:0 45 3 * * *}
   search:
     # Story 3.2: searches and live writes go through this alias; reindex builds <alias>-<timestamp> and swaps it in.
     alias: ${APP_SEARCH_ALIAS:hotels}

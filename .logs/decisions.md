@@ -102,3 +102,13 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - Options: 🟢 page→batched PG availability, short pages, R4j core breaker + PG fallback, latency histogram · 🟡 + over-fetch/search_after + Redis hit cache · 🔴 + geo/full-text/sorts/bulkhead/dashboards.
 - Chosen (owner): 🟢 + sort by price asc (ES sort on minPriceByMonth.<checkIn month>).
 - Why: matches system-design §"search" and UX "sort by price"; YAGNI on fill-pages/cache until Sprint 4 UI shows need.
+
+### [2026-11-30] [BRAINSTORM] — 3.4 Notifier approach (owner pick)
+- Chosen: 🔴 Comprehensive — `email_outbox` table (V7) filled by the "notification" consumer inside handleOnce; ShedLock-scheduled sender renders Thymeleaf + sends via JavaMailSender with bounded retries/backoff, parks after max attempts, deletes sent rows after retention; plus notifications metric and Logback email masking (security §5).
+- Events: ReservationConfirmed, ReservationCancelled, ReservationExpired email the guest; ReservationHeld is claimed and ignored.
+- Language: bilingual FR + EN in one email → guest-locale column dropped (YAGNI, bilingual covers it).
+- Correction to the brainstorm wording: an email outbox shrinks the duplicate window (SMTP 250 then crash before marking sent) but cannot close it, SMTP is not transactional. Mitigation: deterministic Message-ID `<event-id@nuzul>` so receiving MTAs can dedupe.
+- Rejected: 🟢 (send inside consumer tx, SMTP outage burns Kafka retries → DLT), 🟡 (same + metrics/masking).
+
+### [2026-11-30] [EXECUTE] — 3.4 stale email rule (owner pick)
+- Skip superseded: the sender sends a row only if the reservation's current status still matches the email kind; otherwise the row becomes SKIPPED (V7 CHECK gains SKIPPED; V7 is unpushed, so edited in place). Rejected: send in event order, always send.

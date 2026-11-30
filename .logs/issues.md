@@ -151,3 +151,22 @@
 - Tests: 431 unit + 322 IT passed, 0 failed (full ./mvnw -B verify)
 - Security: pass (test-only change)
 - Status: pass
+
+### [2026-11-30] [ISSUE] — 3.4 email masking regex stack overflow (found in quality review, pre-commit)
+- Severity: high. EmailMasker unbounded domain repetition overflowed the stack on long dotted input; Error escapes log calls. Status: fixing (bounded repetition + fallback placeholder).
+
+### [2026-11-30] [VERIFY] — 3.4 full verify run 1 (a1df864)
+- Tests: 531 unit passed; 341 IT, 0 failures, 2 errors (RealmRoleWiringIT context load: Docker "Status 500" starting Kafka for the last new test context).
+- Cause: environmental, Docker VM 7.6 GB exhausted by ~15 cached test contexts (own PG/Kafka/Redis each) + ES + other projects' containers. No assertion failed.
+- Security: diff review pass (logs carry ids only, no th:utext, no secrets; SMTP STARTTLS gap logged to risks for Sprint 6).
+- Status: fail. Re-running after freeing Docker memory.
+
+### [2026-11-30 21:15] [VERIFY] — Story 3.4 notifier (a1df864), full mvnw verify run 2
+- Tests: 531 unit + 341 IT passed / 0 failed (spotless, Modulith, ArchUnit, JaCoCo checks met)
+- Security: pass (diff review: PII only in reservation table + SMTP message, logs ids only + Logback masking, no th:utext, no secrets; risks logged: SMTP STARTTLS for prod, FAILED-email ops path)
+- Status: pass
+
+### [2026-11-30] [VERIFY] — Session 16 log-only commit (after 3.4 SHIP)
+- Tests: n/a, the commit changes .logs/ only (no executable code); 3.4 code verified above and CI green on PR #16.
+- Security: pass (no code, no secrets)
+- Status: pass

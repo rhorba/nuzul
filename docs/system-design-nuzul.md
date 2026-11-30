@@ -228,15 +228,16 @@ Errors use RFC 9457 `application/problem+json` with a stable `code`.
 |---|---|
 | Elasticsearch | Search falls back to a degraded Postgres query (city, stars and dates; no amenity filter; ordered by name) behind the Resilience4j `search` breaker: 1 s per-search timeout, slow call ≥ 500 ms, opens at 50 % of the last 20 calls, 30 s open (ADR-8) |
 | Kafka | The outbox keeps rows unpublished; the poller retries, so nothing is lost and emails arrive late |
+| SMTP | Emails wait in `email_outbox` and are retried with backoff (30 s doubling, cap 30 min), then parked `FAILED` after 8 tries (`notifications.failed` gauge); bookings are unaffected (ADR-9) |
 | Redis | Idempotency falls back to the Postgres unique constraint; the cache is bypassed |
 | Payment provider timeout | The hold stays `HELD` and the payment `PENDING`; a retried confirm resumes the same payment (same provider idempotency key, no second charge); a reconciliation job (with the Stripe adapter) refunds charges whose hold expired |
 | Postgres | Hard dependency for booking: refuse (503) rather than guess. In prod: RDS Multi-AZ. Demo: nightly `pg_dump` to S3 with a restore drill |
 
 ### Observability
-- **Metrics** (Micrometer → Prometheus → Grafana): `reservations_held_total`, `reservations_confirmed_total`, `reservation_sold_out_total`, `holds_expired_total`, idempotency replays, and search latency histograms.
+- **Metrics** (Micrometer → Prometheus → Grafana): `reservations_held_total`, `reservations_confirmed_total`, `reservation_sold_out_total`, `holds_expired_total`, idempotency replays, search latency histograms, and `notifications_sent_total{kind,outcome}` with the `notifications.failed` gauge (story 3.4).
 - **Traces**: OpenTelemetry Java agent; one trace spans HTTP → SQL → Kafka publish → consumer.
 - **Logs**: JSON with `traceId`; shipped to Loki (cheaper on k3s than a full ELK stack, see trade-offs).
-- **Alerts**: oversell attempts at the DB constraint (should always be 0), outbox lag > 60 s, error rate > 1 %.
+- **Alerts**: oversell attempts at the DB constraint (should always be 0), outbox lag > 60 s, `notifications.failed` > 0, error rate > 1 %.
 
 ### Scaling further (designed, not built)
 Shard by `hotel_id`, since a reservation never spans hotels so shards never need to talk to each other. Add read replicas for hotel pages. Run active-passive in a second region with geo-routing (video chapter 1:45:19).

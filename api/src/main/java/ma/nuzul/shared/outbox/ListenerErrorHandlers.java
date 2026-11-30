@@ -1,19 +1,32 @@
 package ma.nuzul.shared.outbox;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.ExponentialBackOff;
 
 /**
  * The standard listener error handler ({@link KafkaConsumerConfig}: bounded retries, then the DLT; bad headers and
  * payloads straight to the DLT) as a fresh instance, for a module whose listener needs its own container factory and
- * adjusts the handler (the search indexer waits out an Elasticsearch outage instead of dead-lettering).
+ * adjusts the handler, plus the outage retry such listeners add to it: the search indexer waits out an Elasticsearch
+ * or Postgres outage, the notification consumer a Postgres outage, instead of dead-lettering the record.
  */
 public final class ListenerErrorHandlers {
 
     /** The property placeholder for the topics' partition count, which the DLT partitioning depends on. */
     public static final String PARTITIONS = OutboxTopicsConfig.PARTITIONS;
+
+    static final long OUTAGE_INITIAL_INTERVAL_MS = 1_000;
+    static final double OUTAGE_MULTIPLIER = 2.0;
+    static final long OUTAGE_MAX_INTERVAL_MS = 30_000;
+
+    /** At most one outage WARN per partition per this interval. */
+    public static final Duration OUTAGE_LOG_INTERVAL = Duration.ofMinutes(1);
 
     private ListenerErrorHandlers() {}
 
@@ -25,5 +38,38 @@ public final class ListenerErrorHandlers {
     /** The same classification with a given recoverer and back-off, so tests need neither a broker nor real waits. */
     public static DefaultErrorHandler standard(ConsumerRecordRecoverer recoverer, BackOff backOff) {
         return KafkaConsumerConfig.errorHandler(recoverer, backOff);
+    }
+
+    /**
+     * {@code handler} with {@code outageBackOff} for failures {@code outageCause} recognises as an outage, and its own
+     * (bounded) back-off for everything else; outage retries are logged by an {@link OutageRetryLog} named
+     * {@code listener}, paced on {@code clock}. Bad headers and payloads keep going straight to the DLT: they are not
+     * outages, and the handler's not-retryable classification still applies to them.
+     *
+     * <p>Trade-off: while the dependency is down, the listener's partitions stop at the failing record and fall behind
+     * instead of dead-lettering every record that arrives during the outage; they resume in order once it is back.
+     */
+    public static DefaultErrorHandler withOutageRetry(
+            DefaultErrorHandler handler,
+            Function<Throwable, @Nullable Throwable> outageCause,
+            BackOff outageBackOff,
+            Clock clock,
+            String listener) {
+        handler.setBackOffFunction((record, exception) -> outageCause.apply(exception) != null ? outageBackOff : null);
+        // An outage that ends in a different failure (or the reverse) starts that failure's own retry count afresh.
+        handler.setResetStateOnExceptionChange(true);
+        handler.setRetryListeners(new OutageRetryLog(listener, outageCause, clock, OUTAGE_LOG_INTERVAL));
+        return handler;
+    }
+
+    /**
+     * Retries every 1 s growing to every {@value #OUTAGE_MAX_INTERVAL_MS} ms, with no max attempts and no max elapsed
+     * time: the record waits for the dependency. The cap keeps each wait well inside {@code max.poll.interval.ms}, so
+     * the consumer never leaves its group while it waits.
+     */
+    public static ExponentialBackOff outageBackOff() {
+        var backOff = new ExponentialBackOff(OUTAGE_INITIAL_INTERVAL_MS, OUTAGE_MULTIPLIER);
+        backOff.setMaxInterval(OUTAGE_MAX_INTERVAL_MS);
+        return backOff;
     }
 }

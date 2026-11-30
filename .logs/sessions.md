@@ -135,3 +135,11 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 ## SESSION_END 15 — 2026-11-29
 - Done: story 3.3 B2 + B3 (ES query with 1s bounded async timeout, circuit breaker + Postgres fallback, public GET /api/v1/search with validation, SearchIT, ADR-8). VERIFY: 431 unit + 322 IT, coverage 98.2%. PR #15 open, CI green after fixing a date-dependent bug in ReserveDeadlockFreedomIT (nights crossed a monthly partition).
 - Next: review/merge PR #15 (user), then story 3.4. Open items: no app-level rate limit on search (Sprint 6 ingress), pool-release-after-cancel test, midnight flake risk in SearchIT "today accepted".
+
+### [2026-11-30] SESSION_START (16)
+- Resumed from session 15. PR #15 merged (b160c1d). Branch feature/3.4-notifier cut from main. Story 3.4 Notifier, Standard track.
+
+### [2026-11-30] SESSION_END (16)
+**Done:** Story 3.4 shipped: PR #16 open, CI green. Owner picks: 🔴 email outbox (V7) + ShedLock sender; Confirmed/Cancelled/Expired emails; bilingual FR+EN; skip superseded (SKIPPED). B1 2cd9ac7, B2 08d6827 (2 quality fix rounds), B3 a1df864 (Logback masking: quality caught a regex StackOverflowError, fixed before commit). VERIFY: 531 unit + 341 IT, coverage 98.25% (run 1 failed on Docker memory; freed other projects' containers on owner request, volumes kept).
+**Next:** owner merges PR #16 → check main CI → Sprint 3 retro → Sprint 4 (4.1 Angular shell, PrimeNG preset, i18n, OIDC login).
+**Carry:** SMTP STARTTLS for prod (Sprint 6, risk); FAILED-email runbook/alert (risk); masking over-masks a key glued to an address; JSON logging needs its own masking; V7 edited pre-push (local DBs that ran old V7 → flyway repair); test suite holds ~15 contexts' containers (~5 GB) — Docker VM 7.6 GB is the limit (consider spring.test.context.cache.maxSize); earlier carries unchanged (search not rate-limited, pool-release-after-cancel test, SearchIT midnight flake, 3.2 lows, SonarCloud binding, Stripe refund key, reconciliation job, 6.1 seeder guard).

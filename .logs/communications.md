@@ -71,3 +71,8 @@
 - Found: IDOR already covered per resource (HotelAdminIT, RoomTypeAdminIT, InventoryBulkIT, RateBulkIT, ConfirmIT, CancelIT); no GET reservation endpoint yet.
 - Env vars: none new (Redis already configured); limits become properties with defaults.
 - Branch: feature/2.5-rate-limits off main (PR #11 merged).
+
+### [2026-11-30] [UNDERSTAND] — Story 3.4 Notifier
+- Scope: replace the placeholder `ReservationEventsListener` log line (consumer "notification", name must not change) with real confirmation/cancellation emails (Thymeleaf) over SMTP (Mailpit in dev).
+- Facts: ReservationEvent carries no PII (by design), so the notifier must look up guest name/email (reservation table) and hotel name (catalog HotelSnapshots) in-process. No spring-boot-starter-mail/thymeleaf in pom yet. Env vars SMTP_HOST/PORT/USER/PASSWORD + MAIL_FROM already in .env.example (local values = Mailpit); prod values due Sprint 6.
+- Track: Standard (two modules' public APIs + new infra dependency; not auth/payments/migration).

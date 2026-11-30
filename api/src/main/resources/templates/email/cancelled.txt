@@ -1,0 +1,27 @@
+Réservation annulée
+
+Bonjour [[${guestName}]],
+
+Votre réservation à [[${hotelName}]], [[${city}]], a été annulée.
+
+Arrivée : [[${checkIn}]]
+Départ : [[${checkOut}]]
+Nuits : [[${nights}]]
+Chambres : [[${rooms}]]
+Total : [[${total}]]
+Référence : [[${reference}]]
+
+----------------------------------------
+
+Reservation cancelled
+
+Hello [[${guestName}]],
+
+Your reservation at [[${hotelName}]], [[${city}]], has been cancelled.
+
+Check-in: [[${checkIn}]]
+Check-out: [[${checkOut}]]
+Nights: [[${nights}]]
+Rooms: [[${rooms}]]
+Total: [[${total}]]
+Reference: [[${reference}]]
