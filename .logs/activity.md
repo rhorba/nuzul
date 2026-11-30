@@ -462,3 +462,39 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-11-29 06:36] [SHIP] — Story 3.3 public search GET /api/v1/search
 - Summary: branch feature/3.3-search-query (401518b, d874e23, 3445c48, 6d3979a, 967a81b) pushed; PR https://github.com/rhorba/nuzul/pull/15 open to main, CI green. Video: n/a (no UI change).
 - Status: complete
+
+### [2026-11-30] [PLAN] — Story 3.4 Notifier (owner approved)
+- B1 store + enqueue (V7 email_outbox, ReservationContacts API, listener enqueues Confirmed/Cancelled/Expired, Held skipped); B2 sender (mail+thymeleaf deps, bilingual templates, ShedLock sender w/ SKIP LOCKED + backoff + park, Message-ID <event-id@nuzul>, retention, metrics, MailpitIT); B3 Logback email masking, docs (ADR-9 etc.), VERIFY/SHIP.
+- Env defaults approved: APP_NOTIFICATION_SENDER_ENABLED=true, INTERVAL=PT5S, BATCH_SIZE=50, MAX_ATTEMPTS=8 (30 s doubling, cap 30 min), RUN_BUDGET=PT30S, RETENTION=P7D, RETENTION_CRON=0 45 3 * * *.
+
+### [2026-11-30] [EXECUTE] — 3.4 B1 dispatched to implementer (V7 email_outbox, ReservationContacts API, listener enqueue)
+
+### [2026-11-30] [EXECUTE] — 3.4 B1 done (spec PASS, quality PASS)
+- V7 email_outbox, EnqueueGuestEmailService + JdbcEmailOutbox, listener enqueues inside handleOnce, ReservationContacts API. mvnw verify: 439 unit + 334 IT green.
+- Quality mediums carried to B2: (1) DB outage > ~4 s dead-letters the event → confirmation email lost; add withOutageRetry like search indexer. (2) kind vs current status at send time (delayed CONFIRMED after cancel) — owner decision. Low: no sent_at index for retention (YAGNI).
+
+### [2026-11-30] [EXECUTE] — 3.4 B2 dispatched to implementer (sender job, bilingual templates, stale skip, retention, metrics, consumer outage retry, MailpitIT)
+
+### [2026-11-30] [EXECUTE] — 3.4 B2 implemented (spec PASS, quality PASS) → fix round
+- Sender job (1 tx/row, SKIP LOCKED, stale→SKIPPED, backoff 30 s doubling cap 30 min, FAILED at 8, Message-ID <event-id@nuzul>), bilingual Thymeleaf templates, retention job, metrics, shared outage retry for the notification consumer (OutageRetryLog moved search→shared), Mailpit singleton in TestcontainersConfiguration. Implementer full verify: 502 unit + 339 IT, JaCoCo 98.28%.
+- Fix round sent: (M) poison row never reaches FAILED; (M) top-level multipart/alternative; (L) guard wording, thymeleaf starter → plain lib, bad address parks at once, MailpitIT javadoc.
+- Deviations accepted: management.health.mail.enabled=false; APP_NOTIFICATION_LISTENER_ENABLED; direct HotelSnapshots/ReservationContacts use.
+
+### [2026-11-30] [EXECUTE] — 3.4 B2 done (fix round applied)
+- Poison row → second short tx records the failure (DB outage still rolls back without an attempt); top-level multipart/alternative; bad address FAILED at once; plain thymeleaf lib (no MVC view resolver); guard documented as heuristic. Targeted: 97 unit + 19 IT green. Fix round goes to quality re-review with B3.
+- B3 docs written inline: database V7, ADR-9, system design SMTP row, test strategy §Guest emails, .env.example APP_NOTIFICATION_*.
+
+### [2026-11-30] [EXECUTE] — 3.4 B3.1 Logback email masking (spec PASS) + B2 fix round re-review (quality PASS)
+- shared/logging EmailMasker + converters re-registering m/msg/message/wEx/wex in logback-spring.xml (j***@example.com, idempotent, '@' fast path); 13 new tests. Docs: security §5 as-built, observability metrics + notifications.failed alert.
+- B2 r2 lows sent back: lockPending guards attempts; markSent-throws test; From parsed at startup; databaseOutageCause → Kafka-free shared class. Masking quality review follows.
+
+### [2026-11-30] [EXECUTE] — 3.4 masking quality FAIL → fix round; B2 r2 lows quality PASS
+- HIGH: EmailMasker domain repetition `(...)*` recursive → StackOverflowError on ~10 KB "x@b.b.b..." input, escapes Logback appender (reachable via request param in DefaultHandlerExceptionResolver WARN). Fix: bounded {0,8} + catch-and-placeholder + adversarial/small-stack tests. Lows: RFC atext local chars, punycode TLD, LOG_FILE system-property test.
+- B2 r2 (lockPending attempts guard, markSent-throws test, From parsed at startup, DatabaseOutages in shared/persistence): no findings.
+
+### [2026-11-30] [EXECUTE] — 3.4 B3 done (masking quality r2 PASS); committed a1df864
+- Masking: bounded domain {0,8}, placeholder fallback, RFC atext local part, punycode TLD; adversarial tests on 256 KiB stack. Accepted lows: over-masking of a key glued to the address (hides more, never less); fallback withholds whole trace.
+- HANDOFF: Orchestrator → Tester. Context: 3.4 B1-B3 committed (2cd9ac7, 08d6827, a1df864). Need: full mvnw verify with JaCoCo, security check of the diff (PII, injection, deps). Constraints: coverage ≥ 80 %, Docker must be up.
+
+### [2026-11-30] [OPS] — Freed Docker VM memory for VERIFY (owner request)
+- Removed containers (volumes kept): madrasti-db, restoledger-postgres, moqawil-postgres-1 (running) + exited tabibdemo-*, mizan-*, da3m-dev-db. Kept hdra-* and nuzul.

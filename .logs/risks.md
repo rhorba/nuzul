@@ -13,3 +13,10 @@
 ### [2026-11-28] [RISK] — public GET /api/v1/search not rate-limited (story 3.3)
 - Anonymous, each call = 1 ES query + 2 PG queries (bounded by size ≤ 50, ≤ 30 nights, rooms ≤ 9). Scraping or a flood loads PG, more so when the breaker is open (fallback).
 - Mitigation: ingress rate limit in Sprint 6 (6.1 Helm/ingress); breaker caps ES impact. Impact: medium. Owner: DevOps, Sprint 6.
+
+### [2026-11-30] [RISK] — SMTP without STARTTLS (story 3.4)
+- spring.mail has no mail.smtp.starttls.enable/required; fine for Mailpit, but a prod relay with SMTP_USER/SMTP_PASSWORD would get credentials and guest emails in clear text.
+- Mitigation: Sprint 6 (6.1 prod values) add SMTP_STARTTLS (enable + required=true in prod) or port 465 SSL. Impact: high in prod if missed. Owner: DevOps/Security, Sprint 6.
+
+### [2026-11-30] [RISK] — FAILED guest emails need an ops path (story 3.4)
+- Rows parked FAILED after 8 tries stay in email_outbox; no admin replay endpoint (YAGNI). Signal: notifications.failed gauge > 0 (alert in Sprint 6 observability). Runbook: fix cause, `UPDATE email_outbox SET status='PENDING', attempts=0, next_attempt_at=now() WHERE status='FAILED'`.

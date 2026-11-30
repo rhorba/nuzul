@@ -135,3 +135,6 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 ## SESSION_END 15 — 2026-11-29
 - Done: story 3.3 B2 + B3 (ES query with 1s bounded async timeout, circuit breaker + Postgres fallback, public GET /api/v1/search with validation, SearchIT, ADR-8). VERIFY: 431 unit + 322 IT, coverage 98.2%. PR #15 open, CI green after fixing a date-dependent bug in ReserveDeadlockFreedomIT (nights crossed a monthly partition).
 - Next: review/merge PR #15 (user), then story 3.4. Open items: no app-level rate limit on search (Sprint 6 ingress), pool-release-after-cancel test, midnight flake risk in SearchIT "today accepted".
+
+### [2026-11-30] SESSION_START (16)
+- Resumed from session 15. PR #15 merged (b160c1d). Branch feature/3.4-notifier cut from main. Story 3.4 Notifier, Standard track.
