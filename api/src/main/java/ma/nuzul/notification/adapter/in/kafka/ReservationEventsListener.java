@@ -27,6 +27,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>{@code app.notification.listener.enabled=false} keeps the container from starting (the test default, so ITs that
  * publish placeholder payloads do not dead-letter them here). The container id is {@value #CONSUMER}.
+ *
+ * <p>Runs on its own container factory ({@link NotificationKafkaConfig}): a Postgres outage is waited out instead of
+ * dead-lettering the event after the standard 3 retries.
  */
 @Component
 class ReservationEventsListener {
@@ -55,6 +58,7 @@ class ReservationEventsListener {
             id = CONSUMER,
             topics = Topics.RESERVATION_EVENTS,
             groupId = CONSUMER,
+            containerFactory = NotificationKafkaConfig.CONTAINER_FACTORY,
             autoStartup = "${app.notification.listener.enabled:true}")
     void onEvent(ConsumerRecord<String, String> event) {
         UUID eventId = EventHeaders.eventId(event.headers());

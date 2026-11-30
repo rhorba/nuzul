@@ -22,6 +22,7 @@ import ma.nuzul.search.application.SearchUnavailableException;
 import ma.nuzul.shared.outbox.InvalidEventHeaderException;
 import ma.nuzul.shared.outbox.InvalidEventPayloadException;
 import ma.nuzul.shared.outbox.ListenerErrorHandlers;
+import ma.nuzul.shared.outbox.OutageRetryLog;
 import ma.nuzul.shared.outbox.Topics;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -215,7 +216,8 @@ class SearchIndexerKafkaConfigTest {
 
     @Test
     void eachPartitionGetsItsOwnOutageWarning() {
-        var log = new OutageRetryLog(clock, Duration.ofMinutes(1));
+        var log = new OutageRetryLog(
+                SearchIndexerKafkaConfig.LISTENER, SearchIndexerKafkaConfig::outageCause, clock, Duration.ofMinutes(1));
         var otherPartition = new ConsumerRecord<>(Topics.CATALOG_EVENTS, 2, 3L, "key", "value");
 
         log.failedDelivery(failedRecord, outage(), 1);

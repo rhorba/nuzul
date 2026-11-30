@@ -1,0 +1,27 @@
+Réservation expirée
+
+Bonjour [[${guestName}]],
+
+Votre réservation à [[${hotelName}]], [[${city}]], n'a pas été confirmée à temps et a expiré. Les chambres ont été libérées ; vous pouvez réserver à nouveau.
+
+Arrivée : [[${checkIn}]]
+Départ : [[${checkOut}]]
+Nuits : [[${nights}]]
+Chambres : [[${rooms}]]
+Total : [[${total}]]
+Référence : [[${reference}]]
+
+----------------------------------------
+
+Reservation expired
+
+Hello [[${guestName}]],
+
+Your reservation at [[${hotelName}]], [[${city}]], was not confirmed in time and has expired. The rooms have been released; you are welcome to book again.
+
+Check-in: [[${checkIn}]]
+Check-out: [[${checkOut}]]
+Nights: [[${nights}]]
+Rooms: [[${rooms}]]
+Total: [[${total}]]
+Reference: [[${reference}]]

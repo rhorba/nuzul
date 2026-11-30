@@ -7,10 +7,13 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import ma.nuzul.TestcontainersConfiguration;
 import ma.nuzul.inventory.ReserveFixtures;
 import ma.nuzul.notification.application.EmailOutboxPort;
+import ma.nuzul.notification.application.EmailOutboxStore;
+import ma.nuzul.notification.application.PendingEmail;
 import ma.nuzul.notification.domain.EmailKind;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +33,9 @@ class EmailOutboxIT {
 
     @Autowired
     EmailOutboxPort outbox;
+
+    @Autowired
+    EmailOutboxStore store;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -131,5 +137,23 @@ class EmailOutboxIT {
                         String.class))
                 .contains("(next_attempt_at)")
                 .contains("WHERE (status = 'PENDING'::text)");
+    }
+
+    @Test
+    void lockPendingLocksAPendingRowWhetherDueOrNotAndNothingElse() {
+        UUID eventId = UUID.randomUUID();
+        UUID reservationId = reservation();
+        enqueue(eventId, reservationId, EmailKind.CANCELLED);
+        jdbc.update(
+                "UPDATE email_outbox SET attempts = 3, next_attempt_at = now() + interval '1 hour' WHERE event_id = ?",
+                eventId);
+        UUID id = jdbc.queryForObject("SELECT id FROM email_outbox WHERE event_id = ?", UUID.class, eventId);
+
+        Optional<PendingEmail> pending = tx.execute(status -> store.lockPending(id));
+        assertThat(pending).contains(new PendingEmail(id, eventId, reservationId, EmailKind.CANCELLED, 3));
+
+        jdbc.update("UPDATE email_outbox SET status = 'FAILED' WHERE id = ?", id);
+        Optional<PendingEmail> failed = tx.execute(status -> store.lockPending(id));
+        assertThat(failed).isEmpty();
     }
 }

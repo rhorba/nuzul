@@ -1,0 +1,27 @@
+Réservation confirmée
+
+Bonjour [[${guestName}]],
+
+Votre réservation à [[${hotelName}]], [[${city}]], est confirmée.
+
+Arrivée : [[${checkIn}]]
+Départ : [[${checkOut}]]
+Nuits : [[${nights}]]
+Chambres : [[${rooms}]]
+Total : [[${total}]]
+Référence : [[${reference}]]
+
+----------------------------------------
+
+Reservation confirmed
+
+Hello [[${guestName}]],
+
+Your reservation at [[${hotelName}]], [[${city}]], is confirmed.
+
+Check-in: [[${checkIn}]]
+Check-out: [[${checkOut}]]
+Nights: [[${nights}]]
+Rooms: [[${rooms}]]
+Total: [[${total}]]
+Reference: [[${reference}]]

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Réservation confirmée / Reservation confirmed</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #222; line-height: 1.5;">
+  <div lang="fr">
+    <h1 style="font-size: 20px;">Réservation confirmée</h1>
+    <p>Bonjour <span th:text="${guestName}">Yasmine</span>,</p>
+    <p>Votre réservation à <strong th:text="${hotelName}">Riad</strong>, <span th:text="${city}">Marrakech</span>,
+      est confirmée.</p>
+    <ul>
+      <li>Arrivée : <span th:text="${checkIn}">01/12/2026</span></li>
+      <li>Départ : <span th:text="${checkOut}">04/12/2026</span></li>
+      <li>Nuits : <span th:text="${nights}">3</span></li>
+      <li>Chambres : <span th:text="${rooms}">1</span></li>
+      <li>Total : <span th:text="${total}">700.00 MAD</span></li>
+      <li>Référence : <span th:text="${reference}">id</span></li>
+    </ul>
+  </div>
+  <hr>
+  <div lang="en">
+    <h1 style="font-size: 20px;">Reservation confirmed</h1>
+    <p>Hello <span th:text="${guestName}">Yasmine</span>,</p>
+    <p>Your reservation at <strong th:text="${hotelName}">Riad</strong>, <span th:text="${city}">Marrakech</span>,
+      is confirmed.</p>
+    <ul>
+      <li>Check-in: <span th:text="${checkIn}">01/12/2026</span></li>
+      <li>Check-out: <span th:text="${checkOut}">04/12/2026</span></li>
+      <li>Nights: <span th:text="${nights}">3</span></li>
+      <li>Rooms: <span th:text="${rooms}">1</span></li>
+      <li>Total: <span th:text="${total}">700.00 MAD</span></li>
+      <li>Reference: <span th:text="${reference}">id</span></li>
+    </ul>
+  </div>
+</body>
+</html>

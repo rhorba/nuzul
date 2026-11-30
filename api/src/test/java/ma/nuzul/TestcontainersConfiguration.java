@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.images.builder.ImageFromDockerfile;
@@ -90,5 +91,48 @@ public class TestcontainersConfiguration {
     @ServiceConnection
     ElasticsearchContainer elasticsearchContainer() {
         return ELASTICSEARCH;
+    }
+
+    /**
+     * The guest email SMTP server (story 3.4): Mailpit, as in compose (SMTP 1025, HTTP API 8025). Boot has no service
+     * connection for mail, so {@link #mailpitProperties} points {@code spring.mail.host/port} at it. Like
+     * Elasticsearch, one container per test JVM shared by every context (~30 MB, so cheap enough to start even for
+     * contexts that never send): the inbox outlives each test class, and a test that reads it filters by its own
+     * Message-ID or recipient.
+     */
+    public static final class MailpitContainer extends GenericContainer<MailpitContainer> {
+
+        public static final int SMTP_PORT = 1025;
+        public static final int HTTP_PORT = 8025;
+
+        MailpitContainer() {
+            super(DockerImageName.parse("axllent/mailpit:v1.34.0"));
+            withExposedPorts(SMTP_PORT, HTTP_PORT);
+        }
+
+        /** The base URL of Mailpit's HTTP API, e.g. {@code http://localhost:32768}. */
+        public String apiUrl() {
+            return "http://" + getHost() + ":" + getMappedPort(HTTP_PORT);
+        }
+
+        @Override
+        public void stop() {
+            // shared by every context of this JVM; Ryuk stops it
+        }
+    }
+
+    public static final MailpitContainer MAILPIT = new MailpitContainer();
+
+    @Bean
+    MailpitContainer mailpitContainer() {
+        return MAILPIT;
+    }
+
+    @Bean
+    DynamicPropertyRegistrar mailpitProperties(MailpitContainer mailpit) {
+        return registry -> {
+            registry.add("spring.mail.host", mailpit::getHost);
+            registry.add("spring.mail.port", () -> mailpit.getMappedPort(MailpitContainer.SMTP_PORT));
+        };
     }
 }
