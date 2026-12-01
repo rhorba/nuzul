@@ -6,6 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
+import { of } from 'rxjs';
+import { SearchApi } from './core/api/search.api';
 import { AuthService } from './core/auth/auth.service';
 import { provideI18n } from './core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY } from './core/i18n/language.service';
@@ -40,6 +42,7 @@ async function setUp(lang: 'fr' | 'en') {
   TestBed.configureTestingModule({
     providers: [
       { provide: AuthService, useValue: auth },
+      { provide: SearchApi, useValue: { cities: () => of(['Fès']) } },
       provideRouter(routes),
       ...provideI18n(),
       providePrimeNG({ theme: { preset: NuzulPreset, options: { darkModeSelector: '.app-dark' } } }),
@@ -138,10 +141,11 @@ describe('App shell', () => {
 });
 
 describe('routes', () => {
-  it('home renders the placeholder with a translated title', async () => {
+  it('home renders the search form with a translated title', async () => {
     await setUp('fr');
     const harness = await RouterTestingHarness.create('/');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Trouvez votre séjour');
+    expect(harness.routeNativeElement?.querySelector('app-search-form form')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('Nuzul · Hôtels au Maroc');
   });
 

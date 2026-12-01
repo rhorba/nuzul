@@ -578,3 +578,13 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - search/search-criteria.ts mirrors the API limits (window 180 d from today in Africa/Casablanca, ≤ 30 nights, rooms 1–9, guests 1–30 UI cap, city ≤ 100 no control chars): stay errors are typed codes; invalid optional filters are dropped; URL ⇄ criteria round-trips with repeated keys. stay-format.ts: date range, nights key, MAD formatting (fr-FR / en-GB). Amenity keys + FR/EN labels.
 - Found while testing: tzdata 2026c puts Africa/Casablanca at GMT+0 in winter (GMT+1 in summer); the SPA uses the zone name, so it follows the same rules as the API's JVM.
 - Checked: 225 tests pass (99.76% lines), lint clean, build OK (718 kB).
+
+### [2026-12-01 14:10] [EXECUTE] — 4.2 B3 home search form (IN PROGRESS, uncommitted — usage limit reached)
+- Written, not yet compiled or tested: web/src/app/search/search-form/search-form.{ts,html,scss} (city p-select from /api/v1/cities with loading/error+retry, range p-datepicker min today / max start+30 or window end, guests/rooms p-inputnumber, submit → parseCriteria → /search?…, prefill from `initial` input), web/src/app/core/i18n/prime-locale.ts (PrimeLocaleSync: PrimeNG FR/EN translation follows Transloco, registered as app initializer in i18n.providers.ts).
+- Left for B3: search.* messages in fr.ts/en.ts (city, cityPlaceholder, dates, datesPlaceholder, guests, rooms, submit, citiesFailed, retry, error.<CriteriaError>), put <app-search-form> on HomePage, specs (form submit/validation/prefill/cities error, PrimeLocaleSync, date helpers), check i18n/app specs still pass with PrimeLocaleSync (needs providePrimeNG), lint, build, commit. Then B4 results page (implementer + reviews), B5 verify/docs/PR.
+
+### [2026-12-01 14:45] [EXECUTE] — 4.2 B3 home search form (done)
+- search/search-form: city p-select fed by GET /api/v1/cities (loading, error + retry), range p-datepicker (min today in Casablanca; max start+30 once arrival is picked, else window end), guests 1–30 / rooms 1–9 p-inputnumber, labels on every field. Submit runs the same parseCriteria as the results page; errors are translated in an aria-live region; valid → /search?… with filters of the `initial` search kept. Prefill in ngOnInit.
+- core/i18n/prime-locale.ts: PrimeLocaleSync sets PrimeNG's translation (day/month names, Monday first, aria) from the active language; app initializer. PrimeNG's Aria type has no month keys: uses previous/next/close.
+- Home page hosts the form; home lead text updated; search.* messages FR/EN.
+- Checked: 233 tests pass (99.8% lines), lint clean, build OK: initial 753 kB raw / 166 kB gzip (was 718), home chunk 371 kB lazy (date picker, select, input number).

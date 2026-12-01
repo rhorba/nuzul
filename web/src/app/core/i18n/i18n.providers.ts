@@ -3,6 +3,7 @@ import { TitleStrategy } from '@angular/router';
 import { Translation, TranslocoLoader, provideTransloco } from '@jsverse/transloco';
 import { from, Observable } from 'rxjs';
 import { I18nTitleStrategy } from './i18n-title.strategy';
+import { PrimeLocaleSync } from './prime-locale';
 import { DEFAULT_LANG, LANGS, LanguageService } from './language.service';
 
 const MESSAGES: Record<string, () => Promise<Translation>> = {
@@ -36,6 +37,9 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
       loader: BundledMessagesLoader,
     }),
     provideAppInitializer(() => inject(LanguageService).init()),
+    provideAppInitializer(() => {
+      inject(PrimeLocaleSync);
+    }),
     { provide: TitleStrategy, useClass: I18nTitleStrategy },
   ];
 }
