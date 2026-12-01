@@ -563,3 +563,11 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-01 11:10] [CI] — PR #17 run 46626500049 (logs commit dcebc88): GREEN — api, web, images all pass.
 
 ### [2026-12-01 11:40] [CI] — main after PR #17 merge (03a53c1), run 46628200398: GREEN — api, web, images (build + Trivy + push).
+
+### [2026-12-01 12:00] [PLAN] — 4.2 batches (pending owner confirmation)
+- B1 API: GET /api/v1/cities + OpenAPI snapshot test (~60m) · B2 web: generated types + CI drift check, typed search client, URL ⇄ criteria, nights/money/date formatting (~50m) · B3 home search form (~50m) · B4 results page: filters, cards, load more, states (~60m, implementer + reviews) · B5 browser check with seeded API, docs, PR (~45m).
+
+### [2026-12-01 12:40] [EXECUTE] — 4.2 B1 cities endpoint + OpenAPI snapshot
+- catalog: ListCitiesUseCase → CityListService (French Collator order, distinct, cap 500) → CityCatalogPort → CityCatalogAdapter (JPQL SELECT DISTINCT city WHERE status=ACTIVE, Limit). CityController GET /api/v1/cities → {cities}, Cache-Control max-age=300, public. SecurityConfig: GET/HEAD /api/v1/cities permitAll (other methods 401).
+- OpenApiSnapshotIT: live /v3/api-docs normalised (sorted keys, no servers, no operationId — springdoc's list_2-style ids follow bean order) must equal web/openapi/nuzul-api.json; -Dopenapi.write=true regenerates. Checked: deterministic across runs, a changed snapshot fails with regeneration instructions.
+- Tests: CityListServiceTest 3, CitiesIT 4 (anonymous, French order, inactive excluded, cache header, HEAD, POST 401), ModularityTest + HexagonalArchitectureTest pass.

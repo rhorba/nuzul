@@ -9,6 +9,8 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * Owner scope lives in the WHERE clause of every admin finder, never in a Java comparison after loading. The keyset
@@ -32,4 +34,8 @@ interface HotelJpaRepository extends JpaRepository<HotelJpaEntity, UUID> {
 
     List<HotelJpaEntity> findByStatusAndCityAndStarsInOrderByNameAscIdAsc(
             HotelStatus status, String city, Collection<Short> stars, Pageable pageable);
+
+    /* Cities offered to guests (story 4.2): distinct, not owner-scoped, public data only. */
+    @Query("SELECT DISTINCT h.city FROM HotelJpaEntity h WHERE h.status = :status")
+    List<String> findDistinctCitiesByStatus(@Param("status") HotelStatus status, Limit limit);
 }
