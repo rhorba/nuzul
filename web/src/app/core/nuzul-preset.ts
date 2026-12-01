@@ -1,21 +1,33 @@
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
+import { ColorTokens, DARK, LIGHT, SAND, TERRACOTTA } from './theme/riad-tokens';
 
-/** "Riad calm" (docs/ui-nuzul.md): terracotta primary on Aura. Full token set lands in Sprint 4.1. */
+function scheme(t: ColorTokens, onPrimary: string, hover: string, active: string) {
+  return {
+    surface: SAND,
+    primary: { color: t.primary, contrastColor: onPrimary, hoverColor: hover, activeColor: active },
+    text: { color: t.text, hoverColor: t.text, mutedColor: t.muted, hoverMutedColor: t.text },
+    content: { background: t.surface, hoverBackground: t.bg, color: t.text, hoverColor: t.text },
+  };
+}
+
+function nuzulVars(t: ColorTokens) {
+  return { nuzul: { ...t } };
+}
+
+/** "Riad calm" (docs/ui-nuzul.md) on Aura. Dark mode is the `.app-dark` class on <html> (ThemeService). */
 export const NuzulPreset = definePreset(Aura, {
   semantic: {
-    primary: {
-      50: '#fbf1ec',
-      100: '#f5dccf',
-      200: '#ebb9a0',
-      300: '#df9270',
-      400: '#cf6f48',
-      500: '#b5532e',
-      600: '#984425',
-      700: '#7a361e',
-      800: '#5d2917',
-      900: '#401c10',
-      950: '#2a1209',
+    primary: TERRACOTTA,
+    colorScheme: {
+      light: scheme(LIGHT, '#ffffff', TERRACOTTA[600], TERRACOTTA[700]),
+      dark: scheme(DARK, DARK.bg, TERRACOTTA[300], TERRACOTTA[200]),
+    },
+  },
+  extend: {
+    colorScheme: {
+      light: nuzulVars(LIGHT),
+      dark: nuzulVars(DARK),
     },
   },
 });

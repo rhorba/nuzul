@@ -78,6 +78,8 @@ jobs:
       - run: npm run lint
       - run: npx ng test --watch=false
       - run: npm run build
+      - name: nginx runtime config (CSP, config.json, refused inputs)
+        run: sh nginx/test-config.sh
 
   images:
     name: images — build + Trivy (+ push on main)

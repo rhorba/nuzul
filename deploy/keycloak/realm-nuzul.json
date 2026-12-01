@@ -1,6 +1,9 @@
 {
   "realm": "nuzul",
   "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "accessTokenLifespan": 300,

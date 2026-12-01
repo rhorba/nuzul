@@ -170,3 +170,17 @@
 - Tests: n/a, the commit changes .logs/ only (no executable code); 3.4 code verified above and CI green on PR #16.
 - Security: pass (no code, no secrets)
 - Status: pass
+
+### [2026-12-01 10:30] [VERIFY] — Story 4.1 Angular shell, tokens, FR/EN, OIDC login (B1–B5)
+- Tests: web 167 passed / 0 failed (13 files, Vitest), lines 99.69% (325/326), branches 98.61%; web/nginx/test-config.sh all checks passed; api RealmRoleWiringIT 2/2 with the changed realm file; lint clean; prod build OK (718 kB raw / 157 kB gzip, under the 800 kB warning).
+- Browser (Chrome, local Keycloak): sign in with S256 + ui_locales (en and fr), return to /hotels/42 with a clean URL, reload signs back in silently (~0.45 s), FR/EN switch updates lang/title/header, dark mode applies the dark tokens, sign out ends the Keycloak session (reload stays signed out). Repeated on the nginx image (port 4200): CSP served, silent sign-in works, no CSP violations in the console.
+- Security: spec + quality reviews (2 rounds) PASS; tokens never in Web Storage (real-library test); interceptor origin/path match; open-redirect cases; CSP + hostile env tests; access log without query. npm audit: 0 in production deps; 8 in dev tooling (cross-spawn critical, Windows-only, via eslint; typescript-eslint moderate) — same versions on main, not in the image; logged, not fixed in this story.
+- Status: pass
+
+### [2026-12-01 10:30] [ISSUE] — web dev-tooling advisories (pre-existing)
+- cross-spawn 7.0.6 (critical, command injection on Windows when spawning .bat) via eslint; typescript-eslint 8.72.1 → minimatch (moderate ReDoS). Dev/CI only, not shipped. Fix: bump typescript-eslint to ≥ 8.74 and refresh eslint's cross-spawn in a chore PR (or let Dependabot).
+
+### [2026-12-01 10:56] [VERIFY] — Session 17 log-only commit (after 4.1 SHIP)
+- Tests: n/a (only .logs/ changed; code verified in the 10:30 VERIFY, CI run 46624617738 green)
+- Security: pass (no code change)
+- Status: pass

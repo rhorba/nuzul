@@ -508,3 +508,54 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-11-30] [SHIP] — Story 3.4 guest emails (notifier)
 - Summary: feature/3.4-notifier (2cd9ac7, 08d6827, a1df864, ac8d47b) pushed; PR https://github.com/rhorba/nuzul/pull/16 open to main, CI green. Sprint 3 stories complete once merged. Video: n/a (no UI change).
 - Status: complete
+
+### [2026-11-30] [CI] — PR #16 run 46516677352 (logs commit b047d63): GREEN
+- api, images, web: all pass.
+
+### [2026-12-01 00:00] [CI] — main after PR #16 merge (5dde80c), run 46537772482: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Sprint 3 complete (stories 3.1–3.4).
+
+### [2026-12-01 00:05] [RETRO] — Sprint 3: Search and events (2026-11-24 → 2026-11-30)
+- Delivered: 3.1 outbox → Kafka + idempotent consumers; 3.2 ES index + indexer + alias-swap reindex; 3.3 GET /search with breaker fallback to PG; 3.4 email outbox + ShedLock sender + bilingual emails + log masking. 4 PRs (#13–#16), main green after each.
+- Coverage: 98.2–99.1% line every story (gate 80%); tests grew to 531 unit + 341 IT.
+- ✅ Went well: the two-stage review caught real defects before commit every story (3.1 relay FAIL round 1, 3.2 lost live writes during reindex, 3.4 masking regex StackOverflowError). Owner decisions at gates were quick and stuck (skip-superseded, catch-up reindex).
+- ❌ Didn't: ReserveDeadlockFreedomIT broke on CI twice after 3.3; the first diagnosis was wrong (corrections 2026-11-29). Full verify needs about 5 GB of Docker memory (≈15 cached Spring contexts, each with PG+Kafka+Redis) and failed once locally. A combined log+push command was blocked by the push hook.
+- 💡 Try next: before fixing a red CI, reproduce it locally and write down the root cause first. Cap the Spring test context cache (spring.test.context.cache.maxSize) or share containers when the Docker limit hits again. Write logs in one command, push in a separate one.
+- Carried to Sprint 6: SMTP STARTTLS, FAILED-email alert/runbook, /search ingress rate limit, pg_partman CNPG image, search-indexer stall lag alert.
+
+### [2026-12-01 00:35] [PLAN] — 4.1 batches (pending owner confirmation)
+- B1 runtime config + dev proxy + nginx envsubst (~45m) · B2 tokens, dark mode, fonts, shell layout + routes (~45m) · B3 Transloco FR/EN + switcher + Keycloak login page FR/EN (~40m) · B4 OIDC login/logout, in-memory tokens, silent SSO, interceptor, role guard (~60m) · B5 verify, security check, docs, PR (~40m).
+
+### [2026-12-01 01:05] [EXECUTE] — 4.1 B1 runtime config
+- web/src/app/core/config: AppConfig + parseAppConfig (http(s) issuer, no userinfo; client id charset; API base = /path or http(s) URL, not //host) + loadAppConfig (no-store); main.ts loads before bootstrap, bilingual startup error otherwise.
+- Dev: public/config.json + proxy.conf.json (/api → :8080). Image: 40-nuzul-config.sh writes /usr/share/nginx/config/config.json from WEB_* (missing var → exit 2, quote/backslash/control char refused); build's config.json removed from the image.
+- Fixed pre-existing nginx bug: location-level add_header dropped the security headers; now a shared snippet included in every location.
+- Checked: lint clean, 24 tests pass, image run serves config.json (no-store + headers), missing var stops the container. Build warns: initial bundle 522.7 kB > 500 kB budget (warning only; look at it in B2).
+
+### [2026-12-01 01:30] [EXECUTE] — 4.1 B2 theme, dark mode, fonts, shell
+- core/theme/riad-tokens.ts: single source for ui-nuzul tokens (light/dark) + terracotta and sand scales; preset maps them onto Aura (primary, surface, text, content) and exposes --p-nuzul-* via `extend`. WCAG AA test: text/muted/primary/accent/danger ≥ 4.5:1 on bg and surface in both schemes, button label on primary ≥ 4.5:1.
+- ThemeService: signal; stored choice > system preference; only an explicit toggle is stored (localStorage, UI preference only); survives blocked storage.
+- Shell: skip link (focuses main, no URL change), header with brand + dark toggle (native button, aria-pressed) + sign-in stub, main landmark, footer. Lazy home placeholder + not-found routes with titles. Inter + Fraunces variable fonts (fontsource, self-hosted).
+- Checked: 46 tests pass, lint clean, build OK. Initial bundle 545.5 kB raw / 126.5 kB gzip (523 kB before; Aura preset ≈ 150 kB) → budget warning raised 500 → 700 kB, error stays 1 MB.
+
+### [2026-12-01 02:15] [EXECUTE] — 4.1 B3 FR/EN with Transloco
+- Messages as TS objects (core/i18n/messages/fr.ts = reference; en.ts typed `Messages`, so a missing key fails the compile), loaded as lazy chunks (≈0.5 kB each) by BundledMessagesLoader; no extra HTTP endpoint.
+- LanguageService: stored choice > first fr/en browser language > fr; loads messages before first render (app initializer, no key flash); sets <html lang>; stores only an explicit switch. Switcher button labelled in the other language (lang attr set). I18nTitleStrategy: route titles are keys, re-translated on language change. index.html lang=fr.
+- Keycloak realm: internationalizationEnabled, supportedLocales fr/en, defaultLocale fr. Checked live after recreating the container: login page lang=fr by default, lang=en with ui_locales=en (B4 sends it).
+- Checked: 55 tests pass, lint clean, build OK (initial 571 kB raw / 128 kB gzip).
+
+### [2026-12-01 09:45] [EXECUTE] — 4.1 B4 OIDC login (implementer + spec + quality review)
+- core/auth: InMemorySecurityStorage (tokens/user data/discovery in memory; only authStateControl/authNonce/codeVerifier in sessionStorage across the redirect, removed on read), AuthService (signals isAuthenticated/displayName/roles; login with ui_locales + safe return path; logout via end_session; startup check capped 5 s silent / 30 s code exchange; late silent success restarts renewal via checkAuth once), functional authInterceptor (URL-parsed origin + path-prefix match on apiBaseUrl), roleGuard CanMatchFn (signed out → login; no role → not-found), token-claims, return-path. silent-renew.html/.js (no inline script). Header: display name (never email) + sign out; FR/EN keys.
+- Renewal: iframe prompt=none for startup and renewals (useRefreshToken=false): the library picks one mechanism from a single flag (fesm2022 ~4011/4459/4535), and refresh tokens die on reload with in-memory storage. triggerAuthorizationResultEvent=true + checkRedirectUrlWhenCheckingIfIsCallback=true; the app cleans ?code&state itself. logLevel None (library debug log prints the token response).
+- nginx: CSP built at container start from WEB_OIDC_ISSUER/WEB_API_BASE_URL (frame-src 'self' + issuer), X-Frame-Options SAMEORIGIN, inlineCritical off (no inline script), access log without query string (map on $request_uri), test-config.sh (every directive + 12 hostile inputs) in CI web job.
+- Reviews: spec FAIL round 1 (library post-login navigation raced the return path) → fixed with a real-library callback test → PASS. Quality FAIL round 1: HIGH frame-src lacked 'self' (silent renew blocked in the container; reproduced in headless Edge); MEDIUM timeout cancelled code exchange / late success without renewal; LOWs newline in env, callback detection, codes in access log, test util in app build → all fixed → PASS. Round-2 lows: checkAuth error swallowed (mutation-checked test), $uri logged /index.html → map fix; error_log may still hold a query on nginx errors (accepted).
+- Checked: 167 tests pass (99.7% lines), lint clean, test-config.sh passes, image serves the CSP, access log has no codes. Bundle initial 718 kB raw / 157 kB gzip (oidc client ≈ 134 kB, needed at startup).
+
+### [2026-12-01 10:30] [EXECUTE] — 4.1 B5 verification and docs
+- Browser check on ng serve and on the nginx image (details in issues.md VERIFY). Round-2 quality lows fixed earlier in B4 commit follow-up: checkAuth error swallowed (mutation-checked), access log via map on $request_uri.
+- Docs: architecture ADR-5/ADR-6 as built, security §3 and §6 as built (silent iframe instead of refresh tokens, CSP), devops WEB_* env + prod same-site/redirect-URI notes, test-strategy §Guest app shell and login.
+
+### [2026-12-01 10:55] [SHIP] — Story 4.1 Angular shell, Riad calm tokens, FR/EN, OIDC login
+- Summary: feature/4.1-angular-shell (0eb46ea, 355423b, f1b2129, 15d439d, 1450a55, a5b171e) pushed; PR #17 https://github.com/rhorba/nuzul/pull/17
+- Status: complete
+
+### [2026-12-01 10:55] [CI] — PR #17 run 46624617738: GREEN — api verify + SonarCloud, web lint + test + build (incl. nginx test-config.sh), images build + Trivy.

@@ -1,0 +1,5 @@
+{
+  "oidcIssuer": "http://localhost:8180/realms/nuzul",
+  "oidcClientId": "nuzul-web",
+  "apiBaseUrl": "/api"
+}

@@ -1,6 +1,12 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
+import { createAppConfig } from './app/app.config';
 import { App } from './app/app';
+import { loadAppConfig } from './app/core/config/app-config';
+import { showStartupError } from './app/core/config/startup-error';
 
-bootstrapApplication(App, appConfig)
-  .catch((err) => console.error(err));
+loadAppConfig()
+  .then((config) => bootstrapApplication(App, createAppConfig(config)))
+  .catch((err: unknown) => {
+    console.error(err);
+    showStartupError(document);
+  });

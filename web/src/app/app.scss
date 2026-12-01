@@ -1,11 +1,69 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--p-nuzul-primary);
+  color: var(--p-primary-contrast-color);
+  z-index: 10;
+
+  &:focus {
+    top: 0.5rem;
+  }
+}
+
 .shell-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--p-nuzul-surface);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
-h1 {
-  margin: 0;
+
+.brand {
+  color: var(--p-nuzul-text);
+  text-decoration: none;
+  font-family: var(--font-display);
   font-size: 1.5rem;
-  color: var(--p-primary-color);
+  font-weight: 600;
+}
+
+.brand-ar {
+  color: var(--p-nuzul-primary);
+}
+
+.shell-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.user-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-nuzul-text);
+  font-weight: 500;
+}
+
+main {
+  flex: 1;
+  padding: 1.5rem 1rem;
+  outline: none;
+}
+
+.shell-footer {
+  padding: 1rem;
+  color: var(--p-nuzul-muted);
+  border-top: 1px solid var(--p-content-border-color);
 }

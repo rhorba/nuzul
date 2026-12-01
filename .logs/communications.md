@@ -76,3 +76,9 @@
 - Scope: replace the placeholder `ReservationEventsListener` log line (consumer "notification", name must not change) with real confirmation/cancellation emails (Thymeleaf) over SMTP (Mailpit in dev).
 - Facts: ReservationEvent carries no PII (by design), so the notifier must look up guest name/email (reservation table) and hotel name (catalog HotelSnapshots) in-process. No spring-boot-starter-mail/thymeleaf in pom yet. Env vars SMTP_HOST/PORT/USER/PASSWORD + MAIL_FROM already in .env.example (local values = Mailpit); prod values due Sprint 6.
 - Track: Standard (two modules' public APIs + new infra dependency; not auth/payments/migration).
+
+### [2026-12-01 00:15] [UNDERSTAND] — Story 4.1 Angular shell, tokens, PrimeNG preset, i18n FR/EN, OIDC login
+- Track: 🟡 Standard (touches auth → never Quick; ~1 day, one deployable). Lead: Frontend Dev; Security Engineer at verify.
+- Exists: Angular 22 + PrimeNG 22 + Aura with terracotta primary only, empty routes, "Sign in" stub; Keycloak client nuzul-web (public, PKCE S256, redirect localhost:4200/*, audience mapper nuzul-api).
+- Fixed by docs: angular-auth-oidc-client (ADR-5), signals with no NgRx (ADR-6), tokens in memory (security §3), ui-nuzul tokens (light/dark, Inter + Fraunces).
+- SPA env vars: OIDC issuer, client id, API base URL (dev values known; prod in Sprint 6).

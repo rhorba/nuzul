@@ -1,7 +1,43 @@
+<a class="skip-link" href="#main" (click)="skipToMain($event)">{{ 'shell.skipToContent' | transloco }}</a>
 <header class="shell-header">
-  <h1>{{ title() }} <span lang="ar">نزول</span></h1>
-  <p-button label="Sign in" [text]="true" />
+  <a class="brand" routerLink="/">
+    <span class="brand-name">Nuzul</span> <span class="brand-ar" lang="ar" dir="rtl">نزول</span>
+  </a>
+  <nav class="shell-actions" [attr.aria-label]="'shell.siteNav' | transloco">
+    <button
+      pButton
+      type="button"
+      class="theme-toggle"
+      [text]="true"
+      [rounded]="true"
+      [attr.aria-label]="'shell.darkMode' | transloco"
+      [attr.aria-pressed]="theme.current() === 'dark'"
+      (click)="theme.toggle()"
+    >
+      <span [class]="theme.current() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></span>
+    </button>
+    <button
+      pButton
+      type="button"
+      class="lang-switch"
+      [text]="true"
+      [attr.lang]="language.other()"
+      [attr.aria-label]="'shell.switchLanguageLabel' | transloco"
+      (click)="switchLanguage()"
+    >
+      {{ 'shell.switchLanguage' | transloco }}
+    </button>
+    @if (auth.isAuthenticated()) {
+      <span class="user-name">{{ auth.displayName() ?? ('shell.account' | transloco) }}</span>
+      <p-button styleClass="sign-out" [label]="'shell.signOut' | transloco" [text]="true" (onClick)="auth.logout()" />
+    } @else {
+      <p-button styleClass="sign-in" [label]="'shell.signIn' | transloco" [text]="true" (onClick)="auth.login()" />
+    }
+  </nav>
 </header>
-<main>
+<main id="main" #main tabindex="-1">
   <router-outlet />
 </main>
+<footer class="shell-footer">
+  <small>© Nuzul</small>
+</footer>

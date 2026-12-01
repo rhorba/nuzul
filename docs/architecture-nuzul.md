@@ -112,8 +112,23 @@ an SMTP outage would burn its 3 retries and dead-letter the event, losing the em
 The Angular app uses the OIDC code flow with PKCE (angular-auth-oidc-client). The API validates JWTs and maps realm roles to authorities.
 Hotel-admin scope is checked in the DB (`hotel.owner_sub = jwt.sub`), never from a claim alone.
 
+*As built (story 4.1):* the SPA keeps every token in memory (a custom `AbstractSecurityStorage`); only PKCE verifier,
+state and nonce cross the Keycloak redirect in `sessionStorage`, and are removed when read back. Renewal and the
+sign-in check after a reload use a hidden `prompt=none` iframe (`silent-renew.html`), not refresh tokens:
+angular-auth-oidc-client 22 uses one mechanism per config, and an in-memory refresh token does not survive a reload.
+The startup check runs before the first navigation and never blocks it (5 s cap, 30 s for a code exchange); Keycloak
+down means signed out. `AuthService` exposes signals (`isAuthenticated`, `displayName`, `roles`); components never touch
+the library. A functional interceptor sends the token only to the configured API origin and path; `roleGuard` sends a
+signed-out user to login and shows the not-found page to a user without the role (mirrors the API's 404, not 403).
+Trade-off: the iframe needs Keycloak's session cookie in a frame, so the SPA and Keycloak must be same-site in prod.
+
 ### ADR-6: Angular with standalone components and signals; PrimeNG for components
 PrimeNG appears in Moroccan ESN stacks and matches the owner's PrimeFaces history. No NgRx: signals and services are enough (YAGNI).
+
+*As built (story 4.1):* runtime settings come from `/config.json` (written by the nginx image from `WEB_*` env vars at
+container start, validated before bootstrap), so one image serves every environment. "Riad calm" tokens live in one TS
+file feeding the PrimeNG preset and `--p-nuzul-*` CSS variables (WCAG AA contrast is a unit test). i18n: Transloco with
+FR/EN messages as typed TS objects (a missing English key fails the build), loaded as lazy chunks before first render.
 
 ## 3. Package layout (api)
 ```
