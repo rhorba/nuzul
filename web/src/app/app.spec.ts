@@ -1,4 +1,4 @@
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -6,10 +6,22 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
 import { provideI18n } from './core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY } from './core/i18n/language.service';
 import { NuzulPreset } from './core/nuzul-preset';
 import { DARK_CLASS } from './core/theme/theme.service';
+
+/** AuthService stand-in: the shell only reads these signals and calls login/logout. */
+class FakeAuth {
+  readonly user = signal<{ name: string | null } | null>(null);
+  readonly isAuthenticated = computed(() => this.user() !== null);
+  readonly displayName = computed(() => this.user()?.name ?? null);
+  readonly login = vi.fn();
+  readonly logout = vi.fn();
+}
+
+let auth: FakeAuth;
 
 function systemLight() {
   Object.defineProperty(window, 'matchMedia', {
@@ -24,8 +36,10 @@ async function setUp(lang: 'fr' | 'en') {
   localStorage.setItem(LANG_STORAGE_KEY, lang);
   document.documentElement.classList.remove(DARK_CLASS);
   systemLight();
+  auth = new FakeAuth();
   TestBed.configureTestingModule({
     providers: [
+      { provide: AuthService, useValue: auth },
       provideRouter(routes),
       ...provideI18n(),
       providePrimeNG({ theme: { preset: NuzulPreset, options: { darkModeSelector: '.app-dark' } } }),
@@ -85,6 +99,32 @@ describe('App shell', () => {
     expect(switcher.textContent?.trim()).toBe('English');
     expect(switcher.getAttribute('lang')).toBe('en');
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('fr');
+  });
+
+  it('signed out: shows Sign in, which starts the login', async () => {
+    const { el } = await render();
+    expect(el.querySelector('.user-name')).toBeNull();
+    const signIn = el.querySelector<HTMLButtonElement>('.sign-in button, button.sign-in')!;
+    expect(signIn.textContent?.trim()).toBe('Sign in');
+    signIn.click();
+    expect(auth.login).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed in: shows the display name and Sign out, which ends the session', async () => {
+    auth.user.set({ name: 'Amina' });
+    const { el } = await render();
+    expect(el.querySelector('.user-name')?.textContent?.trim()).toBe('Amina');
+    expect(el.querySelector('.sign-in button, button.sign-in')).toBeNull();
+    const signOut = el.querySelector<HTMLButtonElement>('.sign-out button, button.sign-out')!;
+    expect(signOut.textContent?.trim()).toBe('Sign out');
+    signOut.click();
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed in without a usable name: shows a generic label, never the e-mail', async () => {
+    auth.user.set({ name: null });
+    const { el } = await render();
+    expect(el.querySelector('.user-name')?.textContent?.trim()).toBe('My account');
   });
 
   it('exposes the Riad calm tokens as CSS variables', async () => {

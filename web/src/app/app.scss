@@ -47,6 +47,15 @@
   gap: 0.25rem;
 }
 
+.user-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-nuzul-text);
+  font-weight: 500;
+}
+
 main {
   flex: 1;
   padding: 1.5rem 1rem;

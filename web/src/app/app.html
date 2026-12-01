@@ -27,7 +27,12 @@
     >
       {{ 'shell.switchLanguage' | transloco }}
     </button>
-    <p-button [label]="'shell.signIn' | transloco" [text]="true" />
+    @if (auth.isAuthenticated()) {
+      <span class="user-name">{{ auth.displayName() ?? ('shell.account' | transloco) }}</span>
+      <p-button styleClass="sign-out" [label]="'shell.signOut' | transloco" [text]="true" (onClick)="auth.logout()" />
+    } @else {
+      <p-button styleClass="sign-in" [label]="'shell.signIn' | transloco" [text]="true" (onClick)="auth.login()" />
+    }
   </nav>
 </header>
 <main id="main" #main tabindex="-1">

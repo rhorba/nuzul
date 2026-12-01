@@ -1,6 +1,9 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { provideNuzulAuth } from './core/auth/auth.providers';
 import { provideI18n } from './core/i18n/i18n.providers';
 import { routes } from './app.routes';
 import { APP_CONFIG, AppConfig } from './core/config/app-config';
@@ -12,8 +15,10 @@ export function createAppConfig(config: AppConfig): ApplicationConfig {
     providers: [
       { provide: APP_CONFIG, useValue: config },
       provideBrowserGlobalErrorListeners(),
+      provideHttpClient(withInterceptors([authInterceptor])),
       provideRouter(routes),
       ...provideI18n(),
+      ...provideNuzulAuth(config),
       providePrimeNG({ theme: { preset: NuzulPreset, options: { darkModeSelector: '.app-dark' } } }),
     ],
   };

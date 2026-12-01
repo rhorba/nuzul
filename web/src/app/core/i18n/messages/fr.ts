@@ -9,6 +9,8 @@ export const fr = {
     siteNav: 'Navigation du site',
     darkMode: 'Mode sombre',
     signIn: 'Se connecter',
+    signOut: 'Se déconnecter',
+    account: 'Mon compte',
     switchLanguage: 'English',
     switchLanguageLabel: 'Switch to English',
   },

@@ -123,3 +123,8 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - Dev env defaults accepted: WEB_OIDC_ISSUER=http://localhost:8180/realms/nuzul, WEB_OIDC_CLIENT_ID=nuzul-web, WEB_API_BASE_URL=/api (ng serve proxy → :8080).
 - Libraries checked: @jsverse/transloco 8.4.0 (peer core >=16), angular-auth-oidc-client 22.0.3 (peer >=20), @fontsource-variable/inter + fraunces 5.3.0.
 ### [2026-12-01 01:30] [DECISION] — web initial bundle budget warning 500 → 700 kB (error stays 1 MB): Aura preset + PrimeNG core already 523 kB raw (118 kB gzip) before 4.1; auth + i18n add more; pages lazy-load.
+
+### [2026-12-01 09:45] [DECISION] — 4.1 B4 auth choices
+- Silent iframe renew (not refresh tokens): in-memory tokens + reload needs prompt=none, and angular-auth-oidc-client 22 uses one mechanism per config. Deviates from security §3 "refresh tokens rotate" for the SPA; access token stays 5 min.
+- roleGuard: signed in without role → not-found (mirrors API 404-not-403). Keycloak-down feedback on guarded routes deferred until a route uses the guard (Sprint 5).
+- Web initial budget warning 700 → 800 kB (error 1 MB): the OIDC client (~134 kB) is needed before first render.

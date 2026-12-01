@@ -10,6 +10,8 @@ export const en: Messages = {
     siteNav: 'Site navigation',
     darkMode: 'Dark mode',
     signIn: 'Sign in',
+    signOut: 'Sign out',
+    account: 'My account',
     switchLanguage: 'Français',
     switchLanguageLabel: 'Passer en français',
   },

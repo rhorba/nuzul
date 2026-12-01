@@ -20,3 +20,7 @@
 
 ### [2026-11-30] [RISK] — FAILED guest emails need an ops path (story 3.4)
 - Rows parked FAILED after 8 tries stay in email_outbox; no admin replay endpoint (YAGNI). Signal: notifications.failed gauge > 0 (alert in Sprint 6 observability). Runbook: fix cause, `UPDATE email_outbox SET status='PENDING', attempts=0, next_attempt_at=now() WHERE status='FAILED'`.
+
+### [2026-12-01] [RISK] — SPA silent sign-in needs same-site Keycloak (story 4.1)
+- The prompt=none iframe needs Keycloak's session cookie in a frame; works when SPA and Keycloak are same-site (localhost:4200/8180; nuzul.ma / auth.nuzul.ma). Cross-site + third-party-cookie blocking → users signed out on every reload.
+- Mitigation: Sprint 6 hosts Keycloak on a subdomain of the SPA's site. Owner: DevOps, Sprint 6. Also: realm nuzul-web redirect URIs/web origins only list http://localhost:4200 — prod origins added in Sprint 6.
