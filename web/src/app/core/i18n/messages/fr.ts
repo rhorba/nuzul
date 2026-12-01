@@ -18,6 +18,22 @@ export const fr = {
     heading: 'Trouvez votre séjour au Maroc',
     lead: 'Cherchez des hôtels dans les villes du Maroc. La recherche arrive dans la prochaine version.',
   },
+  stay: {
+    night: '{{count}} nuit',
+    nights: '{{count}} nuits',
+  },
+  amenity: {
+    wifi: 'Wi-Fi',
+    breakfast: 'Petit-déjeuner',
+    'air-conditioning': 'Climatisation',
+    pool: 'Piscine',
+    spa: 'Spa',
+    hammam: 'Hammam',
+    restaurant: 'Restaurant',
+    'rooftop-terrace': 'Terrasse sur le toit',
+    parking: 'Parking',
+    'airport-shuttle': 'Navette aéroport',
+  },
   notFound: {
     heading: 'Page introuvable',
     body: "Cette page n'existe pas ou a été déplacée.",

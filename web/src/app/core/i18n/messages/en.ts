@@ -19,6 +19,22 @@ export const en: Messages = {
     heading: 'Find your stay in Morocco',
     lead: 'Search hotels across Moroccan cities. Search arrives in the next release.',
   },
+  stay: {
+    night: '{{count}} night',
+    nights: '{{count}} nights',
+  },
+  amenity: {
+    wifi: 'Wi-Fi',
+    breakfast: 'Breakfast',
+    'air-conditioning': 'Air conditioning',
+    pool: 'Pool',
+    spa: 'Spa',
+    hammam: 'Hammam',
+    restaurant: 'Restaurant',
+    'rooftop-terrace': 'Rooftop terrace',
+    parking: 'Parking',
+    'airport-shuttle': 'Airport shuttle',
+  },
   notFound: {
     heading: 'Page not found',
     body: 'This page does not exist or has moved.',
