@@ -112,3 +112,13 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-11-30] [EXECUTE] — 3.4 stale email rule (owner pick)
 - Skip superseded: the sender sends a row only if the reservation's current status still matches the email kind; otherwise the row becomes SKIPPED (V7 CHECK gains SKIPPED; V7 is unpushed, so edited in place). Rejected: send in event order, always send.
+
+### [2026-12-01 00:20] [BRAINSTORM] — 4.1 options (pending owner pick)
+- 🟢 Build-time environment.ts config; home-grown signal translation service; tokens in memory.
+- 🟡 Runtime /config.json (one image for every env); Transloco runtime i18n with a switch that needs no reload; in-memory tokens + silent SSO check on reload; auth interceptor + role guard; full token set, dark mode, self-hosted fonts.
+- 🔴 🟡 plus @angular/localize compile-time i18n (one build per locale, /fr and /en paths in nginx) and a Playwright login smoke.
+
+### [2026-12-01 00:30] [DECISION] — 4.1 approach: 🟡 Balanced (owner pick)
+- Runtime /config.json, Transloco, angular-auth-oidc-client 22 (in-memory storage + silent SSO check), interceptor + role guard, full tokens + dark mode + fontsource fonts.
+- Dev env defaults accepted: WEB_OIDC_ISSUER=http://localhost:8180/realms/nuzul, WEB_OIDC_CLIENT_ID=nuzul-web, WEB_API_BASE_URL=/api (ng serve proxy → :8080).
+- Libraries checked: @jsverse/transloco 8.4.0 (peer core >=16), angular-auth-oidc-client 22.0.3 (peer >=20), @fontsource-variable/inter + fraunces 5.3.0.

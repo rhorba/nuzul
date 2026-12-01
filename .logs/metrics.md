@@ -22,3 +22,4 @@
 - [2026-11-29] Coverage: 98% (line 98.20%, branch 92.59%; after the one-month fix in ReserveDeadlockFreedomIT)
 - [2026-11-30] Coverage: 98.25% (story 3.4, line, 2754/2803, unit + IT)
 - [2026-11-30] Coverage: n/a — log-only commit after 3.4 ship
+- [2026-12-01] SPRINT_SNAPSHOT Sprint 3: 4/4 stories, 4 PRs, coverage 98.25% line, 531 unit + 341 IT, CI red on main 0 times (2 PR-branch reds, fixed)

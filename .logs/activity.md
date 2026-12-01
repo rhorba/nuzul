@@ -508,3 +508,25 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-11-30] [SHIP] — Story 3.4 guest emails (notifier)
 - Summary: feature/3.4-notifier (2cd9ac7, 08d6827, a1df864, ac8d47b) pushed; PR https://github.com/rhorba/nuzul/pull/16 open to main, CI green. Sprint 3 stories complete once merged. Video: n/a (no UI change).
 - Status: complete
+
+### [2026-11-30] [CI] — PR #16 run 46516677352 (logs commit b047d63): GREEN
+- api, images, web: all pass.
+
+### [2026-12-01 00:00] [CI] — main after PR #16 merge (5dde80c), run 46537772482: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Sprint 3 complete (stories 3.1–3.4).
+
+### [2026-12-01 00:05] [RETRO] — Sprint 3: Search and events (2026-11-24 → 2026-11-30)
+- Delivered: 3.1 outbox → Kafka + idempotent consumers; 3.2 ES index + indexer + alias-swap reindex; 3.3 GET /search with breaker fallback to PG; 3.4 email outbox + ShedLock sender + bilingual emails + log masking. 4 PRs (#13–#16), main green after each.
+- Coverage: 98.2–99.1% line every story (gate 80%); tests grew to 531 unit + 341 IT.
+- ✅ Went well: the two-stage review caught real defects before commit every story (3.1 relay FAIL round 1, 3.2 lost live writes during reindex, 3.4 masking regex StackOverflowError). Owner decisions at gates were quick and stuck (skip-superseded, catch-up reindex).
+- ❌ Didn't: ReserveDeadlockFreedomIT broke on CI twice after 3.3; the first diagnosis was wrong (corrections 2026-11-29). Full verify needs about 5 GB of Docker memory (≈15 cached Spring contexts, each with PG+Kafka+Redis) and failed once locally. A combined log+push command was blocked by the push hook.
+- 💡 Try next: before fixing a red CI, reproduce it locally and write down the root cause first. Cap the Spring test context cache (spring.test.context.cache.maxSize) or share containers when the Docker limit hits again. Write logs in one command, push in a separate one.
+- Carried to Sprint 6: SMTP STARTTLS, FAILED-email alert/runbook, /search ingress rate limit, pg_partman CNPG image, search-indexer stall lag alert.
+
+### [2026-12-01 00:35] [PLAN] — 4.1 batches (pending owner confirmation)
+- B1 runtime config + dev proxy + nginx envsubst (~45m) · B2 tokens, dark mode, fonts, shell layout + routes (~45m) · B3 Transloco FR/EN + switcher + Keycloak login page FR/EN (~40m) · B4 OIDC login/logout, in-memory tokens, silent SSO, interceptor, role guard (~60m) · B5 verify, security check, docs, PR (~40m).
+
+### [2026-12-01 01:05] [EXECUTE] — 4.1 B1 runtime config
+- web/src/app/core/config: AppConfig + parseAppConfig (http(s) issuer, no userinfo; client id charset; API base = /path or http(s) URL, not //host) + loadAppConfig (no-store); main.ts loads before bootstrap, bilingual startup error otherwise.
+- Dev: public/config.json + proxy.conf.json (/api → :8080). Image: 40-nuzul-config.sh writes /usr/share/nginx/config/config.json from WEB_* (missing var → exit 2, quote/backslash/control char refused); build's config.json removed from the image.
+- Fixed pre-existing nginx bug: location-level add_header dropped the security headers; now a shared snippet included in every location.
+- Checked: lint clean, 24 tests pass, image run serves config.json (no-store + headers), missing var stops the container. Build warns: initial bundle 522.7 kB > 500 kB budget (warning only; look at it in B2).
