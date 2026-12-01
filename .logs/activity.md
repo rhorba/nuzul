@@ -553,3 +553,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-01 10:30] [EXECUTE] — 4.1 B5 verification and docs
 - Browser check on ng serve and on the nginx image (details in issues.md VERIFY). Round-2 quality lows fixed earlier in B4 commit follow-up: checkAuth error swallowed (mutation-checked), access log via map on $request_uri.
 - Docs: architecture ADR-5/ADR-6 as built, security §3 and §6 as built (silent iframe instead of refresh tokens, CSP), devops WEB_* env + prod same-site/redirect-URI notes, test-strategy §Guest app shell and login.
+
+### [2026-12-01 10:55] [SHIP] — Story 4.1 Angular shell, Riad calm tokens, FR/EN, OIDC login
+- Summary: feature/4.1-angular-shell (0eb46ea, 355423b, f1b2129, 15d439d, 1450a55, a5b171e) pushed; PR #17 https://github.com/rhorba/nuzul/pull/17
+- Status: complete
+
+### [2026-12-01 10:55] [CI] — PR #17 run 46624617738: GREEN — api verify + SonarCloud, web lint + test + build (incl. nginx test-config.sh), images build + Trivy.

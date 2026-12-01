@@ -179,3 +179,8 @@
 
 ### [2026-12-01 10:30] [ISSUE] — web dev-tooling advisories (pre-existing)
 - cross-spawn 7.0.6 (critical, command injection on Windows when spawning .bat) via eslint; typescript-eslint 8.72.1 → minimatch (moderate ReDoS). Dev/CI only, not shipped. Fix: bump typescript-eslint to ≥ 8.74 and refresh eslint's cross-spawn in a chore PR (or let Dependabot).
+
+### [2026-12-01 10:56] [VERIFY] — Session 17 log-only commit (after 4.1 SHIP)
+- Tests: n/a (only .logs/ changed; code verified in the 10:30 VERIFY, CI run 46624617738 green)
+- Security: pass (no code change)
+- Status: pass

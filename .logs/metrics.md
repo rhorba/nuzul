@@ -24,3 +24,4 @@
 - [2026-11-30] Coverage: n/a — log-only commit after 3.4 ship
 - [2026-12-01] SPRINT_SNAPSHOT Sprint 3: 4/4 stories, 4 PRs, coverage 98.25% line, 531 unit + 341 IT, CI red on main 0 times (2 PR-branch reds, fixed)
 - [2026-12-01] Coverage: 99.69% (story 4.1, web Vitest lines 325/326, branches 98.61%; api unchanged at 98.25%)
+- [2026-12-01] Coverage: n/a — log-only commit after 4.1 ship
