@@ -82,3 +82,9 @@
 - Exists: Angular 22 + PrimeNG 22 + Aura with terracotta primary only, empty routes, "Sign in" stub; Keycloak client nuzul-web (public, PKCE S256, redirect localhost:4200/*, audience mapper nuzul-api).
 - Fixed by docs: angular-auth-oidc-client (ADR-5), signals with no NgRx (ADR-6), tokens in memory (security §3), ui-nuzul tokens (light/dark, Inter + Fraunces).
 - SPA env vars: OIDC issuer, client id, API base URL (dev values known; prod in Sprint 6).
+
+### [2026-12-01 11:45] [UNDERSTAND] — Story 4.2 search + results + filters
+- Track: 🟡 Standard (UI + API contract; possibly a small API addition). Lead: Frontend Dev; Backend Dev if a cities endpoint is added.
+- API as built: GET /api/v1/search?city&checkIn&checkOut&guests&rooms&minPrice&maxPrice&stars[]&amenities[]&page&size → {items[hotelId,name,city,stars,amenities,roomTypeId,stayTotalMad,nightlyFromMad], page, size, hasMore, degraded}. City is an exact ES term match. Ordered cheapest first (degraded: by name); no sort param, no photos (Sprint 5), no cities/amenities endpoints.
+- Seed: 6 cities (Marrakech, Fès, Chefchaouen, Essaouira, Agadir, Tanger), 10 amenities keys. UX: home search → results with filters on the left; dates shown as nights; total for the stay; skeletons; errors say what to do next.
+- No new env vars.

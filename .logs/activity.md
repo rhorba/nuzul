@@ -559,3 +559,7 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Status: complete
 
 ### [2026-12-01 10:55] [CI] — PR #17 run 46624617738: GREEN — api verify + SonarCloud, web lint + test + build (incl. nginx test-config.sh), images build + Trivy.
+
+### [2026-12-01 11:10] [CI] — PR #17 run 46626500049 (logs commit dcebc88): GREEN — api, web, images all pass.
+
+### [2026-12-01 11:40] [CI] — main after PR #17 merge (03a53c1), run 46628200398: GREEN — api, web, images (build + Trivy + push).
