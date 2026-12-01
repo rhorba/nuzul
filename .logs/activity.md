@@ -530,3 +530,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Dev: public/config.json + proxy.conf.json (/api → :8080). Image: 40-nuzul-config.sh writes /usr/share/nginx/config/config.json from WEB_* (missing var → exit 2, quote/backslash/control char refused); build's config.json removed from the image.
 - Fixed pre-existing nginx bug: location-level add_header dropped the security headers; now a shared snippet included in every location.
 - Checked: lint clean, 24 tests pass, image run serves config.json (no-store + headers), missing var stops the container. Build warns: initial bundle 522.7 kB > 500 kB budget (warning only; look at it in B2).
+
+### [2026-12-01 01:30] [EXECUTE] — 4.1 B2 theme, dark mode, fonts, shell
+- core/theme/riad-tokens.ts: single source for ui-nuzul tokens (light/dark) + terracotta and sand scales; preset maps them onto Aura (primary, surface, text, content) and exposes --p-nuzul-* via `extend`. WCAG AA test: text/muted/primary/accent/danger ≥ 4.5:1 on bg and surface in both schemes, button label on primary ≥ 4.5:1.
+- ThemeService: signal; stored choice > system preference; only an explicit toggle is stored (localStorage, UI preference only); survives blocked storage.
+- Shell: skip link (focuses main, no URL change), header with brand + dark toggle (native button, aria-pressed) + sign-in stub, main landmark, footer. Lazy home placeholder + not-found routes with titles. Inter + Fraunces variable fonts (fontsource, self-hosted).
+- Checked: 46 tests pass, lint clean, build OK. Initial bundle 545.5 kB raw / 126.5 kB gzip (523 kB before; Aura preset ≈ 150 kB) → budget warning raised 500 → 700 kB, error stays 1 MB.

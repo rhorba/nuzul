@@ -1,8 +1,29 @@
 @import 'primeicons/primeicons.css';
 
+:root {
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+}
+
 body {
   margin: 0;
-  background: #fbf8f3;
-  color: #2a2420;
-  font-family: system-ui, sans-serif;
+  background: var(--p-nuzul-bg);
+  color: var(--p-nuzul-text);
+  font-family: var(--font-ui);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+a {
+  color: var(--p-nuzul-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--p-nuzul-primary);
+  outline-offset: 2px;
 }

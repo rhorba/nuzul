@@ -122,3 +122,4 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - Runtime /config.json, Transloco, angular-auth-oidc-client 22 (in-memory storage + silent SSO check), interceptor + role guard, full tokens + dark mode + fontsource fonts.
 - Dev env defaults accepted: WEB_OIDC_ISSUER=http://localhost:8180/realms/nuzul, WEB_OIDC_CLIENT_ID=nuzul-web, WEB_API_BASE_URL=/api (ng serve proxy → :8080).
 - Libraries checked: @jsverse/transloco 8.4.0 (peer core >=16), angular-auth-oidc-client 22.0.3 (peer >=20), @fontsource-variable/inter + fraunces 5.3.0.
+### [2026-12-01 01:30] [DECISION] — web initial bundle budget warning 500 → 700 kB (error stays 1 MB): Aura preset + PrimeNG core already 523 kB raw (118 kB gzip) before 4.1; auth + i18n add more; pages lazy-load.

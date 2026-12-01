@@ -1,7 +1,27 @@
+<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
 <header class="shell-header">
-  <h1>{{ title() }} <span lang="ar">نزول</span></h1>
-  <p-button label="Sign in" [text]="true" />
+  <a class="brand" routerLink="/">
+    <span class="brand-name">Nuzul</span> <span class="brand-ar" lang="ar" dir="rtl">نزول</span>
+  </a>
+  <nav class="shell-actions" aria-label="Site">
+    <button
+      pButton
+      type="button"
+      class="theme-toggle"
+      [text]="true"
+      [rounded]="true"
+      aria-label="Dark mode"
+      [attr.aria-pressed]="theme.current() === 'dark'"
+      (click)="theme.toggle()"
+    >
+      <span [class]="theme.current() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></span>
+    </button>
+    <p-button label="Sign in" [text]="true" />
+  </nav>
 </header>
-<main>
+<main id="main" #main tabindex="-1">
   <router-outlet />
 </main>
+<footer class="shell-footer">
+  <small>© Nuzul</small>
+</footer>
