@@ -536,3 +536,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - ThemeService: signal; stored choice > system preference; only an explicit toggle is stored (localStorage, UI preference only); survives blocked storage.
 - Shell: skip link (focuses main, no URL change), header with brand + dark toggle (native button, aria-pressed) + sign-in stub, main landmark, footer. Lazy home placeholder + not-found routes with titles. Inter + Fraunces variable fonts (fontsource, self-hosted).
 - Checked: 46 tests pass, lint clean, build OK. Initial bundle 545.5 kB raw / 126.5 kB gzip (523 kB before; Aura preset ≈ 150 kB) → budget warning raised 500 → 700 kB, error stays 1 MB.
+
+### [2026-12-01 02:15] [EXECUTE] — 4.1 B3 FR/EN with Transloco
+- Messages as TS objects (core/i18n/messages/fr.ts = reference; en.ts typed `Messages`, so a missing key fails the compile), loaded as lazy chunks (≈0.5 kB each) by BundledMessagesLoader; no extra HTTP endpoint.
+- LanguageService: stored choice > first fr/en browser language > fr; loads messages before first render (app initializer, no key flash); sets <html lang>; stores only an explicit switch. Switcher button labelled in the other language (lang attr set). I18nTitleStrategy: route titles are keys, re-translated on language change. index.html lang=fr.
+- Keycloak realm: internationalizationEnabled, supportedLocales fr/en, defaultLocale fr. Checked live after recreating the container: login page lang=fr by default, lang=en with ui_locales=en (B4 sends it).
+- Checked: 55 tests pass, lint clean, build OK (initial 571 kB raw / 128 kB gzip).

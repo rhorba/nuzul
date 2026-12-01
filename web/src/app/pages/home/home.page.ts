@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Placeholder until the search page (story 4.2). */
 @Component({
   selector: 'app-home-page',
+  imports: [TranslocoPipe],
   template: `
-    <h1>Find your stay in Morocco</h1>
-    <p class="lead">Search hotels across Moroccan cities. Search arrives in the next story.</p>
+    <h1>{{ 'home.heading' | transloco }}</h1>
+    <p class="lead">{{ 'home.lead' | transloco }}</p>
   `,
   styles: `
     .lead {

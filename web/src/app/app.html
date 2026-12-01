@@ -1,22 +1,33 @@
-<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
+<a class="skip-link" href="#main" (click)="skipToMain($event)">{{ 'shell.skipToContent' | transloco }}</a>
 <header class="shell-header">
   <a class="brand" routerLink="/">
     <span class="brand-name">Nuzul</span> <span class="brand-ar" lang="ar" dir="rtl">نزول</span>
   </a>
-  <nav class="shell-actions" aria-label="Site">
+  <nav class="shell-actions" [attr.aria-label]="'shell.siteNav' | transloco">
     <button
       pButton
       type="button"
       class="theme-toggle"
       [text]="true"
       [rounded]="true"
-      aria-label="Dark mode"
+      [attr.aria-label]="'shell.darkMode' | transloco"
       [attr.aria-pressed]="theme.current() === 'dark'"
       (click)="theme.toggle()"
     >
       <span [class]="theme.current() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></span>
     </button>
-    <p-button label="Sign in" [text]="true" />
+    <button
+      pButton
+      type="button"
+      class="lang-switch"
+      [text]="true"
+      [attr.lang]="language.other()"
+      [attr.aria-label]="'shell.switchLanguageLabel' | transloco"
+      (click)="switchLanguage()"
+    >
+      {{ 'shell.switchLanguage' | transloco }}
+    </button>
+    <p-button [label]="'shell.signIn' | transloco" [text]="true" />
   </nav>
 </header>
 <main id="main" #main tabindex="-1">
