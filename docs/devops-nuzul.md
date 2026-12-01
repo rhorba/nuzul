@@ -60,5 +60,8 @@ S3_BUCKET, S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, CDN_BASE_URL
 SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM
 SONAR_TOKEN (CI secret), GHCR via GITHUB_TOKEN
 APP_HOLD_MINUTES=10, APP_CORS_ORIGIN
+WEB_OIDC_ISSUER, WEB_OIDC_CLIENT_ID, WEB_API_BASE_URL   (web image → /config.json + CSP at container start)
 ```
+Prod for the web image: Keycloak on a subdomain of the SPA's site (silent sign-in needs a same-site cookie), and the
+prod SPA origin added to the `nuzul-web` client's redirect URIs, web origins and post-logout URIs.
 Local dev needs no real values; compose provides all of them. Prod values are needed at Sprint 6 only: **an AWS account and a domain/subdomain**.

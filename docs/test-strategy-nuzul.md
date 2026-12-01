@@ -9,7 +9,7 @@ Owner: Test Architect · Status: DRAFT
 | Architecture | Spring Modulith `verify()`, ArchUnit | Module boundaries; the domain does not import Spring |
 | Integration | Testcontainers (Postgres, Redis, ES, Kafka) | Repositories, the guard SQL, the outbox → Kafka path, ES queries, DB integrity tests |
 | API | MockMvc + Spring Security test JWTs | Controllers, `problem+json` codes, IDOR and cross-hotel tests |
-| Frontend unit | Vitest (Angular) | Services, the countdown, problem mapping |
+| Frontend unit | Vitest (Angular) | Services, the countdown, problem mapping; auth storage/interceptor/guard, i18n key parity, token contrast |
 | E2E | Playwright against a prod build + compose stack | Search → hold → confirm → email in Mailpit; sold out; hold expired; admin bulk edit |
 | Load | k6 | Spike: 500 VUs on one room type with 10 rooms, expecting exactly 10 confirmed and the rest 409 |
 
@@ -63,6 +63,12 @@ A new resource is not done until it has a row here.
 - `EmailOutboxIT`, `ReservationContactsIT`: ON CONFLICT, MANDATORY transaction, FK, CHECKs, no PII columns, partial index; contact lookup.
 - `MailpitIT` (Mailpit Testcontainer, inbox read through its API): one bilingual `multipart/alternative` email with Message-ID `<event-id@nuzul>`; a superseded row is SKIPPED with no email; SMTP down → retried, then sent; max attempts → FAILED; retention deletes old SENT/SKIPPED and keeps FAILED.
 - Unit: backoff and stale rule, status transitions, poison row and bad address, template rendering (both languages, escaping, MAD rounding, CR/LF in the subject), outage retry vs DLT classification for the consumer, metrics, no guest name or address in logs or `last_error`, and email masking in log output.
+
+## Guest app shell and login (story 4.1)
+- Vitest: `config.json` validation (hostile issuer/API values refused), bilingual startup error; WCAG AA contrast of every text token in both schemes; theme and language choice order and blocked storage; FR/EN key parity; translated titles.
+- Auth: in-memory storage keeps tokens out of Web Storage; a callback runs through the **real** library with WebCrypto-signed tokens (verifier restored, return path landed, no library navigation, storages empty); startup caps (5 s silent, 30 s code exchange), late silent sign-in restarts renewal; interceptor origin/path matching incl. look-alike hosts and `//host`; return-path open-redirect cases; `roleGuard`.
+- `web/nginx/test-config.sh` (CI): every CSP directive, `config.json` content, 12 hostile env values stop the container.
+- Manual browser run (2026-12-01, local Keycloak): sign in (S256, `ui_locales`), reload signs back in silently, FR/EN switch, dark mode, sign out ends the Keycloak session, return path after login; repeated on the nginx image under its CSP with no violations. Playwright follows in story 4.6.
 
 ## Coverage
 JaCoCo ≥ 80 % lines on `api` (CTS rule 6), enforced by the Sonar quality gate, which also requires 0 new bugs or vulnerabilities and ≤ 3 % duplication.

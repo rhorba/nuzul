@@ -18,6 +18,11 @@ Attackers: anonymous scrapers, a guest tampering with other guests' bookings, a 
 
 ## 3. Authentication
 Keycloak 26 realm `nuzul`. The SPA uses the code flow with PKCE, with tokens in memory (no localStorage). Access tokens live 5 min, refresh tokens rotate.
+*As built (story 4.1):* no token ever reaches `localStorage` or `sessionStorage`; only the PKCE verifier, state and
+nonce cross the redirect in `sessionStorage` and are removed when read back. The SPA renews through a `prompt=none`
+iframe instead of refresh tokens (ADR-5), so it holds no refresh token at all. The library's debug log is off (it prints
+the token response). The interceptor attaches the token only to the configured API origin and path (URL-parsed, no prefix
+match). The post-login return path must start with one `/` (no `//`, `/\`, control characters).
 Roles: `GUEST`, `HOTEL_ADMIN`, `PLATFORM_ADMIN`.
 
 ## 4. Authorisation
@@ -44,6 +49,12 @@ S3 bucket is private; reads go through CloudFront with OAC, writes through 5-min
 ## 6. Requirements for the dev team
 - Validate all input with Bean Validation; errors as `problem+json` with no stack traces.
 - CORS allows only the SPA origin. Headers: CSP, HSTS (when proxied over https), X-Content-Type-Options.
+  *As built (story 4.1, web image):* `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'` (PrimeNG
+  injects styles); `connect-src`/`form-action` add the Keycloak origin, `frame-src 'self'` + Keycloak (silent renew comes
+  back to our own page), `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`; plus `X-Frame-Options
+  SAMEORIGIN`, `nosniff`, `Referrer-Policy`. Origins come from `WEB_*` at container start; hostile values stop the
+  container (`web/nginx/test-config.sh`, run in CI). The build has no inline script (critical-CSS inlining off). The
+  access log keeps the path only: OIDC callbacks carry the one-time code in the query.
 - Dependencies: Dependabot plus Trivy (image and fs) in CI; fail on CRITICAL.
 - Secrets live only in k8s Secrets and GitHub Actions secrets; `.env.example` holds placeholders.
 - Tests: an IDOR test per resource, a cross-hotel admin test, a rate-limit test.
