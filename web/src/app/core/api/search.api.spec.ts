@@ -38,6 +38,12 @@ describe('response mapping', () => {
     });
   });
 
+  it('treats stars outside 1–5 or not whole as unrated', () => {
+    for (const stars of [0, -1, 6, 2.5, 1e9]) {
+      expect(toSearchPage({ items: [{ ...item, stars }], page: 0 }).items[0].stars).toBeNull();
+    }
+  });
+
   it('treats missing optional fields safely', () => {
     const page = toSearchPage({ items: [{ ...item, stars: undefined, amenities: undefined }], page: 1 });
     expect(page.items[0].stars).toBeNull();

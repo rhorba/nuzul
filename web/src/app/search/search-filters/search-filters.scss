@@ -1,0 +1,82 @@
+.filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-nuzul-surface);
+  color: var(--p-nuzul-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.filters-panel {
+  display: none;
+  padding: 1rem;
+  margin-top: 0.75rem;
+  border-radius: 12px;
+  background: var(--p-nuzul-surface);
+  border: 1px solid var(--p-content-border-color);
+
+  &.open {
+    display: block;
+  }
+}
+
+/* Desktop: the panel is the left column and always shown, so the toggle has nothing to do. */
+@media (min-width: 768px) {
+  .filters-toggle {
+    display: none;
+  }
+
+  .filters-panel {
+    display: block;
+    margin-top: 0;
+  }
+}
+
+.heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+fieldset {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: none;
+}
+
+legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.price-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+label {
+  font-size: 0.875rem;
+}
+
+.price-error {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}

@@ -13,6 +13,7 @@ import { provideI18n } from './core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY } from './core/i18n/language.service';
 import { NuzulPreset } from './core/nuzul-preset';
 import { DARK_CLASS } from './core/theme/theme.service';
+import { addDays, todayIn } from './search/search-criteria';
 
 /** AuthService stand-in: the shell only reads these signals and calls login/logout. */
 class FakeAuth {
@@ -42,7 +43,13 @@ async function setUp(lang: 'fr' | 'en') {
   TestBed.configureTestingModule({
     providers: [
       { provide: AuthService, useValue: auth },
-      { provide: SearchApi, useValue: { cities: () => of(['Fès']) } },
+      {
+        provide: SearchApi,
+        useValue: {
+          cities: () => of(['Fès']),
+          search: () => of({ items: [], page: 0, hasMore: false, degraded: false }),
+        },
+      },
       provideRouter(routes),
       ...provideI18n(),
       providePrimeNG({ theme: { preset: NuzulPreset, options: { darkModeSelector: '.app-dark' } } }),
@@ -147,6 +154,15 @@ describe('routes', () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Trouvez votre séjour');
     expect(harness.routeNativeElement?.querySelector('app-search-form form')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('Nuzul · Hôtels au Maroc');
+  });
+
+  it('/search renders the results page for the URL criteria with a translated title', async () => {
+    await setUp('en');
+    const checkIn = addDays(todayIn(), 3);
+    const harness = await RouterTestingHarness.create(`/search?city=F%C3%A8s&checkIn=${checkIn}&checkOut=${addDays(checkIn, 2)}`);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Hotels in Fès');
+    expect(harness.routeNativeElement?.querySelector('[role="status"]')?.textContent).toContain('No hotels');
+    expect(TestBed.inject(Title).getTitle()).toBe('Search results · Nuzul');
   });
 
   it('unknown paths render the not-found page', async () => {

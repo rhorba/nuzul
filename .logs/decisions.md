@@ -137,3 +137,5 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-01 11:55] [DECISION] — 4.2 approach: 🟡 Balanced + city picked from a list (owner)
 - GET /api/v1/cities (public), city dropdown; no change to the search API's exact city match.
 - openapi-typescript types from a committed API spec snapshot, CI drift check; filters in the URL; load more; skeleton/degraded/empty/error states.
+
+### [2026-12-02 09:15] [DECISION] — 4.2 card link to hotel page removed until 4.3 (owner)

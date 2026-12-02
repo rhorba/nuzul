@@ -588,3 +588,16 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - core/i18n/prime-locale.ts: PrimeLocaleSync sets PrimeNG's translation (day/month names, Monday first, aria) from the active language; app initializer. PrimeNG's Aria type has no month keys: uses previous/next/close.
 - Home page hosts the form; home lead text updated; search.* messages FR/EN.
 - Checked: 233 tests pass (99.8% lines), lint clean, build OK: initial 753 kB raw / 166 kB gzip (was 718), home chunk 371 kB lazy (date picker, select, input number).
+
+### [2026-12-01 15:30] [EXECUTE] — 4.2 B4 results page (implemented, UNCOMMITTED, review not finished)
+- Implementer done: pages/search (SearchResultsPage), search/hotel-card, search/search-filters, route /search, messages; 267 tests pass, lint clean, build OK (initial 754.85 kB, search-page lazy 38.7 kB). Price filter labelled per night and room (API compares nightly per-room price — to confirm in review).
+- Incident: implementer ran prettier over web/src/app by mistake, restored each file from HEAD; content diff (--ignore-cr-at-eol) is only the intended files + docs; ~40 files show as modified by line endings only (clears on `git add`). Removed untracked web/bash.exe.stackdump (Git Bash crash dump).
+- Spec review started, stopped at owner's request (session end). Docs (security §4 cities row, architecture API-types note) edited, uncommitted.
+
+### [2026-12-02 09:15] [EXECUTE] — 4.2 B4 spec review
+- Round 1 FAIL: F1 dead "See rooms" link to /hotels/:id (owner: remove until 4.3), F2 card nightly price unlabelled per room (API divides by nights*rooms), F3 degraded notice wording (fallback skips amenity filter).
+- Fixed inline; round 2 PASS. 267 tests, lint clean. Quality review dispatched.
+
+### [2026-12-02 09:35] [EXECUTE] — 4.2 B4 quality review PASS
+- No critical/high. Fixed: medium dedupe of overlapping load-more pages by hotelId (spec added); low stars clamped to whole 1-5 on receipt (spec added). 269 tests, lint clean.
+- Carried (low): price-error blocks checkbox apply in filters; status live region inside ok branch + focus after stay change from /search; no own search-filters spec (debounce + checkbox history entries).

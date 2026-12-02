@@ -31,6 +31,7 @@ Role checks with `@PreAuthorize` at the controller, plus **data scope in SQL** a
 | Role | Routes | Scope |
 |---|---|---|
 | anonymous | `GET`/`HEAD /api/v1/search` (story 3.3) | public data only: active hotels, prices, availability yes/no; every parameter bounded (check-in in [today, today + 180 d), ≤ 30 nights, rooms ≤ 9, size ≤ 50, ≤ 10 amenities, no control characters, 10 000-result window), every invalid value a 400 even on the degraded path; not rate-limited in the app yet (ingress, Sprint 6) |
+| anonymous | `GET`/`HEAD /api/v1/cities` (story 4.2) | distinct city names of active hotels only (no other hotel data), at most 500, `Cache-Control: public, max-age=300` |
 | `GUEST` | `/api/v1/reservations/**` | own reservations (`guest_sub = jwt.sub`) |
 | `HOTEL_ADMIN` | `/api/v1/admin/hotels/**`, `/api/v1/admin/room-types/**` (hotels, room types, inventory, rates) | own hotels (`hotel.owner_sub = jwt.sub`), others 404 |
 | `PLATFORM_ADMIN` | `/api/v1/admin/search/**` (reindex, story 3.2) | platform-wide; no data returned beyond index name and counts |

@@ -2,6 +2,7 @@
 export const fr = {
   title: {
     home: 'Nuzul · Hôtels au Maroc',
+    search: 'Résultats de recherche · Nuzul',
     notFound: 'Page introuvable · Nuzul',
   },
   shell: {
@@ -38,6 +39,49 @@ export const fr = {
       badGuests: 'Entre 1 et 30 voyageurs.',
       badRooms: 'Entre 1 et 9 chambres.',
     },
+  },
+  results: {
+    heading: 'Hôtels à {{city}}',
+    headingInvalid: 'Résultats de recherche',
+    summary: '{{nights}}, {{dates}} · {{city}}',
+    loading: 'Recherche des hôtels…',
+    countOne: '1 hôtel',
+    countMany: '{{count}} hôtels',
+    countMore: '{{count}} hôtels affichés, d’autres sont disponibles',
+    none: 'Aucun hôtel',
+    list: 'Hôtels disponibles',
+    invalidStay: 'Cette recherche ne peut pas être lancée.',
+    backHome: 'Recommencer depuis l’accueil',
+    empty:
+      'Aucun hôtel n’est disponible pour ce séjour. Essayez d’autres dates ou une autre ville.',
+    emptyWithFilters:
+      'Aucun hôtel ne correspond à ces filtres. Effacez-les ou essayez d’autres dates.',
+    invalid:
+      'Cette recherche n’est pas valide. Modifiez-la ci-dessus ou recommencez depuis l’accueil.',
+    unavailable: 'La recherche est indisponible pour le moment. Réessayez dans un instant.',
+    moreFailed: 'Les hôtels suivants n’ont pas pu être chargés.',
+    loadMore: 'Afficher plus d’hôtels',
+    retry: 'Réessayer',
+    degraded: 'La recherche fonctionne en mode réduit : les filtres d’équipements peuvent ne pas être appliqués et les résultats sont triés par nom. Réessayez dans quelques minutes pour des résultats complets.',
+  },
+  card: {
+    star: '1 étoile',
+    stars: '{{count}} étoiles',
+    amenities: 'Équipements',
+    moreAmenities: '+{{count}} autres',
+    stayTotal: 'Total pour {{nights}}',
+    perNight: 'dès {{price}} / nuit par chambre',
+  },
+  filters: {
+    heading: 'Filtres',
+    show: 'Afficher les filtres',
+    price: 'Prix par nuit et par chambre (MAD)',
+    minPrice: 'Minimum',
+    maxPrice: 'Maximum',
+    priceOrder: 'Le minimum doit être inférieur ou égal au maximum.',
+    stars: 'Étoiles',
+    amenities: 'Équipements',
+    clear: 'Effacer les filtres',
   },
   stay: {
     night: '{{count}} nuit',

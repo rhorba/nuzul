@@ -50,12 +50,17 @@ function requireNumber(value: unknown, field: string): number {
   return value;
 }
 
+/** The card draws one glyph per star: anything but a whole 1–5 is treated as unrated. */
+function toStars(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
+}
+
 function toHotel(item: SearchItem): HotelResult {
   return {
     hotelId: requireString(item.hotelId, 'hotelId'),
     name: requireString(item.name, 'name'),
     city: requireString(item.city, 'city'),
-    stars: typeof item.stars === 'number' ? item.stars : null,
+    stars: toStars(item.stars),
     amenities: (item.amenities ?? []).filter((a): a is string => typeof a === 'string'),
     roomTypeId: requireString(item.roomTypeId, 'roomTypeId'),
     stayTotalMad: requireNumber(item.stayTotalMad, 'stayTotalMad'),
