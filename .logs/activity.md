@@ -601,3 +601,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-02 09:35] [EXECUTE] — 4.2 B4 quality review PASS
 - No critical/high. Fixed: medium dedupe of overlapping load-more pages by hotelId (spec added); low stars clamped to whole 1-5 on receipt (spec added). 269 tests, lint clean.
 - Carried (low): price-error blocks checkbox apply in filters; status live region inside ok branch + focus after stay change from /search; no own search-filters spec (debounce + checkbox history entries).
+
+### [2026-12-02 11:40] [CI] — PR #18 run 46854153377: GREEN — api verify + SonarCloud, web lint/test/build, images build + Trivy.
+
+### [2026-12-02 11:40] [SHIP] — 4.2 search, results and filters
+- Summary: branch feature/4.2-search-results (88e29a7, 78481c7, af3cd4f, 65fb7aa, 8be1d1e) pushed; PR https://github.com/rhorba/nuzul/pull/18 open to main, CI green. Video: deferred to sprint 4 version end (4.5).
+- Status: complete

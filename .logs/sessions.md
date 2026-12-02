@@ -163,3 +163,8 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-02] SESSION_START (19)
 - Resumed 4.2 B4: spec review dispatched on results page (pages/search, hotel-card, search-filters).
+
+### [2026-12-02] SESSION_END (19)
+**Done:** 4.2 B4 spec review (3 fixes, card link removed until 4.3 by owner) + quality review (dedupe load more, stars clamp); B5 verify (api 563+352, 98.2%; web 269, 99.89%; browser check FR/EN, filters, empty, invalid, degraded), FR plural fix; pushed, PR #18, CI green.
+**Next:** owner merges PR #18 → check main CI → story 4.3 hotel page (re-add card "See rooms" link with stay query).
+**Carry:** risks.md lows (filters price-error blocks checkboxes, live region/focus, guests/rooms +/- buttons unlabeled); bundle initial ~755 kB; Chrome screenshots time out (use a11y tree); don't prettier --write wholesale.
