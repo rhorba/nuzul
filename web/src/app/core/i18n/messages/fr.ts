@@ -68,7 +68,7 @@ export const fr = {
     star: '1 étoile',
     stars: '{{count}} étoiles',
     amenities: 'Équipements',
-    moreAmenities: '+{{count}} autres',
+    moreAmenities: '+{{count}} de plus',
     stayTotal: 'Total pour {{nights}}',
     perNight: 'dès {{price}} / nuit par chambre',
   },

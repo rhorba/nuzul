@@ -27,3 +27,5 @@
 
 ### [2026-12-02] [RISK] — 4.2 results page lows carried
 - Filters: while min>max hint shows, checkbox changes are not applied. Live region inserted pre-filled on invalid→valid URL; focus to body after new stay submitted on /search. Revisit in 4.3/a11y pass.
+
+### [2026-12-02] [RISK] — guests/rooms +/- buttons unlabeled (PrimeNG inputnumber showButtons), from 4.2 B3; fix in next web story
