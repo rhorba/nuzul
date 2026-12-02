@@ -1,0 +1,46 @@
+.search-form {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+  align-items: end;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--p-nuzul-surface);
+  border: 1px solid var(--p-content-border-color);
+}
+
+@media (min-width: 768px) {
+  .search-form {
+    grid-template-columns: 2fr 2fr 1fr 1fr auto;
+  }
+
+  .error {
+    grid-column: 1 / -1;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-inline-start: 0.5rem;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.error:empty {
+  display: none;
+}

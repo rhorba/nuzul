@@ -151,3 +151,20 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 **Done:** Sprint 3 closed (retro). Story 4.1 shipped: PR #17 open, CI green. Owner picks: 🟡 runtime config.json + Transloco + in-memory OIDC with silent sign-in + full tokens/dark mode/fonts; dev env defaults. B1 runtime config (+ fixed nginx dropping security headers), B2 tokens/dark/shell, B3 FR/EN + Keycloak login locales, B4 OIDC via implementer (spec FAIL→PASS: post-login navigation race; quality FAIL→PASS: CSP frame-src lacked 'self' — silent renew blocked in the image), B5 browser check on ng serve and on the image under CSP, docs. VERIFY: web 167 tests, 99.69% lines; RealmRoleWiringIT 2/2.
 **Next:** owner merges PR #17 → check main CI → story 4.2 (search + results + filters; generate API types with openapi-typescript per architecture §4).
 **Carry:** SPA silent sign-in needs same-site Keycloak in prod + prod origins on the nuzul-web client (Sprint 6, risk); security doc deviation: iframe renew instead of refresh tokens (documented); roleGuard gives no feedback if Keycloak is down (when a route uses it, Sprint 5); dev-tooling advisories (cross-spawn via eslint, typescript-eslint) → chore PR; another local project on :4200 leaves stale tokens in localhost:4200 localStorage (not ours, harmless); web budget warning 800 kB; avoid `git stash -u` in this OneDrive checkout (pop fails with Permission denied); earlier carries unchanged (STARTTLS, FAILED-email ops, test-suite Docker memory, search rate limit, …).
+
+### [2026-12-01] SESSION_END (17, continued)
+**Done since 4.1 ship:** PR #17 merged (03a53c1), main CI green. Story 4.2 on feature/4.2-search-results: owner picked 🟡 + city from a list. B1 88e29a7 (GET /api/v1/cities + OpenApiSnapshotIT), B2 78481c7 (openapi-typescript types + CI drift check, SearchApi, URL criteria, formatting). Nothing pushed yet.
+**Next:** finish B3 (see activity.md 14:10 — form files written but uncommitted and untested), then B4, B5 (full api verify + web coverage, browser check with seeded API, docs: security §4 table add /api/v1/cities, ADR notes), push, PR.
+
+### [2026-12-01] SESSION_END (18)
+**Done:** B3 committed (af3cd4f: home search form, PrimeNG FR/EN locale sync). B4 results page implemented by the implementer (uncommitted, 267 tests green). Docs for cities endpoint and API types edited (uncommitted). Branch feature/4.2-search-results, nothing pushed.
+**Next:** run spec review then quality review on B4 (`git diff --ignore-cr-at-eol` + untracked pages/search, search/hotel-card, search/search-filters), fix, commit B4 with docs; B5: full api `mvnw verify` + web coverage, browser check with compose stack + API (APP_SEED_ENABLED=true), VERIFY log, push, PR, watch CI.
+**Carry:** bundle initial 755 kB (warning 800 kB); repo not formatted to its own .prettierrc (don't run prettier --write wholesale); earlier carries unchanged.
+
+### [2026-12-02] SESSION_START (19)
+- Resumed 4.2 B4: spec review dispatched on results page (pages/search, hotel-card, search-filters).
+
+### [2026-12-02] SESSION_END (19)
+**Done:** 4.2 B4 spec review (3 fixes, card link removed until 4.3 by owner) + quality review (dedupe load more, stars clamp); B5 verify (api 563+352, 98.2%; web 269, 99.89%; browser check FR/EN, filters, empty, invalid, degraded), FR plural fix; pushed, PR #18, CI green.
+**Next:** owner merges PR #18 → check main CI → story 4.3 hotel page (re-add card "See rooms" link with stay query).
+**Carry:** risks.md lows (filters price-error blocks checkboxes, live region/focus, guests/rooms +/- buttons unlabeled); bundle initial ~755 kB; Chrome screenshots time out (use a11y tree); don't prettier --write wholesale.

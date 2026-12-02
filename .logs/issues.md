@@ -184,3 +184,11 @@
 - Tests: n/a (only .logs/ changed; code verified in the 10:30 VERIFY, CI run 46624617738 green)
 - Security: pass (no code change)
 - Status: pass
+
+### [2026-12-02 11:05] [VERIFY] — 4.2 search: cities endpoint, API types, home form, results page
+- Tests: api mvnw verify 563 unit + 352 IT passed (JaCoCo 98.2% line); web 269 passed (99.89% lines), lint clean.
+- Browser (ng serve + API APP_SEED_ENABLED=true + compose): FR results for Marrakech (10 hotels, per-room nightly label), stars=5 filter updates URL + results, empty state with Clear filters, invalid dates → translated alert + home link (EN, no API call), Elasticsearch stopped → reduced-mode notice, name order, amenity filter not applied (matches new text). Screenshots unavailable (Chrome renderer capture timed out); checked via accessibility tree. Load more not exercisable with seed (≤10 per city); covered by specs.
+- Fixed during verify: FR "+1 autres" → "+{{count}} de plus".
+- Found (carried, B3): PrimeNG input-number +/- buttons for guests/rooms have no accessible name.
+- Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; URL params bounded (quality review).
+- Status: pass

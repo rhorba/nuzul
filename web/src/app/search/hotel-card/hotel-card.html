@@ -1,0 +1,42 @@
+<article class="hotel-card" [attr.aria-labelledby]="headingId()">
+  <div class="body">
+    <h2 class="name" [id]="headingId()">{{ hotel().name }}</h2>
+    @if (hotel().stars; as stars) {
+      <!-- The stars are decoration; the label says it in words for screen readers. -->
+      <p
+        class="stars"
+        role="img"
+        [attr.aria-label]="(stars === 1 ? 'card.star' : 'card.stars') | transloco: { count: stars }"
+      >
+        <span aria-hidden="true">{{ '★'.repeat(stars) }}</span>
+      </p>
+    }
+    <p class="city"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ hotel().city }}</p>
+    @if (hotel().amenities.length > 0) {
+      <ul class="amenities" [attr.aria-label]="'card.amenities' | transloco">
+        @for (a of shownAmenities(); track a) {
+          <li>
+            @if (isAmenity(a)) {
+              {{ 'amenity.' + a | transloco }}
+            } @else {
+              {{ a }}
+            }
+          </li>
+        }
+        @if (hiddenAmenities() > 0) {
+          <li class="more">{{ 'card.moreAmenities' | transloco: { count: hiddenAmenities() } }}</li>
+        }
+      </ul>
+    }
+  </div>
+  <div class="price">
+    <p class="total">{{ total() }}</p>
+    <p class="for-nights">
+      {{
+        'card.stayTotal'
+          | transloco: { nights: (nights().key | transloco: { count: nights().count }) }
+      }}
+    </p>
+    <p class="nightly">{{ 'card.perNight' | transloco: { price: nightly() } }}</p>
+  </div>
+</article>

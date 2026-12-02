@@ -1,0 +1,72 @@
+<form class="search-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field field-city">
+    <label for="search-city">{{ 'search.city' | transloco }}</label>
+    @switch (cities().status) {
+      @case ('error') {
+        <p-message severity="warn" size="small">
+          {{ 'search.citiesFailed' | transloco }}
+          <button type="button" class="link-button" (click)="loadCities()">{{ 'search.retry' | transloco }}</button>
+        </p-message>
+      }
+      @default {
+        <p-select
+          inputId="search-city"
+          formControlName="city"
+          [options]="$any(cities()).cities ?? []"
+          [loading]="cities().status === 'loading'"
+          [placeholder]="'search.cityPlaceholder' | transloco"
+          [fluid]="true"
+        />
+      }
+    }
+  </div>
+
+  <div class="field field-dates">
+    <label for="search-dates">{{ 'search.dates' | transloco }}</label>
+    <p-datepicker
+      inputId="search-dates"
+      formControlName="dates"
+      selectionMode="range"
+      [readonlyInput]="true"
+      [minDate]="minDate"
+      [maxDate]="maxDate()"
+      [placeholder]="'search.datesPlaceholder' | transloco"
+      [showIcon]="true"
+      [fluid]="true"
+    />
+  </div>
+
+  <div class="field field-guests">
+    <label for="search-guests">{{ 'search.guests' | transloco }}</label>
+    <p-inputnumber
+      inputId="search-guests"
+      formControlName="guests"
+      [showButtons]="true"
+      buttonLayout="horizontal"
+      [min]="1"
+      [max]="maxGuests"
+      [fluid]="true"
+    />
+  </div>
+
+  <div class="field field-rooms">
+    <label for="search-rooms">{{ 'search.rooms' | transloco }}</label>
+    <p-inputnumber
+      inputId="search-rooms"
+      formControlName="rooms"
+      [showButtons]="true"
+      buttonLayout="horizontal"
+      [min]="1"
+      [max]="maxRooms"
+      [fluid]="true"
+    />
+  </div>
+
+  <p-button type="submit" class="submit" [label]="'search.submit' | transloco" icon="pi pi-search" />
+
+  <div class="error" aria-live="polite">
+    @if (error(); as code) {
+      <p-message severity="error" size="small">{{ 'search.error.' + code | transloco }}</p-message>
+    }
+  </div>
+</form>

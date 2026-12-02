@@ -143,6 +143,11 @@ See `database-nuzul.md`.
 
 ## 5. API design
 See `system-design-nuzul.md`, Step 2. springdoc serves `/v3/api-docs`, and the Angular client types are generated from it with openapi-typescript.
+*As built (story 4.2):* the spec is committed as `web/openapi/nuzul-api.json` (keys sorted; `servers` and springdoc's
+order-dependent `operationId`s dropped). `OpenApiSnapshotIT` fails when the live spec differs (regenerate with
+`-Dopenapi.write=true`), and the web CI job regenerates `schema.d.ts` (`npm run api:types`) and fails on a diff. springdoc
+marks response fields optional, so `SearchApi` maps responses into strict app models and rejects a malformed body.
+openapi-typescript 7 declares TypeScript 5: a `package.json` override points its peer at the app's TypeScript 6.
 
 ## 6. Security
 See `security-nuzul.md`.

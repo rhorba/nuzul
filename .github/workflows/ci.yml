@@ -75,6 +75,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: API types match the committed OpenAPI snapshot
+        run: npm run api:types && git diff --exit-code -- src/app/core/api/schema.d.ts
       - run: npm run lint
       - run: npx ng test --watch=false
       - run: npm run build

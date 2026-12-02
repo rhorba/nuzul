@@ -1,0 +1,91 @@
+<button
+  type="button"
+  class="filters-toggle"
+  [attr.aria-expanded]="open()"
+  aria-controls="filters-panel"
+  (click)="toggle()"
+>
+  <i class="pi pi-filter" aria-hidden="true"></i> {{ 'filters.show' | transloco }}
+</button>
+
+<section
+  id="filters-panel"
+  class="filters-panel"
+  [class.open]="open()"
+  aria-labelledby="filters-heading"
+>
+  <h2 id="filters-heading" class="heading">{{ 'filters.heading' | transloco }}</h2>
+
+  <fieldset [formGroup]="price">
+    <legend>{{ 'filters.price' | transloco }}</legend>
+    <div class="price-row">
+      <div class="field">
+        <label for="filter-min-price">{{ 'filters.minPrice' | transloco }}</label>
+        <p-inputnumber
+          inputId="filter-min-price"
+          formControlName="min"
+          mode="decimal"
+          [min]="0"
+          [max]="maxPrice"
+          [minFractionDigits]="0"
+          [maxFractionDigits]="2"
+          [locale]="locale()"
+          [fluid]="true"
+        />
+      </div>
+      <div class="field">
+        <label for="filter-max-price">{{ 'filters.maxPrice' | transloco }}</label>
+        <p-inputnumber
+          inputId="filter-max-price"
+          formControlName="max"
+          mode="decimal"
+          [min]="0"
+          [max]="maxPrice"
+          [minFractionDigits]="0"
+          [maxFractionDigits]="2"
+          [locale]="locale()"
+          [fluid]="true"
+        />
+      </div>
+    </div>
+    @if (priceOrderError()) {
+      <p-message class="price-error" severity="warn" size="small">{{
+        'filters.priceOrder' | transloco
+      }}</p-message>
+    }
+  </fieldset>
+
+  <fieldset [formGroup]="stars">
+    <legend>{{ 'filters.stars' | transloco }}</legend>
+    @for (s of starOptions; track s) {
+      <div class="option">
+        <p-checkbox [inputId]="'filter-star-' + s" [formControlName]="'' + s" [binary]="true" />
+        <label [for]="'filter-star-' + s">{{
+          (s === 1 ? 'card.star' : 'card.stars') | transloco: { count: s }
+        }}</label>
+      </div>
+    }
+  </fieldset>
+
+  <fieldset [formGroup]="amenities">
+    <legend>{{ 'filters.amenities' | transloco }}</legend>
+    @for (a of amenityOptions; track a) {
+      <div class="option">
+        <p-checkbox [inputId]="'filter-amenity-' + a" [formControlName]="a" [binary]="true" />
+        <label [for]="'filter-amenity-' + a">{{ 'amenity.' + a | transloco }}</label>
+      </div>
+    }
+  </fieldset>
+
+  @if (anySet()) {
+    <p-button
+      type="button"
+      class="clear"
+      severity="secondary"
+      [outlined]="true"
+      [label]="'filters.clear' | transloco"
+      icon="pi pi-times"
+      (onClick)="clear()"
+    />
+  }
+</section>

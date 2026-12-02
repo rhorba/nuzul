@@ -1,0 +1,159 @@
+@if (query(); as q) {
+  <div class="search-page">
+    <h1>
+      @if (criteria(); as c) {
+        {{ 'results.heading' | transloco: { city: c.city } }}
+      } @else {
+        {{ 'results.headingInvalid' | transloco }}
+      }
+    </h1>
+
+    @for (key of [stayKey()]; track key) {
+      <app-search-form [initial]="criteria()" />
+    }
+
+    @if (summary(); as s) {
+      <p class="summary">
+        {{
+          'results.summary'
+            | transloco
+              : {
+                  nights: (s.nights.key | transloco: { count: s.nights.count }),
+                  dates: s.dates,
+                  city: s.city,
+                }
+        }}
+      </p>
+    }
+
+    @if (!q.ok) {
+      <div class="invalid">
+        <p-message severity="error">
+          {{ 'results.invalidStay' | transloco }} {{ 'search.error.' + q.error | transloco }}
+        </p-message>
+        <a class="back-home" routerLink="/">{{ 'results.backHome' | transloco }}</a>
+      </div>
+    } @else {
+      <div class="layout">
+        <aside class="filters-column">
+          <app-search-filters [criteria]="q.criteria" (filtersChange)="applyFilters($event)" />
+        </aside>
+
+        <section class="results" aria-labelledby="results-status">
+          <p id="results-status" class="status" role="status" aria-live="polite">
+            @switch (state().status) {
+              @case ('loading') {
+                {{ 'results.loading' | transloco }}
+              }
+              @case ('ready') {
+                @if (state().items.length === 0) {
+                  {{ 'results.none' | transloco }}
+                } @else if (state().hasMore) {
+                  {{ 'results.countMore' | transloco: { count: state().items.length } }}
+                } @else if (state().items.length === 1) {
+                  {{ 'results.countOne' | transloco }}
+                } @else {
+                  {{ 'results.countMany' | transloco: { count: state().items.length } }}
+                }
+              }
+            }
+          </p>
+
+          @if (state().degraded) {
+            <p-message class="degraded" severity="info" size="small">{{
+              'results.degraded' | transloco
+            }}</p-message>
+          }
+
+          @switch (state().status) {
+            @case ('error') {
+              <div class="search-error">
+                @if (state().error === 'invalid') {
+                  <p-message severity="error">{{ 'results.invalid' | transloco }}</p-message>
+                  <a class="back-home" routerLink="/">{{ 'results.backHome' | transloco }}</a>
+                } @else {
+                  <p-message severity="error">{{ 'results.unavailable' | transloco }}</p-message>
+                  <p-button
+                    type="button"
+                    class="retry"
+                    [label]="'results.retry' | transloco"
+                    icon="pi pi-refresh"
+                    (onClick)="retry()"
+                  />
+                }
+              </div>
+            }
+            @case ('loading') {
+              <ul
+                class="results-list"
+                aria-busy="true"
+                [attr.aria-label]="'results.list' | transloco"
+              >
+                @for (i of skeletons; track i) {
+                  <li class="skeleton-card" aria-hidden="true">
+                    <div class="skeleton-body">
+                      <p-skeleton width="60%" height="1.5rem" />
+                      <p-skeleton width="30%" height="1rem" />
+                      <p-skeleton width="80%" height="1rem" />
+                    </div>
+                    <p-skeleton width="7rem" height="2.5rem" />
+                  </li>
+                }
+              </ul>
+            }
+            @case ('ready') {
+              @if (state().items.length === 0) {
+                <div class="empty">
+                  <p>
+                    {{ (filtered() ? 'results.emptyWithFilters' : 'results.empty') | transloco }}
+                  </p>
+                  @if (filtered()) {
+                    <p-button
+                      type="button"
+                      class="empty-clear"
+                      [outlined]="true"
+                      [label]="'filters.clear' | transloco"
+                      icon="pi pi-times"
+                      (onClick)="clearFilters()"
+                    />
+                  }
+                </div>
+              } @else {
+                <ul
+                  class="results-list"
+                  aria-busy="false"
+                  [attr.aria-label]="'results.list' | transloco"
+                >
+                  @for (hotel of state().items; track hotel.hotelId; let i = $index) {
+                    <!-- tabindex -1: focus target after "load more" (see focusResult), not a tab stop. -->
+                    <li [id]="'result-' + i" tabindex="-1">
+                      <app-hotel-card [hotel]="hotel" [criteria]="q.criteria" />
+                    </li>
+                  }
+                </ul>
+
+                @if (state().more === 'error') {
+                  <p-message class="more-error" severity="warn" size="small">{{
+                    'results.moreFailed' | transloco
+                  }}</p-message>
+                }
+                @if (state().hasMore) {
+                  <p-button
+                    type="button"
+                    class="load-more"
+                    [label]="
+                      (state().more === 'error' ? 'results.retry' : 'results.loadMore') | transloco
+                    "
+                    [loading]="state().more === 'loading'"
+                    [outlined]="true"
+                    (onClick)="state().more === 'error' ? retry() : loadMore()"
+                  />
+                }
+              }
+            }
+          }
+        </section>
+      </div>
+    }
+  </div>
+}

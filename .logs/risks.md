@@ -24,3 +24,8 @@
 ### [2026-12-01] [RISK] — SPA silent sign-in needs same-site Keycloak (story 4.1)
 - The prompt=none iframe needs Keycloak's session cookie in a frame; works when SPA and Keycloak are same-site (localhost:4200/8180; nuzul.ma / auth.nuzul.ma). Cross-site + third-party-cookie blocking → users signed out on every reload.
 - Mitigation: Sprint 6 hosts Keycloak on a subdomain of the SPA's site. Owner: DevOps, Sprint 6. Also: realm nuzul-web redirect URIs/web origins only list http://localhost:4200 — prod origins added in Sprint 6.
+
+### [2026-12-02] [RISK] — 4.2 results page lows carried
+- Filters: while min>max hint shows, checkbox changes are not applied. Live region inserted pre-filled on invalid→valid URL; focus to body after new stay submitted on /search. Revisit in 4.3/a11y pass.
+
+### [2026-12-02] [RISK] — guests/rooms +/- buttons unlabeled (PrimeNG inputnumber showButtons), from 4.2 B3; fix in next web story

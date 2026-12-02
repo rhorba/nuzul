@@ -559,3 +559,51 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Status: complete
 
 ### [2026-12-01 10:55] [CI] — PR #17 run 46624617738: GREEN — api verify + SonarCloud, web lint + test + build (incl. nginx test-config.sh), images build + Trivy.
+
+### [2026-12-01 11:10] [CI] — PR #17 run 46626500049 (logs commit dcebc88): GREEN — api, web, images all pass.
+
+### [2026-12-01 11:40] [CI] — main after PR #17 merge (03a53c1), run 46628200398: GREEN — api, web, images (build + Trivy + push).
+
+### [2026-12-01 12:00] [PLAN] — 4.2 batches (pending owner confirmation)
+- B1 API: GET /api/v1/cities + OpenAPI snapshot test (~60m) · B2 web: generated types + CI drift check, typed search client, URL ⇄ criteria, nights/money/date formatting (~50m) · B3 home search form (~50m) · B4 results page: filters, cards, load more, states (~60m, implementer + reviews) · B5 browser check with seeded API, docs, PR (~45m).
+
+### [2026-12-01 12:40] [EXECUTE] — 4.2 B1 cities endpoint + OpenAPI snapshot
+- catalog: ListCitiesUseCase → CityListService (French Collator order, distinct, cap 500) → CityCatalogPort → CityCatalogAdapter (JPQL SELECT DISTINCT city WHERE status=ACTIVE, Limit). CityController GET /api/v1/cities → {cities}, Cache-Control max-age=300, public. SecurityConfig: GET/HEAD /api/v1/cities permitAll (other methods 401).
+- OpenApiSnapshotIT: live /v3/api-docs normalised (sorted keys, no servers, no operationId — springdoc's list_2-style ids follow bean order) must equal web/openapi/nuzul-api.json; -Dopenapi.write=true regenerates. Checked: deterministic across runs, a changed snapshot fails with regeneration instructions.
+- Tests: CityListServiceTest 3, CitiesIT 4 (anonymous, French order, inactive excluded, cache header, HEAD, POST 401), ModularityTest + HexagonalArchitectureTest pass.
+
+### [2026-12-01 13:30] [EXECUTE] — 4.2 B2 generated API types, search client, criteria, formatting
+- openapi-typescript 7.13.0 (dev) generates src/app/core/api/schema.d.ts from web/openapi/nuzul-api.json (`npm run api:types`). It declares typescript ^5 while the app is on TS 6: package.json `overrides` points its peer at `$typescript` so `npm ci` stays strict (no legacy-peer-deps). CI web job regenerates and fails on `git diff`; the generated file is excluded from ESLint.
+- springdoc marks every response field optional, so SearchApi maps responses into app models with required fields and throws ApiContractError on a malformed body (cities, search page, items).
+- search/search-criteria.ts mirrors the API limits (window 180 d from today in Africa/Casablanca, ≤ 30 nights, rooms 1–9, guests 1–30 UI cap, city ≤ 100 no control chars): stay errors are typed codes; invalid optional filters are dropped; URL ⇄ criteria round-trips with repeated keys. stay-format.ts: date range, nights key, MAD formatting (fr-FR / en-GB). Amenity keys + FR/EN labels.
+- Found while testing: tzdata 2026c puts Africa/Casablanca at GMT+0 in winter (GMT+1 in summer); the SPA uses the zone name, so it follows the same rules as the API's JVM.
+- Checked: 225 tests pass (99.76% lines), lint clean, build OK (718 kB).
+
+### [2026-12-01 14:10] [EXECUTE] — 4.2 B3 home search form (IN PROGRESS, uncommitted — usage limit reached)
+- Written, not yet compiled or tested: web/src/app/search/search-form/search-form.{ts,html,scss} (city p-select from /api/v1/cities with loading/error+retry, range p-datepicker min today / max start+30 or window end, guests/rooms p-inputnumber, submit → parseCriteria → /search?…, prefill from `initial` input), web/src/app/core/i18n/prime-locale.ts (PrimeLocaleSync: PrimeNG FR/EN translation follows Transloco, registered as app initializer in i18n.providers.ts).
+- Left for B3: search.* messages in fr.ts/en.ts (city, cityPlaceholder, dates, datesPlaceholder, guests, rooms, submit, citiesFailed, retry, error.<CriteriaError>), put <app-search-form> on HomePage, specs (form submit/validation/prefill/cities error, PrimeLocaleSync, date helpers), check i18n/app specs still pass with PrimeLocaleSync (needs providePrimeNG), lint, build, commit. Then B4 results page (implementer + reviews), B5 verify/docs/PR.
+
+### [2026-12-01 14:45] [EXECUTE] — 4.2 B3 home search form (done)
+- search/search-form: city p-select fed by GET /api/v1/cities (loading, error + retry), range p-datepicker (min today in Casablanca; max start+30 once arrival is picked, else window end), guests 1–30 / rooms 1–9 p-inputnumber, labels on every field. Submit runs the same parseCriteria as the results page; errors are translated in an aria-live region; valid → /search?… with filters of the `initial` search kept. Prefill in ngOnInit.
+- core/i18n/prime-locale.ts: PrimeLocaleSync sets PrimeNG's translation (day/month names, Monday first, aria) from the active language; app initializer. PrimeNG's Aria type has no month keys: uses previous/next/close.
+- Home page hosts the form; home lead text updated; search.* messages FR/EN.
+- Checked: 233 tests pass (99.8% lines), lint clean, build OK: initial 753 kB raw / 166 kB gzip (was 718), home chunk 371 kB lazy (date picker, select, input number).
+
+### [2026-12-01 15:30] [EXECUTE] — 4.2 B4 results page (implemented, UNCOMMITTED, review not finished)
+- Implementer done: pages/search (SearchResultsPage), search/hotel-card, search/search-filters, route /search, messages; 267 tests pass, lint clean, build OK (initial 754.85 kB, search-page lazy 38.7 kB). Price filter labelled per night and room (API compares nightly per-room price — to confirm in review).
+- Incident: implementer ran prettier over web/src/app by mistake, restored each file from HEAD; content diff (--ignore-cr-at-eol) is only the intended files + docs; ~40 files show as modified by line endings only (clears on `git add`). Removed untracked web/bash.exe.stackdump (Git Bash crash dump).
+- Spec review started, stopped at owner's request (session end). Docs (security §4 cities row, architecture API-types note) edited, uncommitted.
+
+### [2026-12-02 09:15] [EXECUTE] — 4.2 B4 spec review
+- Round 1 FAIL: F1 dead "See rooms" link to /hotels/:id (owner: remove until 4.3), F2 card nightly price unlabelled per room (API divides by nights*rooms), F3 degraded notice wording (fallback skips amenity filter).
+- Fixed inline; round 2 PASS. 267 tests, lint clean. Quality review dispatched.
+
+### [2026-12-02 09:35] [EXECUTE] — 4.2 B4 quality review PASS
+- No critical/high. Fixed: medium dedupe of overlapping load-more pages by hotelId (spec added); low stars clamped to whole 1-5 on receipt (spec added). 269 tests, lint clean.
+- Carried (low): price-error blocks checkbox apply in filters; status live region inside ok branch + focus after stay change from /search; no own search-filters spec (debounce + checkbox history entries).
+
+### [2026-12-02 11:40] [CI] — PR #18 run 46854153377: GREEN — api verify + SonarCloud, web lint/test/build, images build + Trivy.
+
+### [2026-12-02 11:40] [SHIP] — 4.2 search, results and filters
+- Summary: branch feature/4.2-search-results (88e29a7, 78481c7, af3cd4f, 65fb7aa, 8be1d1e) pushed; PR https://github.com/rhorba/nuzul/pull/18 open to main, CI green. Video: deferred to sprint 4 version end (4.5).
+- Status: complete
