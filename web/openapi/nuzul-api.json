@@ -103,6 +103,95 @@
         "required" : [ "checkIn", "checkOut", "roomTypeId", "rooms" ],
         "type" : "object"
       },
+      "HotelPageHotel" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "amenities" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stars" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "HotelPageNight" : {
+        "properties" : {
+          "night" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "priceMad" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "HotelPageResponse" : {
+        "properties" : {
+          "hotel" : {
+            "$ref" : "#/components/schemas/HotelPageHotel"
+          },
+          "roomTypes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HotelPageRoomType"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "HotelPageRoomType" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "bedConfig" : {
+            "type" : "string"
+          },
+          "capacity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nights" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HotelPageNight"
+            },
+            "type" : "array"
+          },
+          "roomTypeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stayTotalMad" : {
+            "type" : "number"
+          },
+          "unavailableReason" : {
+            "enum" : [ "TOO_SMALL", "SOLD_OUT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "HotelRequest" : {
         "properties" : {
           "address" : {
@@ -755,6 +844,69 @@
           }
         },
         "tags" : [ "city-controller" ]
+      }
+    },
+    "/api/v1/hotels/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "checkIn",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "checkOut",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "guests",
+          "required" : false,
+          "schema" : {
+            "default" : 2,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rooms",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "maximum" : 9,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HotelPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "hotel-controller" ]
       }
     },
     "/api/v1/reservations" : {

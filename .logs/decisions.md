@@ -139,3 +139,9 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - openapi-typescript types from a committed API spec snapshot, CI drift check; filters in the URL; load more; skeleton/degraded/empty/error states.
 
 ### [2026-12-02 09:15] [DECISION] — 4.2 card link to hotel page removed until 4.3 (owner)
+
+### [2026-12-02 12:00] [BRAINSTORM] — 4.3 hotel page options (pending owner pick)
+- 🟢 public GET /api/v1/hotels/{id}?stay → room types with available + stayTotal from Postgres; page with disabled Reserve; card link back. 🟡 + Redis 30s cache, per-night breakdown, sold-out state, stay editor, OpenAPI snapshot. 🔴 + photos (presign, S3/CloudFront, gallery).
+
+### [2026-12-02 12:10] [DECISION] — 4.3 approach: 🟡 Balanced (owner)
+- Public GET /api/v1/hotels/{id} in search module (reads catalog + inventory), Redis 30s cache fail-open, per-night breakdown, sold-out/too-small states, stay editor, disabled Reserve until 4.4; no photos.

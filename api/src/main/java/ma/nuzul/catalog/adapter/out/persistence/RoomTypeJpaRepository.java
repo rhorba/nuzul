@@ -75,6 +75,9 @@ interface RoomTypeJpaRepository extends JpaRepository<RoomTypeJpaEntity, UUID> {
         Short getCapacity();
     }
 
+    /** For PublicHotels: every room type of one hotel, by name then id. The caller has checked the hotel is ACTIVE. */
+    List<RoomTypeJpaEntity> findByHotelIdOrderByNameAscIdAsc(UUID hotelId);
+
     /** For other modules (BookableRoomTypes): the room type's hotel id, only when that hotel is ACTIVE. */
     @Query("""
             select r.hotelId from RoomTypeJpaEntity r

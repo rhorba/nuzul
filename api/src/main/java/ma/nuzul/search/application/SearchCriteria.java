@@ -61,6 +61,25 @@ public record SearchCriteria(
         if (city.isBlank()) {
             throw new DomainValidationException("city is required");
         }
+        requireValidStay(checkIn, checkOut, guests, rooms);
+        if (size < 1 || size > MAX_SIZE) {
+            throw new DomainValidationException("size must be between 1 and " + MAX_SIZE);
+        }
+        if (page < 0) {
+            throw new DomainValidationException("page must not be negative");
+        }
+        if ((long) page * size + size + 1 > MAX_RESULT_WINDOW) {
+            throw new DomainValidationException("page is too deep: at most " + MAX_RESULT_WINDOW + " results");
+        }
+    }
+
+    /**
+     * The stay and party rules shared with the hotel page ({@link HotelStay}): checkOut after checkIn, at most
+     * {@value #MAX_NIGHTS} nights, at least one guest, 1 to {@value #MAX_ROOMS} rooms.
+     *
+     * @throws DomainValidationException VALIDATION_FAILED on the first rule broken
+     */
+    static void requireValidStay(LocalDate checkIn, LocalDate checkOut, int guests, int rooms) {
         if (!checkOut.isAfter(checkIn)) {
             throw new DomainValidationException("checkOut must be after checkIn");
         }
@@ -72,15 +91,6 @@ public record SearchCriteria(
         }
         if (rooms < 1 || rooms > MAX_ROOMS) {
             throw new DomainValidationException("rooms must be between 1 and " + MAX_ROOMS);
-        }
-        if (size < 1 || size > MAX_SIZE) {
-            throw new DomainValidationException("size must be between 1 and " + MAX_SIZE);
-        }
-        if (page < 0) {
-            throw new DomainValidationException("page must not be negative");
-        }
-        if ((long) page * size + size + 1 > MAX_RESULT_WINDOW) {
-            throw new DomainValidationException("page is too deep: at most " + MAX_RESULT_WINDOW + " results");
         }
     }
 

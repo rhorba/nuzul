@@ -607,3 +607,15 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-02 11:40] [SHIP] — 4.2 search, results and filters
 - Summary: branch feature/4.2-search-results (88e29a7, 78481c7, af3cd4f, 65fb7aa, 8be1d1e) pushed; PR https://github.com/rhorba/nuzul/pull/18 open to main, CI green. Video: deferred to sprint 4 version end (4.5).
 - Status: complete
+
+### [2026-12-02 12:10] [PLAN] — 4.3 batches (pending owner confirmation)
+- B1 API endpoint + catalog/inventory published reads (~75m) · B2 Redis 30s cache fail-open (~40m) · B3 web hotel page + card link (~75m) · B4 verify, docs, PR (~45m).
+
+### [2026-12-02 12:20] [CI] — main after PR #18 merge (02921a1), run 46860208035: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Story 4.2 complete.
+
+### [2026-12-02 12:30] [EXECUTE] — 4.3 B1 public hotel endpoint dispatched to implementer (branch feature/4.3-hotel-page)
+
+### [2026-12-02 13:40] [EXECUTE] — 4.3 B1 implemented (resumed after usage limit)
+- PublicHotels (catalog), StayNights (inventory, one FULL JOIN read), HotelPageService + HotelController GET /api/v1/hotels/{id} in search; PartyFit/requireValidStay/CheckInDate extracted and shared with search; permitAll GET /hotels/**; OpenAPI snapshot + web types regenerated. verify: 546 unit + 356 IT, 98.32% line. Spec review dispatched.
+- 4.3 B1 spec review PASS (HEAD not anonymous on /hotels/** per brief; /search and /cities allow it). Quality review dispatched.
+- 4.3 B1 quality review PASS. Fixed: /hotels/* (one segment) instead of /** (medium), HEAD opened like search + test, response records renamed HotelPage* to avoid generic OpenAPI schema names. Accepted (low): room types per hotel uncapped (owner-controlled). HotelPageIT + OpenApiSnapshotIT green, types regenerated.

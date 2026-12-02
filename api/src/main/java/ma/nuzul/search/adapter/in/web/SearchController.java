@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import ma.nuzul.inventory.StayAvailability;
 import ma.nuzul.search.application.SearchCriteria;
 import ma.nuzul.search.application.SearchResult;
 import ma.nuzul.search.application.SearchResultItem;
@@ -70,14 +69,7 @@ class SearchController {
                             amenities,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(SearchCriteria.MAX_SIZE) int size) {
-        LocalDate today = LocalDate.now(clock);
-        if (checkIn.isBefore(today)) {
-            throw new DomainValidationException("checkIn must not be in the past");
-        }
-        if (!checkIn.isBefore(today.plusDays(StayAvailability.BOOKING_WINDOW_DAYS))) {
-            throw new DomainValidationException(
-                    "checkIn must be within " + StayAvailability.BOOKING_WINDOW_DAYS + " days");
-        }
+        CheckInDate.requireBookable(checkIn, clock);
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new DomainValidationException("minPrice must not be above maxPrice");
         }
