@@ -7,6 +7,7 @@ import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
 import { of } from 'rxjs';
+import { ReservationApi } from './core/api/reservation.api';
 import { SearchApi } from './core/api/search.api';
 import { AuthService } from './core/auth/auth.service';
 import { provideI18n } from './core/i18n/i18n.providers';
@@ -58,6 +59,8 @@ async function setUp(lang: 'fr' | 'en') {
             }),
         },
       },
+      // The hotel page's Reserve: never clicked here
+      { provide: ReservationApi, useValue: {} },
       provideRouter(routes),
       ...provideI18n(),
       providePrimeNG({ theme: { preset: NuzulPreset, options: { darkModeSelector: '.app-dark' } } }),

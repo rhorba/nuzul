@@ -27,9 +27,17 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { HotelDetails, HotelLookup, HotelView, SearchApi } from '../../core/api/search.api';
+import {
+  HeldReservation,
+  HoldRequest,
+  ReservationFailure,
+  ReservationApi,
+} from '../../core/api/reservation.api';
+import { HotelDetails, HotelLookup, HotelView, RoomTypeOffer, SearchApi } from '../../core/api/search.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { I18nTitleStrategy } from '../../core/i18n/i18n-title.strategy';
 import { Lang, LanguageService } from '../../core/i18n/language.service';
+import { HoldKeyStore } from '../../reservation/hold-key-store';
 import { isAmenity } from '../../search/amenities';
 import {
   StayCriteria,
@@ -64,6 +72,55 @@ function stayKeyOf(stay: StayCriteria | undefined): string {
   return stay ? [stay.checkIn, stay.checkOut, stay.guests, stay.rooms].join('|') : '';
 }
 
+/** The answer to a Reserve click, shown beside that room type and announced in the status. */
+export interface ReserveNotice {
+  readonly roomTypeId: string;
+  readonly key: string;
+  readonly severity: 'info' | 'warn' | 'error';
+}
+
+/**
+ * How each failed hold ends. `end`: a retry would get the same answer, so the attempt (and its key) is over;
+ * otherwise the key is kept and the next click re-sends it. `reload`: availability changed, show it again.
+ */
+const HOLD_FAILURES: Record<
+  Exclude<ReservationFailure, 'unauthorized'>,
+  { readonly key: string; readonly severity: ReserveNotice['severity']; readonly end?: true; readonly reload?: true }
+> = {
+  'sold-out': { key: 'hotel.reserveTaken', severity: 'warn', end: true, reload: true },
+  'not-found': { key: 'hotel.reserveGone', severity: 'warn', end: true, reload: true },
+  invalid: { key: 'hotel.reserveInvalid', severity: 'error', end: true },
+  'key-reused': { key: 'hotel.reserveFailed', severity: 'error', end: true },
+  'rate-limited': { key: 'hotel.reserveRateLimited', severity: 'warn' },
+  'too-many-holds': { key: 'hotel.reserveTooManyHolds', severity: 'warn' },
+  forbidden: { key: 'hotel.reserveGuestOnly', severity: 'info' },
+  // Not answers to a hold; kept as "try again" so nothing is lost
+  expired: { key: 'hotel.reserveUnavailable', severity: 'error' },
+  'payment-failed': { key: 'hotel.reserveUnavailable', severity: 'error' },
+  cancelled: { key: 'hotel.reserveUnavailable', severity: 'error' },
+  unavailable: { key: 'hotel.reserveUnavailable', severity: 'error' },
+};
+
+/** Allowance for a client clock running ahead of the server when checking that a new hold has not already ended. */
+export const HOLD_CLOCK_SKEW_MS = 30_000;
+
+/** A 201 the hold page can use: still HELD, and not already past its end (allowing for clock skew). */
+function isLiveHold(held: HeldReservation): boolean {
+  const end = Date.parse(held.holdExpiresAt);
+  return held.status === 'HELD' && Number.isFinite(end) && end + HOLD_CLOCK_SKEW_MS > Date.now();
+}
+
+/** What a hold answer is about: the hotel and what the hold sends (guests do not change it). */
+function holdScopeOf(hotelId: string | undefined, request: HoldRequest): string {
+  return [hotelId, request.checkIn, request.checkOut, request.rooms].join('|');
+}
+
+/** A room type the API just refused as sold out, shown as such whatever the (possibly cached) page says. */
+function asSoldOut(roomType: RoomTypeOffer): RoomTypeOffer {
+  const { roomTypeId, name, capacity, bedConfig, nights } = roomType;
+  return { roomTypeId, name, capacity, bedConfig, nights, available: false, reason: 'SOLD_OUT' };
+}
+
 export type HotelState =
   | { readonly status: 'idle' | 'loading' | 'notFound' }
   | { readonly status: 'ready'; readonly view: HotelView }
@@ -90,6 +147,10 @@ export class HotelPage {
   private readonly titles = inject(I18nTitleStrategy);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly reservations = inject(ReservationApi);
+  private readonly holdKeys = inject(HoldKeyStore);
 
   private readonly requests = new Subject<HotelRequest | null>();
   private lastRequest: HotelRequest | undefined;
@@ -106,6 +167,14 @@ export class HotelPage {
   /** The stay editor's prefill and identity: a new key rebuilds it (only for a stay that came from outside). */
   protected readonly formStay = signal<StayCriteria | undefined>(undefined);
   protected readonly formKey = signal(0);
+  /** The room type whose hold is on its way; every Reserve click is ignored until it answers. */
+  protected readonly reserving = signal<string | undefined>(undefined);
+  protected readonly notice = signal<ReserveNotice | undefined>(undefined);
+  /**
+   * Room types a hold just found sold out, for the hotel and stay shown (cleared with any change of either). The
+   * reload after a 409 may come from the API's short hotel-page cache and still call them available.
+   */
+  private readonly taken = signal<ReadonlySet<string>>(new Set());
 
   protected readonly stay = computed(() => {
     const query = this.query();
@@ -113,7 +182,15 @@ export class HotelPage {
   });
   protected readonly view = computed(() => {
     const state = this.state();
-    return state.status === 'ready' ? state.view : undefined;
+    const view = state.status === 'ready' ? state.view : undefined;
+    const taken = this.taken();
+    if (!view || taken.size === 0) {
+      return view;
+    }
+    return {
+      ...view,
+      roomTypes: view.roomTypes.map((rt) => (rt.available && taken.has(rt.roomTypeId) ? asSoldOut(rt) : rt)),
+    };
   });
   protected readonly error = computed(() => {
     const state = this.state();
@@ -170,7 +247,7 @@ export class HotelPage {
       )
       .subscribe((location) => this.show(location));
 
-    inject(DestroyRef).onDestroy(() => this.titles.clearRefinement());
+    this.destroyRef.onDestroy(() => this.titles.clearRefinement());
   }
 
   protected money(amount: number): string {
@@ -205,6 +282,70 @@ export class HotelPage {
       .then((ok) => ok || forget(), forget);
   }
 
+  /**
+   * Signed out: log in and come back to this hotel and stay (the guest clicks Reserve again; nothing is held on
+   * return). Signed in without the guest role: say so, no request. A guest: hold with the attempt's idempotency key,
+   * then the hold page.
+   */
+  protected reserve(roomType: RoomTypeOffer): void {
+    const stay = this.stay();
+    if (this.reserving() || !stay || !roomType.available) {
+      return;
+    }
+    if (!this.auth.isAuthenticated()) {
+      this.auth.login(this.router.url);
+      return;
+    }
+    const roomTypeId = roomType.roomTypeId;
+    if (!this.auth.hasRole('GUEST')) {
+      this.notice.set({ roomTypeId, ...HOLD_FAILURES.forbidden });
+      return;
+    }
+    const request: HoldRequest = { roomTypeId, checkIn: stay.checkIn, checkOut: stay.checkOut, rooms: stay.rooms };
+    const scope = holdScopeOf(this.currentId, request);
+    this.notice.set(undefined);
+    this.reserving.set(roomTypeId);
+    this.reservations
+      .hold(request, this.holdKeys.keyFor(request))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result.ok && !isLiveHold(result.value)) {
+          // A replay of a hold that has ended: this attempt is over, the next click starts a new one
+          this.holdKeys.clear(request);
+          this.reserving.set(undefined);
+          this.notice.set({ roomTypeId, key: 'hotel.reserveFailed', severity: 'error' });
+          return;
+        }
+        if (result.ok) {
+          this.holdKeys.clear(request);
+          const done = () => this.reserving.set(undefined);
+          void this.router.navigate(['/reservations', result.value.id, 'hold']).then(done, done);
+          return;
+        }
+        this.reserving.set(undefined);
+        if (result.failure === 'unauthorized') {
+          // The token expired: sign in again; the key stays, so the next click replays any hold already made
+          this.auth.login(this.router.url);
+          return;
+        }
+        const outcome = HOLD_FAILURES[result.failure];
+        if (outcome.end) {
+          this.holdKeys.clear(request);
+        }
+        const shown = this.stay();
+        if (!shown || holdScopeOf(this.currentId, { ...request, ...shown }) !== scope) {
+          return; // the guest moved on to another hotel or stay meanwhile: this answer is about one no longer shown
+        }
+        if (result.failure === 'sold-out') {
+          this.taken.update((ids) => new Set(ids).add(roomTypeId));
+        }
+        this.notice.set({ roomTypeId, key: outcome.key, severity: outcome.severity });
+        if (outcome.reload) {
+          this.retry();
+        }
+      });
+  }
+
   protected retry(): void {
     if (this.lastRequest) {
       this.send(this.lastRequest);
@@ -222,6 +363,8 @@ export class HotelPage {
 
     this.query.set(query);
     this.state.set({ status: 'idle' });
+    this.notice.set(undefined);
+    this.taken.set(new Set());
     if (!sameHotel) {
       this.hotel.set(undefined);
       this.titles.clearRefinement();

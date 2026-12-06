@@ -1,14 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApplicationInitStatus, Component } from '@angular/core';
+import { ApplicationInitStatus, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By, Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { Subject, of } from 'rxjs';
+import { HeldReservation, HoldRequest, ReservationApi, ReservationResult } from '../../core/api/reservation.api';
 import { ApiContractError, HotelLookup, HotelView, RoomTypeOffer, SearchApi } from '../../core/api/search.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { provideI18n } from '../../core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY, LanguageService } from '../../core/i18n/language.service';
+import { HOLD_KEY_PREFIX } from '../../reservation/hold-key-store';
 import { StayCriteria, addDays, todayIn } from '../../search/search-criteria';
 import { SearchForm, dateFromIso } from '../../search/search-form/search-form';
 import { formatDateRange, formatMad, formatNight } from '../../search/stay-format';
@@ -32,6 +35,41 @@ class FakeSearchApi {
 
   last(): Call {
     return this.calls[this.calls.length - 1];
+  }
+}
+
+interface HoldCall {
+  readonly request: HoldRequest;
+  readonly key: string;
+  readonly response: Subject<ReservationResult<HeldReservation>>;
+}
+
+class FakeReservationApi {
+  readonly calls: HoldCall[] = [];
+  readonly hold = vi.fn((request: HoldRequest, key: string) => {
+    const response = new Subject<ReservationResult<HeldReservation>>();
+    this.calls.push({ request, key, response });
+    return response;
+  });
+
+  last(): HoldCall {
+    return this.calls[this.calls.length - 1];
+  }
+}
+
+/** Signed out by default; `signIn` sets the realm roles the token would carry. */
+class FakeAuthService {
+  readonly isAuthenticated = signal(false);
+  readonly roles = signal<readonly string[]>([]);
+  readonly login = vi.fn();
+
+  signIn(...roles: string[]): void {
+    this.isAuthenticated.set(true);
+    this.roles.set(roles);
+  }
+
+  hasRole(role: string): boolean {
+    return this.roles().includes(role);
   }
 }
 
@@ -92,22 +130,30 @@ const VIEW: HotelView = {
 };
 
 let api: FakeSearchApi;
+let reservations: FakeReservationApi;
+let auth: FakeAuthService;
 let harness: RouterTestingHarness;
 
 async function open(url: string, lang: 'fr' | 'en' = 'en'): Promise<HTMLElement> {
   localStorage.clear();
   localStorage.setItem(LANG_STORAGE_KEY, lang);
+  sessionStorage.clear();
   api = new FakeSearchApi();
+  reservations = new FakeReservationApi();
+  auth = new FakeAuthService();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
         { path: '', title: 'title.home', component: Blank },
         { path: 'search', component: Blank },
         { path: 'hotels/:id', title: 'title.hotel', component: HotelPage },
+        { path: 'reservations/:id/hold', component: Blank },
       ]),
       ...provideI18n(),
       providePrimeNG(),
       { provide: SearchApi, useValue: api },
+      { provide: ReservationApi, useValue: reservations },
+      { provide: AuthService, useValue: auth },
     ],
   });
   await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -139,6 +185,12 @@ const status = () => text(el().querySelector('[role="status"]'));
 const room = (id: string) => el().querySelector(`[data-room-type="${id}"]`)!;
 const url = () => decodeURIComponent(TestBed.inject(Router).url);
 const plain = (s: string) => s.replace(/\s+/g, ' ');
+const reserveButton = (id: string) => room(id).querySelector<HTMLButtonElement>('button.reserve')!;
+const notice = (id: string) => text(room(id).querySelector('.reserve-notice'));
+const storedKeys = () => Object.keys(sessionStorage).filter((k) => k.startsWith(HOLD_KEY_PREFIX));
+const HOLD_REQUEST: HoldRequest = { roomTypeId: 'rt-double', checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: 2 };
+const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+const HELD: HeldReservation = { id: 'r-1', status: 'HELD', holdExpiresAt: inMinutes(10), totalMad: 3200 };
 const stayForm = () => harness.fixture.debugElement.query(By.directive(SearchForm)).componentInstance as SearchForm;
 
 describe('HotelPage', () => {
@@ -227,17 +279,16 @@ describe('HotelPage', () => {
       ]);
     });
 
-    it('offers Reserve as a focusable but disabled button that says why', async () => {
+    it('offers Reserve on an available room type, with its name and no "opens soon" note', async () => {
       await open(`/hotels/h-1?${STAY}`);
       await answer(api.last(), { found: true, view: VIEW });
-      const reserve = room('rt-double').querySelector<HTMLButtonElement>('button.reserve')!;
+      const reserve = reserveButton('rt-double');
       expect(text(reserve)).toBe('Reserve');
       expect(reserve.disabled).toBe(false);
-      expect(reserve.getAttribute('aria-disabled')).toBe('true');
-      const note = el().querySelector(`#${reserve.getAttribute('aria-describedby')}`);
-      expect(text(note)).toBe('Booking opens soon.');
-      reserve.click();
-      expect(url()).toBe(`/hotels/h-1?${STAY}`);
+      expect(reserve.hasAttribute('aria-disabled')).toBe(false);
+      expect(reserve.hasAttribute('aria-busy')).toBe(false);
+      expect(el().querySelector('.reserve-note')).toBeNull();
+      expect(text(el())).not.toContain('Booking opens soon.');
     });
 
     it('shows a sold-out room type in words, without a total or Reserve, keeping the prices it has', async () => {
@@ -454,6 +505,291 @@ describe('HotelPage', () => {
       expect(text(el().querySelector('.hotel-error p-message'))).toBe('This stay is not valid. Change it above.');
       expect(el().querySelector('.retry')).toBeNull();
       expect(el().querySelector('app-search-form form')).not.toBeNull();
+    });
+  });
+  describe('reserving', () => {
+    async function ready(...roles: string[]): Promise<void> {
+      await open(`/hotels/h-1?${STAY}`);
+      if (roles.length > 0) {
+        auth.signIn(...roles);
+      }
+      await answer(api.last(), { found: true, view: VIEW });
+    }
+
+    async function reserve(id = 'rt-double'): Promise<void> {
+      reserveButton(id).click();
+      await stable();
+    }
+
+    async function reply(result: ReservationResult<HeldReservation>, call = reservations.last()): Promise<void> {
+      call.response.next(result);
+      call.response.complete();
+      await stable();
+    }
+
+    it('sends a signed-out guest to log in, coming back to this hotel and stay, without holding', async () => {
+      await ready();
+      await reserve();
+      expect(auth.login).toHaveBeenCalledWith(`/hotels/h-1?${STAY}`);
+      expect(reservations.hold).not.toHaveBeenCalled();
+      expect(storedKeys()).toEqual([]);
+    });
+
+    it('tells a signed-in user without the guest role that a guest account is needed, without a request', async () => {
+      await ready('HOTEL_ADMIN');
+      await reserve();
+      expect(reservations.hold).not.toHaveBeenCalled();
+      expect(auth.login).not.toHaveBeenCalled();
+      expect(notice('rt-double')).toBe('Booking needs a guest account. Sign in with a guest account to reserve.');
+      expect(status()).toContain('Booking needs a guest account.');
+      expect(reserveButton('rt-double').getAttribute('aria-describedby')).toBe('reserve-notice-rt-double');
+    });
+
+    it('holds the room type for the stay with an idempotency key, then opens the hold page', async () => {
+      await ready('GUEST');
+      await reserve();
+      expect(reservations.hold).toHaveBeenCalledTimes(1);
+      const call = reservations.last();
+      expect(call.request).toEqual(HOLD_REQUEST);
+      expect(call.key).toMatch(/^[0-9a-f-]{36}$/);
+      expect(reserveButton('rt-double').getAttribute('aria-busy')).toBe('true');
+      expect(text(reserveButton('rt-double'))).toBe('Reserve');
+
+      await reply({ ok: true, value: HELD }, call);
+      expect(url()).toBe('/reservations/r-1/hold');
+      expect(storedKeys()).toEqual([]);
+    });
+
+    it('ignores further clicks while a hold is on its way', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reserve();
+      await reserve();
+      expect(reservations.hold).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the room was just taken on 409 and reloads availability for the same stay', async () => {
+      const taken = 'This room was just taken. Choose another room or other dates.';
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'sold-out' });
+      expect(storedKeys()).toEqual([]);
+      expect(api.hotel).toHaveBeenCalledTimes(2);
+      expect(api.last().stay).toEqual(api.calls[0].stay);
+      // Said once: the status holds the notice alone while the rooms reload, so nothing changes to repeat it
+      expect(status()).toBe(taken);
+      expect(document.activeElement).toBe(el().querySelector('#rooms-heading'));
+
+      const nowTaken: RoomTypeOffer = { ...SUITE, roomTypeId: 'rt-double', name: 'Double' };
+      await answer(api.last(), { found: true, view: { ...VIEW, roomTypes: [nowTaken, SINGLE] } });
+      expect(status()).toBe(taken);
+      expect(notice('rt-double')).toBe(taken);
+      expect(text(room('rt-double').querySelector('.reason'))).toBe('Sold out for these dates');
+      expect(room('rt-double').querySelector('button.reserve')).toBeNull();
+      expect(el().querySelectorAll('.room').length).toBe(2);
+    });
+
+    it('keeps a room just refused as sold out when the reload (cached) still offers it, until the stay changes', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'sold-out' });
+      await answer(api.last(), { found: true, view: VIEW });
+      const double = room('rt-double');
+      expect(double.classList).toContain('unavailable');
+      expect(text(double.querySelector('.reason'))).toBe('Sold out for these dates');
+      expect(double.querySelector('.total')).toBeNull();
+      expect(double.querySelector('button.reserve')).toBeNull();
+      expect(notice('rt-double')).toBe('This room was just taken. Choose another room or other dates.');
+      expect(el().querySelectorAll('.room').length).toBe(3);
+
+      stayForm().stayChange.emit({ checkIn: CHECK_IN, checkOut: addDays(CHECK_IN, 3), guests: 3, rooms: 2 });
+      await stable();
+      await answer(api.last(), { found: true, view: VIEW });
+      expect(room('rt-double').classList).not.toContain('unavailable');
+      expect(reserveButton('rt-double')).not.toBeNull();
+      expect(notice('rt-double')).toBe('');
+      expect(status()).toBe('1 room type available');
+    });
+
+    it('describes Reserve with the room message, which has no live role of its own', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'rate-limited' });
+      const message = room('rt-double').querySelector('.reserve-notice')!;
+      expect(message.id).toBe('reserve-notice-rt-double');
+      expect(reserveButton('rt-double').getAttribute('aria-describedby')).toBe(message.id);
+      expect(message.hasAttribute('role')).toBe(false);
+      expect(message.hasAttribute('aria-live')).toBe(false);
+      expect(message.querySelector('[role], [aria-live]')).toBeNull();
+      expect(room('rt-double').querySelector('[role="alert"], [role="status"]')).toBeNull();
+      expect(message.classList).toContain('warn');
+      expect(status()).toBe('Too many attempts. Wait a minute and try again.');
+    });
+
+    it.each([
+      ['rate-limited', 'Too many attempts. Wait a minute and try again.'],
+      ['too-many-holds', 'You already have several unpaid holds. Pay for one or let it expire, then try again.'],
+    ] as const)('explains a 429 (%s) and leaves Reserve usable', async (failure, message) => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure });
+      expect(notice('rt-double')).toBe(message);
+      expect(status()).toContain(message);
+      expect(reserveButton('rt-double').hasAttribute('aria-busy')).toBe(false);
+      expect(api.hotel).toHaveBeenCalledTimes(1);
+      await reserve();
+      expect(reservations.hold).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts login again when the token has expired (401)', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'unauthorized' });
+      expect(auth.login).toHaveBeenCalledWith(`/hotels/h-1?${STAY}`);
+    });
+
+    it('says a guest account is needed on 403', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'forbidden' });
+      expect(notice('rt-double')).toContain('Booking needs a guest account.');
+    });
+
+    it('keeps the key after a network error so the retry gets the same hold', async () => {
+      await ready('GUEST');
+      await reserve();
+      const first = reservations.last();
+      await reply({ ok: false, failure: 'unavailable' }, first);
+      expect(notice('rt-double')).toBe('The room could not be reserved right now. Try again in a moment.');
+      expect(reserveButton('rt-double').hasAttribute('aria-busy')).toBe(false);
+      expect(storedKeys().length).toBe(1);
+
+      await reserve();
+      expect(reservations.hold).toHaveBeenCalledTimes(2);
+      expect(reservations.last().key).toBe(first.key);
+      expect(notice('rt-double')).toBe('');
+      await reply({ ok: true, value: HELD });
+      expect(url()).toBe('/reservations/r-1/hold');
+    });
+
+    it('re-sends the same key after a reload mid-request', async () => {
+      await ready('GUEST');
+      await reserve();
+      const key = reservations.last().key;
+      // A reload: the page is built again, sessionStorage stays
+      await harness.navigateByUrl('/');
+      await harness.navigateByUrl(`/hotels/h-1?${STAY}`);
+      await answer(api.last(), { found: true, view: VIEW });
+      await reserve();
+      expect(reservations.hold).toHaveBeenCalledTimes(2);
+      expect(reservations.last().key).toBe(key);
+    });
+
+    it.each([
+      ['invalid', 'This stay can no longer be booked. Change the dates above.'],
+      ['key-reused', 'The room could not be reserved. Try again.'],
+    ] as const)('ends the attempt on %s, so the next try uses a new key', async (failure, message) => {
+      await ready('GUEST');
+      await reserve();
+      const first = reservations.last();
+      await reply({ ok: false, failure });
+      expect(notice('rt-double')).toBe(message);
+      expect(storedKeys()).toEqual([]);
+      await reserve();
+      expect(reservations.last().key).not.toBe(first.key);
+    });
+
+    it('reloads availability when the room type is no longer offered (404)', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: false, failure: 'not-found' });
+      expect(storedKeys()).toEqual([]);
+      expect(api.hotel).toHaveBeenCalledTimes(2);
+      await answer(api.last(), { found: true, view: { ...VIEW, roomTypes: [SUITE, SINGLE] } });
+      expect(status()).toContain('This room is no longer offered.');
+    });
+
+    it('clears the message when the stay changes', async () => {
+      await ready('HOTEL_ADMIN');
+      await reserve();
+      expect(notice('rt-double')).not.toBe('');
+      stayForm().stayChange.emit({ checkIn: CHECK_IN, checkOut: addDays(CHECK_IN, 3), guests: 2, rooms: 1 });
+      await stable();
+      await answer(api.last(), { found: true, view: VIEW });
+      expect(notice('rt-double')).toBe('');
+      expect(status()).toBe('1 room type available');
+    });
+
+    it.each([
+      ['not HELD', { ...HELD, status: 'CONFIRMED' as const }],
+      ['already ended', { ...HELD, holdExpiresAt: inMinutes(-1) }],
+      ['with an unreadable end', { ...HELD, holdExpiresAt: 'soon' }],
+    ])('does not open a hold that is %s: the attempt ends and Reserve says try again', async (_, held) => {
+      await ready('GUEST');
+      await reserve();
+      const first = reservations.last();
+      await reply({ ok: true, value: held });
+      expect(url()).toBe(`/hotels/h-1?${STAY}`);
+      expect(storedKeys()).toEqual([]);
+      expect(notice('rt-double')).toBe('The room could not be reserved. Try again.');
+      expect(reserveButton('rt-double').hasAttribute('aria-busy')).toBe(false);
+      await reserve();
+      expect(reservations.last().key).not.toBe(first.key);
+    });
+
+    it('allows for a client clock slightly ahead of the server', async () => {
+      await ready('GUEST');
+      await reserve();
+      await reply({ ok: true, value: { ...HELD, holdExpiresAt: new Date(Date.now() - 10_000).toISOString() } });
+      expect(url()).toBe('/reservations/r-1/hold');
+    });
+
+    it('drops a failed answer that arrives after the guest moved to another hotel', async () => {
+      await ready('GUEST');
+      await reserve();
+      await harness.navigateByUrl(`/hotels/h-2?${STAY}`);
+      // The page for hotel B is new; its own answer then the late one for hotel A
+      await answer(api.last(), { found: true, view: { ...VIEW, hotel: { ...VIEW.hotel, id: 'h-2' } } });
+      await reply({ ok: false, failure: 'sold-out' }, reservations.calls[0]);
+      expect(api.hotel).toHaveBeenCalledTimes(2);
+      expect(notice('rt-double')).toBe('');
+      expect(room('rt-double').classList).not.toContain('unavailable');
+    });
+
+    it('keeps the answer when only the number of guests changed, since the hold does not depend on it', async () => {
+      await ready('GUEST');
+      await reserve();
+      stayForm().stayChange.emit({ checkIn: CHECK_IN, checkOut: CHECK_OUT, guests: 2, rooms: 2 });
+      await stable();
+      await answer(api.last(), { found: true, view: VIEW });
+      await reply({ ok: false, failure: 'sold-out' });
+      expect(api.hotel).toHaveBeenCalledTimes(3);
+      expect(status()).toBe('This room was just taken. Choose another room or other dates.');
+      await answer(api.last(), { found: true, view: VIEW });
+      expect(room('rt-double').classList).toContain('unavailable');
+    });
+
+    it('drops a failed answer that arrives after the guest changed the stay', async () => {
+      await ready('GUEST');
+      await reserve();
+      stayForm().stayChange.emit({ checkIn: CHECK_IN, checkOut: addDays(CHECK_IN, 3), guests: 2, rooms: 1 });
+      await stable();
+      await reply({ ok: false, failure: 'sold-out' });
+      expect(storedKeys()).toEqual([]);
+      expect(api.hotel).toHaveBeenCalledTimes(2);
+      await answer(api.last(), { found: true, view: VIEW });
+      expect(notice('rt-double')).toBe('');
+      expect(reserveButton('rt-double').hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('speaks French', async () => {
+      await open(`/hotels/h-1?${STAY}`, 'fr');
+      auth.signIn('GUEST');
+      await answer(api.last(), { found: true, view: VIEW });
+      await reserve();
+      await reply({ ok: false, failure: 'rate-limited' });
+      expect(text(reserveButton('rt-double'))).toBe('Réserver');
+      expect(notice('rt-double')).toBe('Trop de tentatives. Attendez une minute et réessayez.');
     });
   });
 });

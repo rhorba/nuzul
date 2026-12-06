@@ -34,8 +34,7 @@ h1 {
 .summary,
 .capacity,
 .beds,
-.for-stay,
-.reserve-note {
+.for-stay {
   color: var(--p-nuzul-muted);
 }
 
@@ -164,13 +163,34 @@ h1 {
   margin-top: 0.5rem;
 }
 
-.reserve[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: not-allowed;
+.reserve[aria-busy='true'] {
+  cursor: progress;
 }
 
-.reserve-note {
+.reserve-notice {
+  margin: 0.5rem 0 0;
+  max-width: 20rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-nuzul-muted);
+  border-left-width: 4px;
+  border-radius: var(--p-border-radius-md, 6px);
   font-size: 0.875rem;
+  // Our own tokens: always loaded (PrimeNG's message variables only exist once a p-message has rendered), and the
+  // text keeps the contrast-tested text colour; the severity is the coloured edge, never the only signal (words).
+  color: var(--p-nuzul-text);
+  background: var(--p-nuzul-surface);
+
+  &.info {
+    border-left-color: var(--p-nuzul-primary);
+  }
+
+  &.warn {
+    border-left-color: var(--p-nuzul-accent);
+  }
+
+  &.error {
+    border-left-color: var(--p-nuzul-danger);
+  }
 }
 
 .nights {

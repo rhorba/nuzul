@@ -102,7 +102,16 @@ export const fr = {
     soldOut: 'Complet pour ces dates',
     tooSmall: 'Trop petite pour votre groupe',
     reserve: 'Réserver',
-    reserveSoon: 'La réservation ouvre bientôt.',
+    reserveGuestOnly:
+      'La réservation demande un compte voyageur. Connectez-vous avec un compte voyageur pour réserver.',
+    reserveTaken: "Cette chambre vient d'être prise. Choisissez une autre chambre ou d'autres dates.",
+    reserveGone: "Cette chambre n'est plus proposée. Choisissez-en une autre.",
+    reserveRateLimited: 'Trop de tentatives. Attendez une minute et réessayez.',
+    reserveTooManyHolds:
+      'Vous avez déjà plusieurs réservations en attente de paiement. Payez-en une ou laissez-la expirer, puis réessayez.',
+    reserveInvalid: 'Ce séjour ne peut plus être réservé. Modifiez les dates ci-dessus.',
+    reserveFailed: "La chambre n'a pas pu être réservée. Réessayez.",
+    reserveUnavailable: "La chambre n'a pas pu être réservée pour le moment. Réessayez dans un instant.",
     invalidStay: 'Choisissez un séjour valide pour voir les prix.',
     notFoundHeading: 'Hôtel introuvable',
     notFound: "Cet hôtel n'existe pas ou n'est plus proposé.",

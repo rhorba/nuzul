@@ -50,21 +50,26 @@
     }
   </header>
 
+  <!-- A Reserve notice is said here alone, and only here: the reload it may start does not repeat it. -->
   <p id="hotel-status" class="status" role="status" aria-live="polite">
-    @switch (state().status) {
-      @case ('loading') {
-        {{ 'hotel.loading' | transloco }}
-      }
-      @case ('notFound') {
-        {{ 'hotel.notFoundHeading' | transloco }}
-      }
-      @case ('ready') {
-        @if (availableCount() === 0) {
-          {{ 'hotel.availableNone' | transloco }}
-        } @else if (availableCount() === 1) {
-          {{ 'hotel.availableOne' | transloco }}
-        } @else {
-          {{ 'hotel.availableMany' | transloco: { count: availableCount() } }}
+    @if (notice(); as n) {
+      {{ n.key | transloco }}
+    } @else {
+      @switch (state().status) {
+        @case ('loading') {
+          {{ 'hotel.loading' | transloco }}
+        }
+        @case ('notFound') {
+          {{ 'hotel.notFoundHeading' | transloco }}
+        }
+        @case ('ready') {
+          @if (availableCount() === 0) {
+            {{ 'hotel.availableNone' | transloco }}
+          } @else if (availableCount() === 1) {
+            {{ 'hotel.availableOne' | transloco }}
+          } @else {
+            {{ 'hotel.availableMany' | transloco: { count: availableCount() } }}
+          }
         }
       }
     }
@@ -199,19 +204,22 @@
                                 }}
                               </p>
                             }
-                            <!-- aria-disabled, not disabled: the button stays focusable so its reason is reachable. -->
+                            <!-- Never disabled while busy: focus stays on it, and the page ignores the extra clicks. -->
                             <button
                               pButton
                               type="button"
                               class="reserve"
-                              aria-disabled="true"
-                              [attr.aria-describedby]="'reserve-note-' + rt.roomTypeId"
+                              [attr.aria-busy]="reserving() === rt.roomTypeId ? 'true' : null"
+                              [attr.aria-describedby]="
+                                notice()?.roomTypeId === rt.roomTypeId ? 'reserve-notice-' + rt.roomTypeId : null
+                              "
+                              (click)="reserve(rt)"
                             >
+                              @if (reserving() === rt.roomTypeId) {
+                                <i class="pi pi-spin pi-spinner" pButtonIcon aria-hidden="true"></i>
+                              }
                               <span pButtonLabel>{{ 'hotel.reserve' | transloco }}</span>
                             </button>
-                            <p class="reserve-note" [id]="'reserve-note-' + rt.roomTypeId">
-                              {{ 'hotel.reserveSoon' | transloco }}
-                            </p>
                           } @else {
                             <p class="reason">
                               <i
@@ -222,6 +230,18 @@
                               ></i>
                               {{ (rt.reason === 'SOLD_OUT' ? 'hotel.soldOut' : 'hotel.tooSmall') | transloco }}
                             </p>
+                          }
+                          <!-- No live role: the status above announces it; Reserve points here for its description. -->
+                          @if (notice(); as n) {
+                            @if (n.roomTypeId === rt.roomTypeId) {
+                              <p
+                                class="reserve-notice"
+                                [class]="n.severity"
+                                [id]="'reserve-notice-' + rt.roomTypeId"
+                              >
+                                {{ n.key | transloco }}
+                              </p>
+                            }
                           }
                         </div>
                       </article>
