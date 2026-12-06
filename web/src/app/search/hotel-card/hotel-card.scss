@@ -63,3 +63,18 @@ p {
   font-size: 1.375rem;
   font-weight: 700;
 }
+
+.see-rooms {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: var(--p-nuzul-primary);
+  color: var(--p-primary-contrast-color);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

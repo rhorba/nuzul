@@ -48,6 +48,14 @@ async function setUp(lang: 'fr' | 'en') {
         useValue: {
           cities: () => of(['Fès']),
           search: () => of({ items: [], page: 0, hasMore: false, degraded: false }),
+          hotel: () =>
+            of({
+              found: true,
+              view: {
+                hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès', address: null, stars: null, amenities: [] },
+                roomTypes: [],
+              },
+            }),
         },
       },
       provideRouter(routes),
@@ -147,7 +155,8 @@ describe('App shell', () => {
   });
 });
 
-describe('routes', () => {
+// The first lazy route compiles on a cold start, which can exceed the 5 s default on a slow machine.
+describe('routes', { timeout: 30_000 }, () => {
   it('home renders the search form with a translated title', async () => {
     await setUp('fr');
     const harness = await RouterTestingHarness.create('/');
@@ -163,6 +172,14 @@ describe('routes', () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Hotels in Fès');
     expect(harness.routeNativeElement?.querySelector('[role="status"]')?.textContent).toContain('No hotels');
     expect(TestBed.inject(Title).getTitle()).toBe('Search results · Nuzul');
+  });
+
+  it('/hotels/:id renders the hotel page and titles it with the hotel name', async () => {
+    await setUp('en');
+    const checkIn = addDays(todayIn(), 3);
+    const harness = await RouterTestingHarness.create(`/hotels/h-1?checkIn=${checkIn}&checkOut=${addDays(checkIn, 2)}`);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Riad Yasmine');
+    expect(TestBed.inject(Title).getTitle()).toBe('Riad Yasmine · Nuzul');
   });
 
   it('unknown paths render the not-found page', async () => {

@@ -1,25 +1,33 @@
-<form class="search-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <div class="field field-city">
-    <label for="search-city">{{ 'search.city' | transloco }}</label>
-    @switch (cities().status) {
-      @case ('error') {
-        <p-message severity="warn" size="small">
-          {{ 'search.citiesFailed' | transloco }}
-          <button type="button" class="link-button" (click)="loadCities()">{{ 'search.retry' | transloco }}</button>
-        </p-message>
+<form
+  class="search-form"
+  [class.stay-only]="stayOnly()"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  @if (!stayOnly()) {
+    <div class="field field-city">
+      <label for="search-city">{{ 'search.city' | transloco }}</label>
+      @switch (cities().status) {
+        @case ('error') {
+          <p-message severity="warn" size="small">
+            {{ 'search.citiesFailed' | transloco }}
+            <button type="button" class="link-button" (click)="loadCities()">{{ 'search.retry' | transloco }}</button>
+          </p-message>
+        }
+        @default {
+          <p-select
+            inputId="search-city"
+            formControlName="city"
+            [options]="$any(cities()).cities ?? []"
+            [loading]="cities().status === 'loading'"
+            [placeholder]="'search.cityPlaceholder' | transloco"
+            [fluid]="true"
+          />
+        }
       }
-      @default {
-        <p-select
-          inputId="search-city"
-          formControlName="city"
-          [options]="$any(cities()).cities ?? []"
-          [loading]="cities().status === 'loading'"
-          [placeholder]="'search.cityPlaceholder' | transloco"
-          [fluid]="true"
-        />
-      }
-    }
-  </div>
+    </div>
+  }
 
   <div class="field field-dates">
     <label for="search-dates">{{ 'search.dates' | transloco }}</label>
@@ -62,7 +70,12 @@
     />
   </div>
 
-  <p-button type="submit" class="submit" [label]="'search.submit' | transloco" icon="pi pi-search" />
+  <p-button
+    type="submit"
+    class="submit"
+    [label]="(stayOnly() ? 'search.updateStay' : 'search.submit') | transloco"
+    [icon]="stayOnly() ? 'pi pi-refresh' : 'pi pi-search'"
+  />
 
   <div class="error" aria-live="polite">
     @if (error(); as code) {

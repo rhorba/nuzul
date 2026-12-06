@@ -1,5 +1,6 @@
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { HotelResult } from '../../core/api/search.api';
 import { provideI18n } from '../../core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY, LanguageService } from '../../core/i18n/language.service';
@@ -32,7 +33,7 @@ const HOTEL: HotelResult = {
 async function render(hotel: HotelResult = HOTEL, lang: 'fr' | 'en' = 'en') {
   localStorage.clear();
   localStorage.setItem(LANG_STORAGE_KEY, lang);
-  TestBed.configureTestingModule({ providers: [...provideI18n()] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), ...provideI18n()] });
   await TestBed.inject(ApplicationInitStatus).donePromise;
   const fixture = TestBed.createComponent(HotelCard);
   fixture.componentRef.setInput('hotel', hotel);
@@ -106,8 +107,19 @@ describe('HotelCard', () => {
     );
   });
 
-  it('has no link to a hotel page yet (story 4.3)', async () => {
+  it('links to the hotel page with the stay (not the filters) in the query', async () => {
     const { el } = await render();
-    expect(el.querySelector('a')).toBeNull();
+    const link = el.querySelector<HTMLAnchorElement>('a.see-rooms')!;
+    expect(text(link)).toBe('See rooms');
+    const url = new URL(link.href);
+    expect(url.pathname).toBe('/hotels/h-1');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      checkIn: '2026-12-27',
+      checkOut: '2026-12-30',
+      guests: '3',
+      rooms: '2',
+    });
+    // "See rooms" repeats on every card: the hotel name tells them apart for screen readers.
+    expect(link.getAttribute('aria-describedby')).toBe(el.querySelector('h2')!.id);
   });
 });

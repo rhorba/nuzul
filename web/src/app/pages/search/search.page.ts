@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -20,9 +20,9 @@ import { Lang, LanguageService } from '../../core/i18n/language.service';
 import { HotelCard } from '../../search/hotel-card/hotel-card';
 import {
   CriteriaResult,
-  QueryParams,
   SearchCriteria,
   parseCriteria,
+  queryParamsOf,
   toQueryParams,
   todayIn,
 } from '../../search/search-criteria';
@@ -37,11 +37,6 @@ import { formatDateRange, nightsLabel } from '../../search/stay-format';
 
 /** Skeleton cards on first load: about one screen of results. */
 export const SKELETON_CARDS = 3;
-
-/** Router query map as the plain params parseCriteria reads (repeated keys stay arrays). */
-export function queryParamsOf(map: ParamMap): QueryParams {
-  return Object.fromEntries(map.keys.map((key) => [key, map.getAll(key)]));
-}
 
 interface PageRequest {
   readonly criteria: SearchCriteria;

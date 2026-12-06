@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -16,8 +16,10 @@ import {
   MAX_NIGHTS,
   MAX_ROOMS,
   SearchCriteria,
+  StayCriteria,
   addDays,
   parseCriteria,
+  parseStay,
   toQueryParams,
   todayIn,
 } from '../search-criteria';
@@ -39,6 +41,7 @@ type CitiesState = { status: 'loading' } | { status: 'ready'; cities: string[] }
 /**
  * City, stay dates, guests and rooms; submitting navigates to /search with the criteria in the URL. Validation is
  * the same parseCriteria the results page uses, so the form never sends what the results page would refuse.
+ * With `stayOnly` (hotel page) it edits the stay alone: no city, validated by parseStay, emitted as `stayChange`.
  */
 @Component({
   selector: 'app-search-form',
@@ -60,6 +63,11 @@ export class SearchForm implements OnInit {
 
   /** Prefill (the results page passes the current search); filters in it are kept on submit. */
   readonly initial = input<SearchCriteria | undefined>(undefined);
+  /** Hotel page mode: dates, guests and rooms only; submitting emits the stay instead of navigating. */
+  readonly stayOnly = input(false);
+  /** Prefill in stay-only mode. */
+  readonly stay = input<StayCriteria | undefined>(undefined);
+  readonly stayChange = output<StayCriteria>();
 
   protected readonly maxGuests = MAX_GUESTS;
   protected readonly maxRooms = MAX_ROOMS;
@@ -88,6 +96,10 @@ export class SearchForm implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.stayOnly()) {
+      this.prefill(this.stay());
+      return;
+    }
     this.prefill(this.initial());
     this.loadCities();
   }
@@ -112,6 +124,10 @@ export class SearchForm implements OnInit {
       guests: String(guests ?? ''),
       rooms: String(rooms ?? ''),
     };
+    if (this.stayOnly()) {
+      this.submitStay(params);
+      return;
+    }
     const result = parseCriteria(params, todayIn());
     if (!result.ok) {
       this.error.set(result.error);
@@ -121,12 +137,22 @@ export class SearchForm implements OnInit {
     void this.router.navigate(['/search'], { queryParams: toQueryParams(result.criteria) });
   }
 
-  private prefill(criteria: SearchCriteria | undefined): void {
+  private submitStay(params: Record<string, string>): void {
+    const result = parseStay(params, todayIn());
+    if (!result.ok) {
+      this.error.set(result.error);
+      return;
+    }
+    this.error.set(undefined);
+    this.stayChange.emit(result.stay);
+  }
+
+  private prefill(criteria: (StayCriteria & { readonly city?: string }) | undefined): void {
     if (!criteria) {
       return;
     }
     this.form.setValue({
-      city: criteria.city,
+      city: criteria.city ?? null,
       dates: [dateFromIso(criteria.checkIn), dateFromIso(criteria.checkOut)],
       guests: criteria.guests,
       rooms: criteria.rooms,

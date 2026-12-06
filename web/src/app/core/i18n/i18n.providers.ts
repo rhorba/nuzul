@@ -40,6 +40,7 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
     provideAppInitializer(() => {
       inject(PrimeLocaleSync);
     }),
-    { provide: TitleStrategy, useClass: I18nTitleStrategy },
+    I18nTitleStrategy,
+    { provide: TitleStrategy, useExisting: I18nTitleStrategy },
   ];
 }

@@ -1,10 +1,11 @@
+import type { ParamMap } from '@angular/router';
 import { AMENITIES, isAmenity } from './amenities';
 
 /** Mirrors the API (SearchController / SearchCriteria / BookingWindow) so the SPA never sends a request it rejects. */
 export const BOOKING_WINDOW_DAYS = 180;
 export const MAX_NIGHTS = 30;
 export const MAX_ROOMS = 9;
-/** UI cap only (the API has no upper bound): a party larger than this books in several stays. */
+/** Search has no upper bound but the hotel page API refuses more: a larger party books in several stays. */
 export const MAX_GUESTS = 30;
 export const MAX_CITY_LENGTH = 100;
 export const MAX_AMENITIES = 10;
@@ -35,6 +36,11 @@ export type CriteriaError =
   | 'badGuests'
   | 'badRooms';
 
+/** Dates and party: what the hotel page prices room types for. */
+export type StayCriteria = Pick<SearchCriteria, 'checkIn' | 'checkOut' | 'guests' | 'rooms'>;
+
+export type StayResult = { ok: true; stay: StayCriteria } | { ok: false; error: Exclude<CriteriaError, 'missingCity'> };
+
 export type CriteriaResult = { ok: true; criteria: SearchCriteria } | { ok: false; error: CriteriaError };
 
 export type QueryParams = Readonly<Record<string, string | readonly string[] | undefined>>;
@@ -43,6 +49,11 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CONTROL_CHARS = /\p{Cc}/u;
 const PRICE = /^\d{1,8}(\.\d{1,2})?$/;
 const INTEGER = /^\d{1,4}$/;
+
+/** Router query map as the plain params parseCriteria reads (repeated keys stay arrays). */
+export function queryParamsOf(map: ParamMap): QueryParams {
+  return Object.fromEntries(map.keys.map((key) => [key, map.getAll(key)]));
+}
 
 /** The calendar date in `zone` at `now`, as YYYY-MM-DD. */
 export function todayIn(zone: string = BOOKING_TIME_ZONE, now: Date = new Date()): string {
@@ -92,12 +103,8 @@ function price(value: string | undefined): number | undefined {
   return value !== undefined && PRICE.test(value) ? Number(value) : undefined;
 }
 
-/** Validates the stay (errors) and cleans the filters (invalid values dropped, duplicates removed, stable order). */
-export function parseCriteria(params: QueryParams, today: string = todayIn()): CriteriaResult {
-  const city = first(params['city'])?.trim() ?? '';
-  if (city === '' || city.length > MAX_CITY_LENGTH || CONTROL_CHARS.test(city)) {
-    return { ok: false, error: 'missingCity' };
-  }
+/** The stay alone (hotel page): same rules and defaults as the search, without a city or filters. */
+export function parseStay(params: QueryParams, today: string = todayIn()): StayResult {
   const checkIn = first(params['checkIn']) ?? '';
   const checkOut = first(params['checkOut']) ?? '';
   if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) {
@@ -123,6 +130,20 @@ export function parseCriteria(params: QueryParams, today: string = todayIn()): C
   if (rooms === undefined || rooms < 1 || rooms > MAX_ROOMS) {
     return { ok: false, error: 'badRooms' };
   }
+  return { ok: true, stay: { checkIn, checkOut, guests, rooms } };
+}
+
+/** Validates the stay (errors) and cleans the filters (invalid values dropped, duplicates removed, stable order). */
+export function parseCriteria(params: QueryParams, today: string = todayIn()): CriteriaResult {
+  const city = first(params['city'])?.trim() ?? '';
+  if (city === '' || city.length > MAX_CITY_LENGTH || CONTROL_CHARS.test(city)) {
+    return { ok: false, error: 'missingCity' };
+  }
+  const parsed = parseStay(params, today);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  const { checkIn, checkOut, guests, rooms } = parsed.stay;
 
   let minPrice = price(first(params['minPrice']));
   let maxPrice = price(first(params['maxPrice']));
@@ -172,4 +193,9 @@ export function toQueryParams(criteria: SearchCriteria): Record<string, string |
     params['amenities'] = [...criteria.amenities];
   }
   return params;
+}
+
+/** URL query for the hotel page (and its API call): the stay only. */
+export function toStayParams(stay: StayCriteria): Record<string, string> {
+  return { checkIn: stay.checkIn, checkOut: stay.checkOut, guests: String(stay.guests), rooms: String(stay.rooms) };
 }

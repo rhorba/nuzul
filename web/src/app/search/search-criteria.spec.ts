@@ -4,10 +4,12 @@ import {
   isIsoDate,
   nightsBetween,
   parseCriteria,
+  parseStay,
   QueryParams,
   SearchCriteria,
   todayIn,
   toQueryParams,
+  toStayParams,
 } from './search-criteria';
 
 const TODAY = '2026-12-01';
@@ -154,5 +156,34 @@ describe('toQueryParams', () => {
       'rooms',
       'maxPrice',
     ]);
+  });
+});
+
+describe('parseStay (hotel page: the stay without a city or filters)', () => {
+  it('parses the stay, ignores city and filters, defaults guests 2 and rooms 1', () => {
+    expect(parseStay({ checkIn: '2026-12-27', checkOut: '2026-12-30', stars: '5' }, TODAY)).toEqual({
+      ok: true,
+      stay: { checkIn: '2026-12-27', checkOut: '2026-12-30', guests: 2, rooms: 1 },
+    });
+  });
+
+  it.each([
+    [{}, 'badDates'],
+    [{ checkIn: '2026-11-30', checkOut: '2026-12-02' }, 'pastCheckIn'],
+    [{ checkIn: '2026-12-27', checkOut: '2026-12-27' }, 'checkOutNotAfterCheckIn'],
+    [{ checkIn: '2026-12-01', checkOut: '2027-01-01' }, 'tooManyNights'],
+    [{ ...stay, guests: '31' }, 'badGuests'],
+    [{ ...stay, rooms: '10' }, 'badRooms'],
+  ] as [QueryParams, string][])('refuses %o with %s, the same rules as the search', (params, error) => {
+    expect(parseStay(params, TODAY)).toEqual({ ok: false, error });
+  });
+
+  it('writes the stay as URL params that parse back', () => {
+    const params = toStayParams({ checkIn: '2026-12-27', checkOut: '2026-12-30', guests: 3, rooms: 2 });
+    expect(params).toEqual({ checkIn: '2026-12-27', checkOut: '2026-12-30', guests: '3', rooms: '2' });
+    expect(parseStay(params, TODAY)).toEqual({
+      ok: true,
+      stay: { checkIn: '2026-12-27', checkOut: '2026-12-30', guests: 3, rooms: 2 },
+    });
   });
 });

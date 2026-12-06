@@ -1,0 +1,205 @@
+.hotel-page {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+}
+
+.hotel-header {
+  margin-bottom: 1rem;
+
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.stars {
+  color: var(--p-nuzul-primary);
+  letter-spacing: 0.1em;
+}
+
+.city,
+.address,
+.summary,
+.capacity,
+.beds,
+.for-stay,
+.reserve-note {
+  color: var(--p-nuzul-muted);
+}
+
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    border: 1px solid var(--p-content-border-color);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.summary {
+  margin: 0 0 0.75rem;
+  font-weight: 500;
+}
+
+.status {
+  margin: 1rem 0 0.75rem;
+  font-weight: 600;
+}
+
+.status:empty {
+  display: none;
+}
+
+.invalid,
+.not-found,
+.hotel-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.rooms h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Mobile-first: price and Reserve under the room details; from tablet up, beside them. */
+.room,
+.skeleton-room {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--p-nuzul-surface);
+  border: 1px solid var(--p-content-border-color);
+}
+
+@media (min-width: 576px) {
+  .room,
+  .skeleton-room {
+    grid-template-columns: 1fr auto;
+  }
+
+  .room-price {
+    text-align: end;
+  }
+}
+
+.skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.room p {
+  margin: 0.25rem 0;
+}
+
+.room-name {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+}
+
+/* Unavailable: quieter surface and a dashed edge, but full-contrast text; the reason is said in words. */
+.room.unavailable {
+  background: transparent;
+  border-style: dashed;
+}
+
+.reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.total {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.reserve {
+  margin-top: 0.5rem;
+}
+
+.reserve[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reserve-note {
+  font-size: 0.875rem;
+}
+
+.nights {
+  margin-top: 0.5rem;
+
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.5rem 0 0;
+    max-width: 20rem;
+  }
+
+  .night {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  dt,
+  dd {
+    margin: 0;
+  }
+
+  .no-price {
+    color: var(--p-nuzul-muted);
+  }
+}

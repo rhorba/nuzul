@@ -7,7 +7,7 @@ import { SearchApi } from '../../core/api/search.api';
 import { provideI18n } from '../../core/i18n/i18n.providers';
 import { LANG_STORAGE_KEY, LanguageService } from '../../core/i18n/language.service';
 import { PRIME_LOCALES } from '../../core/i18n/prime-locale';
-import { SearchCriteria, addDays, todayIn } from '../search-criteria';
+import { SearchCriteria, StayCriteria, addDays, todayIn } from '../search-criteria';
 import { SearchForm, dateFromIso, isoFromDate } from './search-form';
 
 class FakeSearchApi {
@@ -156,6 +156,55 @@ describe('SearchForm', () => {
     expect(maxDate()).toBe(addDays(IN_A_WEEK, 30));
     form(fixture).patchValue({ dates: [dateFromIso(IN_A_WEEK), dateFromIso(IN_TEN_DAYS)] });
     expect(maxDate()).toBe(addDays(TODAY, 179 + 30));
+  });
+});
+
+describe('SearchForm, stay only (hotel page)', () => {
+  async function setUpStay(stay?: StayCriteria) {
+    localStorage.clear();
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    api = new FakeSearchApi();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), ...provideI18n(), providePrimeNG(), { provide: SearchApi, useValue: api }],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    const fixture = TestBed.createComponent(SearchForm);
+    fixture.componentRef.setInput('stayOnly', true);
+    if (stay) {
+      fixture.componentRef.setInput('stay', stay);
+    }
+    const emitted: StayCriteria[] = [];
+    fixture.componentInstance.stayChange.subscribe((value) => emitted.push(value));
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement, emitted };
+  }
+
+  it('has no city field and never loads the cities', async () => {
+    const { el } = await setUpStay();
+    expect(el.querySelector('#search-city')).toBeNull();
+    expect(el.querySelector('label[for="search-dates"]')).not.toBeNull();
+    expect(api.cities).not.toHaveBeenCalled();
+    expect(el.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Update stay');
+  });
+
+  it('prefills the stay and emits the edited stay instead of navigating', async () => {
+    const { fixture, emitted } = await setUpStay({ checkIn: IN_A_WEEK, checkOut: IN_TEN_DAYS, guests: 4, rooms: 2 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    expect(form(fixture).getRawValue()).toMatchObject({ guests: 4, rooms: 2 });
+    form(fixture).patchValue({ guests: 30 });
+    await submit(fixture);
+    expect(emitted).toEqual([{ checkIn: IN_A_WEEK, checkOut: IN_TEN_DAYS, guests: 30, rooms: 2 }]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('explains an invalid stay with the same messages and emits nothing', async () => {
+    const { fixture, el, emitted } = await setUpStay();
+    await submit(fixture);
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('Choose a check-in and a check-out date.');
+    form(fixture).patchValue({ dates: [dateFromIso(IN_A_WEEK), dateFromIso(IN_TEN_DAYS)], guests: 31 });
+    await submit(fixture);
+    expect(el.textContent).toContain('Between 1 and 30 guests.');
+    expect(emitted).toEqual([]);
   });
 });
 
