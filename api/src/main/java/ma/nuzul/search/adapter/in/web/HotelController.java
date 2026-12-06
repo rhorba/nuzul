@@ -42,7 +42,7 @@ class HotelController {
             @PathVariable UUID id,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
-            @RequestParam(defaultValue = "2") @Min(1) int guests,
+            @RequestParam(defaultValue = "2") @Min(1) @Max(SearchCriteria.MAX_GUESTS) int guests,
             @RequestParam(defaultValue = "1") @Min(1) @Max(SearchCriteria.MAX_ROOMS) int rooms) {
         CheckInDate.requireBookable(checkIn, clock);
         return HotelPageResponse.from(hotelPage.hotelPage(new HotelStay(id, checkIn, checkOut, guests, rooms)));

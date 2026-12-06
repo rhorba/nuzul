@@ -145,3 +145,6 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-02 12:10] [DECISION] — 4.3 approach: 🟡 Balanced (owner)
 - Public GET /api/v1/hotels/{id} in search module (reads catalog + inventory), Redis 30s cache fail-open, per-night breakdown, sold-out/too-small states, stay editor, disabled Reserve until 4.4; no photos.
+
+### [2026-12-06 11:40] [DECISION] — Guests capped at 30 in the API (owner)
+- Shared stay rule (search + hotel page): 1–30 guests, matching the web form. Bounds the anonymous hotel-page cache key space (quality review medium on 4.3 B2).

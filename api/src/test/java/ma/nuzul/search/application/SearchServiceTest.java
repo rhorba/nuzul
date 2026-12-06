@@ -310,6 +310,10 @@ class SearchServiceTest {
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage("rooms must be between 1 and 9");
         assertThat(criteria(1, 9, null, null).rooms()).isEqualTo(9);
+        assertThatThrownBy(() -> criteria(31, 9, null, null))
+                .isInstanceOf(DomainValidationException.class)
+                .hasMessage("guests must be between 1 and 30");
+        assertThat(criteria(30, 9, null, null).guests()).isEqualTo(30);
         assertThatThrownBy(() -> new SearchCriteria(
                         "Marrakech", CHECK_IN, CHECK_IN.plusDays(31), 1, 1, null, null, Set.of(), Set.of(), 0, 20))
                 .isInstanceOf(DomainValidationException.class)

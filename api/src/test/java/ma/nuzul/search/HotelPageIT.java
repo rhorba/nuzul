@@ -43,6 +43,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 /**
  * Story 4.3: GET /api/v1/hotels/{id} end to end, anonymous (security, MVC validation, catalog room types, Postgres
  * nights and prices). Catalog, inventory and rates are seeded through the admin APIs on a fresh owner per test.
+ * Pages are cached in Redis for 30 s (HotelPageCacheIT shares this context): a test that changes data and then reads the
+ * same hotel and stay again gets the cached page, so vary the stay or delete the hotel-page:v1:* keys first.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -220,6 +222,7 @@ class HotelPageIT {
                 hotel + "?checkIn=" + in + "&checkOut=" + checkIn.plusDays(31), // 31 nights
                 hotel + "?checkIn=" + today.plusDays(180) + "&checkOut=" + today.plusDays(181), // outside the window
                 hotel + "?checkIn=" + in + "&checkOut=" + out + "&guests=0",
+                hotel + "?checkIn=" + in + "&checkOut=" + out + "&guests=31",
                 hotel + "?checkIn=" + in + "&checkOut=" + out + "&rooms=0",
                 hotel + "?checkIn=" + in + "&checkOut=" + out + "&rooms=10",
                 hotel + "?checkIn=" + in + "&checkOut=" + out + "&rooms=two", // type mismatch

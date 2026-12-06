@@ -173,3 +173,6 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 **Done:** 4.2 merged (PR #18), main CI green. 4.3 brainstorm → 🟡 (owner), plan B1–B4 confirmed. B1 public GET /api/v1/hotels/{id} implemented (resumed after usage limit), spec + quality PASS, fixes (/hotels/* one segment, HEAD, HotelPage* schema names), committed b02b9ca on feature/4.3-hotel-page. Nothing pushed.
 **Next:** B2 Redis 30s cache fail-open (implementer + reviews) · B3 web /hotels/:id page + restore card "See rooms" link (stay query) · B4 full verify, browser check, docs (system design/security route tables, test strategy, architecture module placement), VERIFY log, push, PR, CI.
 **Carry:** last full mvnw verify was before the B1 review fixes (only HotelPageIT + OpenApiSnapshotIT re-run); room types per hotel uncapped (accepted); 4.2 lows in risks.md; Chrome screenshots time out (use a11y tree); compose stack still running; don't prettier --write wholesale.
+
+### [2026-12-06] SESSION_START (21)
+- Resumed from SESSION_END 20: owner said continue → 4.3 B2 Redis 30s hotel-page cache (fail-open), plan already confirmed.

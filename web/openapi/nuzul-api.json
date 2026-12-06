@@ -879,6 +879,7 @@
           "schema" : {
             "default" : 2,
             "format" : "int32",
+            "maximum" : 30,
             "minimum" : 1,
             "type" : "integer"
           }
@@ -1042,6 +1043,7 @@
           "schema" : {
             "default" : 2,
             "format" : "int32",
+            "maximum" : 30,
             "minimum" : 1,
             "type" : "integer"
           }

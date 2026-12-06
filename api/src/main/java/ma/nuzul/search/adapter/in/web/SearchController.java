@@ -57,7 +57,7 @@ class SearchController {
             @RequestParam @NotBlank @Size(max = MAX_CITY_LENGTH) @Pattern(regexp = NO_CONTROL_CHARS) String city,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
-            @RequestParam(defaultValue = "2") @Min(1) int guests,
+            @RequestParam(defaultValue = "2") @Min(1) @Max(SearchCriteria.MAX_GUESTS) int guests,
             @RequestParam(defaultValue = "1") @Min(1) @Max(SearchCriteria.MAX_ROOMS) int rooms,
             @RequestParam(required = false) @Nullable @DecimalMin("0") @Digits(integer = 8, fraction = 2)
                     BigDecimal minPrice,
