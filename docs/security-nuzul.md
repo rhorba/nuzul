@@ -30,7 +30,8 @@ Role checks with `@PreAuthorize` at the controller, plus **data scope in SQL** a
 
 | Role | Routes | Scope |
 |---|---|---|
-| anonymous | `GET`/`HEAD /api/v1/search` (story 3.3) | public data only: active hotels, prices, availability yes/no; every parameter bounded (check-in in [today, today + 180 d), ≤ 30 nights, rooms ≤ 9, size ≤ 50, ≤ 10 amenities, no control characters, 10 000-result window), every invalid value a 400 even on the degraded path; not rate-limited in the app yet (ingress, Sprint 6) |
+| anonymous | `GET`/`HEAD /api/v1/search` (story 3.3) | public data only: active hotels, prices, availability yes/no; every parameter bounded (check-in in [today, today + 180 d), ≤ 30 nights, guests ≤ 30 (story 4.3), rooms ≤ 9, size ≤ 50, ≤ 10 amenities, no control characters, 10 000-result window), every invalid value a 400 even on the degraded path; not rate-limited in the app yet (ingress, Sprint 6) |
+| anonymous | `GET`/`HEAD /api/v1/hotels/{id}` (story 4.3, one path segment only) | one ACTIVE hotel (inactive or unknown → 404 `HOTEL_NOT_FOUND`), its room types, availability and prices for the stay; same stay bounds as search plus guests 1–30; cached 30 s in Redis (fail-open, never authoritative) |
 | anonymous | `GET`/`HEAD /api/v1/cities` (story 4.2) | distinct city names of active hotels only (no other hotel data), at most 500, `Cache-Control: public, max-age=300` |
 | `GUEST` | `/api/v1/reservations/**` | own reservations (`guest_sub = jwt.sub`) |
 | `HOTEL_ADMIN` | `/api/v1/admin/hotels/**`, `/api/v1/admin/room-types/**` (hotels, room types, inventory, rates) | own hotels (`hotel.owner_sub = jwt.sub`), others 404 |

@@ -58,6 +58,12 @@ A new resource is not done until it has a row here.
 - `StayAvailabilityIT`, `SearchableRoomTypesIT`: batched half-open stay totals; capacities and the fallback city page.
 - Unit: breaker (outages open it, other errors never do, half-open close/reopen, slow calls), query timeout against a server that never answers, `SearchService` merge/price/fallback/latency tags, criteria bounds.
 
+## Hotel page (story 4.3)
+- `HotelPageIT`: anonymous GET/HEAD, exact stay totals and per-night prices, available cheapest first then TOO_SMALL / SOLD_OUT, inactive or unknown hotel → 404, every invalid stay → 400 (incl. guests 31, rooms 10, 31 nights, outside the window), deeper paths not public. `StayNightsIT`: one half-open read of inventory and rates, missing rows as nulls.
+- `HotelPageCacheIT`: second call within 30 s returns the first body after the night was sold out and repriced; key and TTL in Redis; rooms is part of the key; 404 writes no key; the use case bean is not a transactional proxy. `HotelPageCacheRedisDownIT`: same flows with Redis unreachable → 200 from Postgres.
+- Unit: cache wire format (scales, nulls, order, every unreadable value a miss), one WARN without a stack trace per failure, cache-aside order, page rules.
+- Vitest: strict `SearchApi.hotel` mapping (404 its own outcome), page states (invalid stay → no request, loading, 404, 400, error + retry), stay change keeps the header and focuses the Rooms heading, one request when id and stay change together, card "See rooms" link.
+
 ## Guest emails (story 3.4)
 - `NotificationOutboxIT`: Kafka → `email_outbox` through the real `notification` listener: Confirmed gives one PENDING row; Held and unknown types are claimed with no row; a duplicate gives one row.
 - `EmailOutboxIT`, `ReservationContactsIT`: ON CONFLICT, MANDATORY transaction, FK, CHECKs, no PII columns, partial index; contact lookup.

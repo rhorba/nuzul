@@ -632,3 +632,6 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - 4.3 B3 quality review PASS (no critical/high). Mediums: focus lost after Update stay / Retry (form rebuilt); full header/title reset on stay-only change (flicker). Lows: combineLatest double emission on id+query change, same-stay submit no-op, #fff fallback, stay-change test bypasses real submit. Sent back to implementer for fixes.
 - 4.3 B3 round-1 quality fixes by implementer (focus kept / moved to Rooms heading, same-hotel stay change keeps header + title, single NavigationEnd pipeline, same-stay submit retries on error, no #fff fallback, real-submit test). Re-review PASS. Lows fixed inline: pending submit compared before URL, submitted cleared on failed/cancelled navigation; app.spec routes describe timeout 30 s (cold-start flake). Carried (low): external-navigation focus test weak.
 - Checked: 320 tests pass, lint clean, coverage 99.72% lines / 96.64% branches, build initial 755.61 kB (+0.76), hotel-page lazy 16.6 kB. Committed.
+
+### [2026-12-06 14:10] [VERIFY] — 4.3 B4 started: browser check, docs, verify log
+- 4.3 B4: browser check + Redis-down check done, docs updated (system design route row + cache as built, security route table, test strategy §Hotel page, architecture module placement). VERIFY logged pass.
