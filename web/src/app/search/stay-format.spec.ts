@@ -1,5 +1,5 @@
 import { isAmenity } from './amenities';
-import { formatDateRange, formatMad, nightsLabel } from './stay-format';
+import { formatDateRange, formatMad, formatNight, nightsLabel } from './stay-format';
 
 /** Intl output uses narrow no-break and thin spaces; compare on plain spaces. */
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -9,6 +9,11 @@ describe('stay formatting', () => {
     expect(plain(formatDateRange('2026-12-27', '2026-12-30', 'fr'))).toBe('27–30 déc.');
     expect(plain(formatDateRange('2026-12-27', '2026-12-30', 'en'))).toBe('27 – 30 Dec');
     expect(plain(formatDateRange('2026-12-30', '2027-01-02', 'en'))).toContain('Jan');
+  });
+
+  it('formats one night as weekday, day and month without shifting the day', () => {
+    expect(plain(formatNight('2026-12-27', 'en'))).toBe('Sun 27 Dec');
+    expect(plain(formatNight('2026-12-27', 'fr'))).toBe('dim. 27 déc.');
   });
 
   it('picks singular or plural nights', () => {

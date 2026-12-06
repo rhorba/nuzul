@@ -158,7 +158,7 @@ Answer: `200 {id, status: CANCELLED, refund: NONE|PENDING|COMPLETED, refundMad}`
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/search?city&checkIn&checkOut&guests&rooms&minPrice&maxPrice&stars&amenities&page&size` | Public. Elasticsearch picks and orders a page, Postgres prices it exactly (free every night, fits the party) → `200 {items[{hotelId, name, city, stars, amenities, roomTypeId, stayTotalMad, nightlyFromMad}], page, size, hasMore, degraded}`; ES down or breaker open → same shape from Postgres, `degraded: true` (architecture ADR-8) · `400 VALIDATION_FAILED` |
-| GET | `/hotels/{id}?checkIn&checkOut&rooms` | Room types with `available` and `totalPrice`; cached 30 s |
+| GET | `/hotels/{id}?checkIn&checkOut&guests&rooms` | Room types with `available` (or `TOO_SMALL`/`SOLD_OUT`), `stayTotalMad` and per-night prices; cached 30 s |
 | POST | `/reservations` | `Idempotency-Key` header → `201 {id, status: HELD, holdExpiresAt, totalMad}` · `409 SOLD_OUT` |
 | POST | `/reservations/{id}/confirm` | `{paymentToken}` → `200 CONFIRMED` · `410 HOLD_EXPIRED` · `402 PAYMENT_FAILED` |
 | POST | `/reservations/{id}/cancel` | → `200 {status: CANCELLED, refund: NONE\|PENDING\|COMPLETED, refundMad}` (policy frozen at hold) · `410 HOLD_EXPIRED` · `404` |
@@ -230,6 +230,15 @@ Errors use RFC 9457 `application/problem+json` with a stable `code`.
 | Kafka | The outbox keeps rows unpublished; the poller retries, so nothing is lost and emails arrive late |
 | SMTP | Emails wait in `email_outbox` and are retried with backoff (30 s doubling, cap 30 min), then parked `FAILED` after 8 tries (`notifications.failed` gauge); bookings are unaffected (ADR-9) |
 | Redis | Idempotency falls back to the Postgres unique constraint; the cache is bypassed |
+
+**As built (story 4.3), hotel page cache:** `HotelPageService` is a non-transactional cache-aside over
+`HotelPageLoader` (the read-only transaction: `PublicHotels` from catalog, then one `StayNights` read from inventory),
+so a hit takes no database connection. Key `hotel-page:v1:{hotel}:{checkIn}:{checkOut}:{guests}:{rooms}`, value
+`v1|` + strict JSON (exact `BigDecimal` scale), `SET … EX 30`. No invalidation: a page may show availability up to
+30 s old, and the conditional UPDATE still decides the booking. Any Redis error or unreadable value is a miss with one
+WARN line; an outage costs a page at most one read and one write timeout (≈ 0.6 s). Unknown or inactive hotels (404)
+are not cached. Guests are capped at 30 (shared with search) so anonymous callers cannot grow the key space without
+bound.
 | Payment provider timeout | The hold stays `HELD` and the payment `PENDING`; a retried confirm resumes the same payment (same provider idempotency key, no second charge); a reconciliation job (with the Stripe adapter) refunds charges whose hold expired |
 | Postgres | Hard dependency for booking: refuse (503) rather than guess. In prod: RDS Multi-AZ. Demo: nightly `pg_dump` to S3 with a restore drill |
 

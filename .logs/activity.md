@@ -607,3 +607,37 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-02 11:40] [SHIP] — 4.2 search, results and filters
 - Summary: branch feature/4.2-search-results (88e29a7, 78481c7, af3cd4f, 65fb7aa, 8be1d1e) pushed; PR https://github.com/rhorba/nuzul/pull/18 open to main, CI green. Video: deferred to sprint 4 version end (4.5).
 - Status: complete
+
+### [2026-12-02 12:10] [PLAN] — 4.3 batches (pending owner confirmation)
+- B1 API endpoint + catalog/inventory published reads (~75m) · B2 Redis 30s cache fail-open (~40m) · B3 web hotel page + card link (~75m) · B4 verify, docs, PR (~45m).
+
+### [2026-12-02 12:20] [CI] — main after PR #18 merge (02921a1), run 46860208035: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Story 4.2 complete.
+
+### [2026-12-02 12:30] [EXECUTE] — 4.3 B1 public hotel endpoint dispatched to implementer (branch feature/4.3-hotel-page)
+
+### [2026-12-02 13:40] [EXECUTE] — 4.3 B1 implemented (resumed after usage limit)
+- PublicHotels (catalog), StayNights (inventory, one FULL JOIN read), HotelPageService + HotelController GET /api/v1/hotels/{id} in search; PartyFit/requireValidStay/CheckInDate extracted and shared with search; permitAll GET /hotels/**; OpenAPI snapshot + web types regenerated. verify: 546 unit + 356 IT, 98.32% line. Spec review dispatched.
+- 4.3 B1 spec review PASS (HEAD not anonymous on /hotels/** per brief; /search and /cities allow it). Quality review dispatched.
+- 4.3 B1 quality review PASS. Fixed: /hotels/* (one segment) instead of /** (medium), HEAD opened like search + test, response records renamed HotelPage* to avoid generic OpenAPI schema names. Accepted (low): room types per hotel uncapped (owner-controlled). HotelPageIT + OpenApiSnapshotIT green, types regenerated.
+
+### [2026-12-06 10:00] [EXECUTE] — 4.3 B2 Redis hotel-page cache dispatched to implementer
+- Implementer done: HotelPageCache port, HotelPageLoader (read-only tx, old service logic), HotelPageService cache-aside (no tx, not proxied), RedisHotelPageCache (v1|JSON, key hotel-page:v1:..., TTL 30s, fail-open). verify: 556 unit + 364 IT, 98.34% line. Spec review dispatched.
+- 4.3 B2 spec review round 1 FAIL: WARN log (toString only, no throwable) untested → ListAppender assertions added to RedisHotelPageCacheTest, green → PASS. Notes: decode misses silent (same as idempotency cache), slow = same catch path. Quality review dispatched.
+- 4.3 B2 quality review PASS (no critical/high). Fixed: medium guests unbounded → owner chose MAX_GUESTS = 30 in the shared stay rule (search + hotel page, @Max on both controllers, 400 VALIDATION_FAILED, OpenAPI snapshot maximum: 30; web types unchanged); low yml comment now ~0.6 s (read + write timeout); low HotelPageIT javadoc warns about the shared cache; low IT TTL asserted 20–30 s. Carried (low): HotelPageCacheRedisDownIT duplicates UnreachableRedis → extra Testcontainers context.
+- 4.3 B2 full api verify: 556 unit + 364 IT pass, 98.34% line. Committed.
+
+### [2026-12-06 12:10] [EXECUTE] — 4.3 B3 web hotel page dispatched to implementer
+- Implementer done: pages/hotel (stay editor = SearchForm stayOnly mode, states, per-night breakdown, aria-disabled Reserve), SearchApi.hotel (404 → not found), parseStay/toStayParams, title refine, card See rooms link. 315 tests, lint clean, 99.9% lines, initial 755.45 kB, hotel-page chunk 15.6 kB. Coverage run: app.spec route tests time out at 5 s locally (pre-existing). Spec review dispatched.
+- 4.3 B3 spec review: only deviation = 400 shows "stay not valid" without retry (brief said retry for non-404 errors). Brief owner (orchestrator) accepts: same refused stay cannot succeed, the stay editor is the remedy → PASS. Noted small additions (stay summary, no-rooms state, "No price"), all tested. Quality review dispatched.
+- 4.3 B3 quality review PASS (no critical/high). Mediums: focus lost after Update stay / Retry (form rebuilt); full header/title reset on stay-only change (flicker). Lows: combineLatest double emission on id+query change, same-stay submit no-op, #fff fallback, stay-change test bypasses real submit. Sent back to implementer for fixes.
+- 4.3 B3 round-1 quality fixes by implementer (focus kept / moved to Rooms heading, same-hotel stay change keeps header + title, single NavigationEnd pipeline, same-stay submit retries on error, no #fff fallback, real-submit test). Re-review PASS. Lows fixed inline: pending submit compared before URL, submitted cleared on failed/cancelled navigation; app.spec routes describe timeout 30 s (cold-start flake). Carried (low): external-navigation focus test weak.
+- Checked: 320 tests pass, lint clean, coverage 99.72% lines / 96.64% branches, build initial 755.61 kB (+0.76), hotel-page lazy 16.6 kB. Committed.
+
+### [2026-12-06 14:10] [VERIFY] — 4.3 B4 started: browser check, docs, verify log
+- 4.3 B4: browser check + Redis-down check done, docs updated (system design route row + cache as built, security route table, test strategy §Hotel page, architecture module placement). VERIFY logged pass.
+
+### [2026-12-06 14:00] [CI] — PR #19 run 47649680869: GREEN — api verify + SonarCloud, web lint/test/build, images build + Trivy.
+
+### [2026-12-06 14:00] [SHIP] — 4.3 hotel page, live availability, 30 s Redis cache
+- Summary: branch feature/4.3-hotel-page (b02b9ca, ac48984, 64b72e7, 25a2345) pushed; PR https://github.com/rhorba/nuzul/pull/19 open to main, CI green. Video: deferred to sprint 4 version end (4.5/4.6).
+- Status: complete

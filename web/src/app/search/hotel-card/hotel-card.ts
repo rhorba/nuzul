@@ -1,18 +1,19 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HotelResult } from '../../core/api/search.api';
 import { Lang, LanguageService } from '../../core/i18n/language.service';
 import { isAmenity } from '../amenities';
-import { SearchCriteria } from '../search-criteria';
+import { SearchCriteria, toStayParams } from '../search-criteria';
 import { formatMad, nightsLabel } from '../stay-format';
 
 /** Amenities shown on a card before "+N more": enough to compare hotels without turning the card into a list. */
 export const CARD_AMENITIES = 4;
 
-/** One hotel in the results: name, stars, city, a few amenities and the stay total. */
+/** One hotel in the results: name, stars, city, a few amenities, the stay total and a link to its rooms. */
 @Component({
   selector: 'app-hotel-card',
-  imports: [TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe],
   templateUrl: './hotel-card.html',
   styleUrl: './hotel-card.scss',
 })
@@ -36,6 +37,8 @@ export class HotelCard {
   );
   protected readonly total = computed(() => formatMad(this.hotel().stayTotalMad, this.lang()));
   protected readonly nightly = computed(() => formatMad(this.hotel().nightlyFromMad, this.lang()));
+  /** The hotel page prices the same stay; the search filters do not apply there. */
+  protected readonly stayParams = computed(() => toStayParams(this.criteria()));
   protected readonly nights = computed(() =>
     nightsLabel(this.criteria().checkIn, this.criteria().checkOut),
   );

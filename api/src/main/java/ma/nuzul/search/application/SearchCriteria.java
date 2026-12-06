@@ -43,6 +43,12 @@ public record SearchCriteria(
     /** Rooms per search, as inventory accepts them for a hold. */
     public static final int MAX_ROOMS = 9;
 
+    /**
+     * Largest party, as the web form offers it. Also bounds the hotel page's cache key space: without it an anonymous
+     * caller could write a fresh Redis entry per guests value.
+     */
+    public static final int MAX_GUESTS = 30;
+
     /** Longest stay, as inventory accepts it. */
     public static final int MAX_NIGHTS = 30;
 
@@ -61,18 +67,7 @@ public record SearchCriteria(
         if (city.isBlank()) {
             throw new DomainValidationException("city is required");
         }
-        if (!checkOut.isAfter(checkIn)) {
-            throw new DomainValidationException("checkOut must be after checkIn");
-        }
-        if (ChronoUnit.DAYS.between(checkIn, checkOut) > MAX_NIGHTS) {
-            throw new DomainValidationException("a stay is at most " + MAX_NIGHTS + " nights");
-        }
-        if (guests < 1) {
-            throw new DomainValidationException("guests must be at least 1");
-        }
-        if (rooms < 1 || rooms > MAX_ROOMS) {
-            throw new DomainValidationException("rooms must be between 1 and " + MAX_ROOMS);
-        }
+        requireValidStay(checkIn, checkOut, guests, rooms);
         if (size < 1 || size > MAX_SIZE) {
             throw new DomainValidationException("size must be between 1 and " + MAX_SIZE);
         }
@@ -81,6 +76,27 @@ public record SearchCriteria(
         }
         if ((long) page * size + size + 1 > MAX_RESULT_WINDOW) {
             throw new DomainValidationException("page is too deep: at most " + MAX_RESULT_WINDOW + " results");
+        }
+    }
+
+    /**
+     * The stay and party rules shared with the hotel page ({@link HotelStay}): checkOut after checkIn, at most
+     * {@value #MAX_NIGHTS} nights, 1 to {@value #MAX_GUESTS} guests, 1 to {@value #MAX_ROOMS} rooms.
+     *
+     * @throws DomainValidationException VALIDATION_FAILED on the first rule broken
+     */
+    static void requireValidStay(LocalDate checkIn, LocalDate checkOut, int guests, int rooms) {
+        if (!checkOut.isAfter(checkIn)) {
+            throw new DomainValidationException("checkOut must be after checkIn");
+        }
+        if (ChronoUnit.DAYS.between(checkIn, checkOut) > MAX_NIGHTS) {
+            throw new DomainValidationException("a stay is at most " + MAX_NIGHTS + " nights");
+        }
+        if (guests < 1 || guests > MAX_GUESTS) {
+            throw new DomainValidationException("guests must be between 1 and " + MAX_GUESTS);
+        }
+        if (rooms < 1 || rooms > MAX_ROOMS) {
+            throw new DomainValidationException("rooms must be between 1 and " + MAX_ROOMS);
         }
     }
 

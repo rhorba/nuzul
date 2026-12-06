@@ -216,6 +216,7 @@ class SearchIT {
                 "city=Marrakech&checkIn=" + today.minusDays(1) + "&checkOut=" + today.plusDays(1), // in the past
                 "city=Marrakech&checkIn=" + in + "&checkOut=" + checkIn.plusDays(31), // 31 nights
                 "city=Marrakech&checkIn=" + in + "&checkOut=" + out + "&guests=0",
+                "city=Marrakech&checkIn=" + in + "&checkOut=" + out + "&guests=31",
                 "city=Marrakech&checkIn=" + in + "&checkOut=" + out + "&rooms=0",
                 "city=Marrakech&checkIn=" + in + "&checkOut=" + out + "&rooms=10",
                 "city=Marrakech&checkIn=" + in + "&checkOut=" + out + "&rooms=two", // type mismatch

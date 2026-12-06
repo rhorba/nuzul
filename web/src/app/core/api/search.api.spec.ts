@@ -1,10 +1,10 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { SearchCriteria } from '../../search/search-criteria';
 import { APP_CONFIG } from '../config/app-config';
-import { ApiContractError, PAGE_SIZE, SearchApi, toCities, toSearchPage } from './search.api';
+import { ApiContractError, PAGE_SIZE, SearchApi, toCities, toHotelView, toSearchPage } from './search.api';
 
 const item = {
   hotelId: 'h1',
@@ -70,6 +70,117 @@ describe('response mapping', () => {
   });
 });
 
+const hotelBody = {
+  hotel: {
+    id: 'h1',
+    name: 'Riad Yasmine',
+    city: 'Marrakech',
+    address: '12 Derb Sidi Bouloukat',
+    stars: 4,
+    amenities: ['wifi', 'pool'],
+  },
+  roomTypes: [
+    {
+      roomTypeId: 'rt1',
+      name: 'Double',
+      capacity: 2,
+      bedConfig: '1 queen',
+      available: true,
+      stayTotalMad: 1600,
+      nights: [
+        { night: '2026-12-27', priceMad: 800 },
+        { night: '2026-12-28', priceMad: 800 },
+      ],
+    },
+    {
+      roomTypeId: 'rt2',
+      name: 'Suite',
+      capacity: 4,
+      available: false,
+      unavailableReason: 'SOLD_OUT' as const,
+      nights: [{ night: '2026-12-27', priceMad: 1500 }, { night: '2026-12-28' }],
+    },
+  ],
+};
+
+describe('hotel page mapping', () => {
+  it('maps the hotel and its room types, optional fields as null', () => {
+    expect(toHotelView(hotelBody)).toEqual({
+      hotel: {
+        id: 'h1',
+        name: 'Riad Yasmine',
+        city: 'Marrakech',
+        address: '12 Derb Sidi Bouloukat',
+        stars: 4,
+        amenities: ['wifi', 'pool'],
+      },
+      roomTypes: [
+        {
+          roomTypeId: 'rt1',
+          name: 'Double',
+          capacity: 2,
+          bedConfig: '1 queen',
+          available: true,
+          stayTotalMad: 1600,
+          nights: [
+            { night: '2026-12-27', priceMad: 800 },
+            { night: '2026-12-28', priceMad: 800 },
+          ],
+        },
+        {
+          roomTypeId: 'rt2',
+          name: 'Suite',
+          capacity: 4,
+          bedConfig: null,
+          available: false,
+          reason: 'SOLD_OUT',
+          nights: [
+            { night: '2026-12-27', priceMad: 1500 },
+            { night: '2026-12-28', priceMad: null },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('treats a missing address, stars, amenities or room list safely', () => {
+    const view = toHotelView({ hotel: { id: 'h1', name: 'Riad', city: 'Fès', stars: 9 } });
+    expect(view.hotel).toEqual({ id: 'h1', name: 'Riad', city: 'Fès', address: null, stars: null, amenities: [] });
+    expect(view.roomTypes).toEqual([]);
+  });
+
+  it.each(['id', 'name', 'city'] as const)('refuses a hotel without %s', (field) => {
+    expect(() => toHotelView({ ...hotelBody, hotel: { ...hotelBody.hotel, [field]: undefined } })).toThrow(
+      ApiContractError,
+    );
+  });
+
+  it('refuses a body without a hotel', () => {
+    expect(() => toHotelView({ roomTypes: [] })).toThrow('"hotel" missing');
+  });
+
+  it.each(['roomTypeId', 'name', 'capacity', 'nights'] as const)('refuses a room type without %s', (field) => {
+    const roomTypes = [{ ...hotelBody.roomTypes[0], [field]: undefined }];
+    expect(() => toHotelView({ ...hotelBody, roomTypes })).toThrow(ApiContractError);
+  });
+
+  it('refuses an available room type without its total and an unavailable one without a known reason', () => {
+    const [available, unavailable] = hotelBody.roomTypes;
+    expect(() => toHotelView({ ...hotelBody, roomTypes: [{ ...available, stayTotalMad: undefined }] })).toThrow(
+      '"stayTotalMad" missing',
+    );
+    for (const unavailableReason of [undefined, 'CLOSED']) {
+      const roomTypes = [{ ...unavailable, unavailableReason } as never];
+      expect(() => toHotelView({ ...hotelBody, roomTypes })).toThrow('"unavailableReason" missing');
+    }
+  });
+
+  it('refuses a night without its date', () => {
+    const roomTypes = [{ ...hotelBody.roomTypes[0], nights: [{ priceMad: 800 }] }];
+    expect(() => toHotelView({ ...hotelBody, roomTypes })).toThrow('"night" missing');
+  });
+});
+
 describe('SearchApi', () => {
   let http: HttpTestingController;
   let api: SearchApi;
@@ -114,5 +225,42 @@ describe('SearchApi', () => {
     expect(req.request.urlWithParams).toContain('city=F%C3%A8s');
     req.flush({ items: [item], page: 2, size: 20, hasMore: false, degraded: true });
     await expect(result).resolves.toMatchObject({ page: 2, degraded: true });
+  });
+
+  const stay = { checkIn: '2026-12-27', checkOut: '2026-12-29', guests: 3, rooms: 2 };
+
+  it('GETs a hotel page for the stay', async () => {
+    const result = firstValueFrom(api.hotel('h 1', stay));
+    const req = http.expectOne((r) => r.url === '/api/v1/hotels/h%201');
+    expect(req.request.method).toBe('GET');
+    const p = req.request.params;
+    expect([p.get('checkIn'), p.get('checkOut'), p.get('guests'), p.get('rooms')]).toEqual([
+      '2026-12-27',
+      '2026-12-29',
+      '3',
+      '2',
+    ]);
+    req.flush(hotelBody);
+    await expect(result).resolves.toMatchObject({ found: true, view: { hotel: { name: 'Riad Yasmine' } } });
+  });
+
+  it('maps a 404 to "not found" rather than an error', async () => {
+    const result = firstValueFrom(api.hotel('gone', stay));
+    http
+      .expectOne((r) => r.url === '/api/v1/hotels/gone')
+      .flush({ code: 'HOTEL_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+    await expect(result).resolves.toEqual({ found: false });
+  });
+
+  it('lets other failures and malformed bodies through as errors', async () => {
+    const refused = firstValueFrom(api.hotel('h1', stay));
+    http
+      .expectOne((r) => r.url === '/api/v1/hotels/h1')
+      .flush({ code: 'VALIDATION_FAILED' }, { status: 400, statusText: 'Bad Request' });
+    await expect(refused).rejects.toBeInstanceOf(HttpErrorResponse);
+
+    const malformed = firstValueFrom(api.hotel('h1', stay));
+    http.expectOne((r) => r.url === '/api/v1/hotels/h1').flush({ roomTypes: [] });
+    await expect(malformed).rejects.toBeInstanceOf(ApiContractError);
   });
 });

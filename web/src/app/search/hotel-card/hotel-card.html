@@ -38,5 +38,12 @@
       }}
     </p>
     <p class="nightly">{{ 'card.perNight' | transloco: { price: nightly() } }}</p>
+    <a
+      class="see-rooms"
+      [routerLink]="['/hotels', hotel().hotelId]"
+      [queryParams]="stayParams()"
+      [attr.aria-describedby]="headingId()"
+      >{{ 'card.seeRooms' | transloco }}</a
+    >
   </div>
 </article>

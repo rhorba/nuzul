@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { I18nTitleStrategy } from './i18n-title.strategy';
 import { BundledMessagesLoader, provideI18n } from './i18n.providers';
 import { isLang, LANG_STORAGE_KEY, LanguageService } from './language.service';
 import { en } from './messages/en';
@@ -101,6 +102,37 @@ describe('LanguageService', () => {
     const title = TestBed.inject(Title);
     expect(title.getTitle()).toBe(fr.title.home);
     await TestBed.inject(LanguageService).use('en');
+    TestBed.tick();
+    expect(title.getTitle()).toBe(en.title.home);
+  });
+
+  it('lets a page refine the title with its data until it clears it, still translated', async () => {
+    browserLanguages(['fr']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', title: 'title.home', children: [] },
+          { path: 'hotel', title: 'title.hotel', children: [] },
+        ]),
+        ...provideI18n(),
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    const router = TestBed.inject(Router);
+    const title = TestBed.inject(Title);
+    const strategy = TestBed.inject(I18nTitleStrategy);
+    // Refined during activation (data already there): the route title set after it does not overwrite it.
+    strategy.refine('title.hotelNamed', { name: 'Riad Yasmine' });
+    await router.navigateByUrl('/hotel');
+    TestBed.tick();
+    expect(title.getTitle()).toBe('Riad Yasmine · Nuzul');
+    await TestBed.inject(LanguageService).use('en');
+    TestBed.tick();
+    expect(title.getTitle()).toBe('Riad Yasmine · Nuzul');
+    strategy.clearRefinement();
+    TestBed.tick();
+    expect(title.getTitle()).toBe(en.title.hotel);
+    await router.navigateByUrl('/');
     TestBed.tick();
     expect(title.getTitle()).toBe(en.title.home);
   });

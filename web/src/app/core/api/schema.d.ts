@@ -379,6 +379,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hotels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    checkIn: string;
+                    checkOut: string;
+                    guests?: number;
+                    rooms?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["HotelPageResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations": {
         parameters: {
             query?: never;
@@ -589,6 +631,38 @@ export interface components {
             roomTypeId: string;
             /** Format: int32 */
             rooms: number;
+        };
+        HotelPageHotel: {
+            address?: string;
+            amenities?: string[];
+            city?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            stars?: number;
+        };
+        HotelPageNight: {
+            /** Format: date */
+            night?: string;
+            priceMad?: number;
+        };
+        HotelPageResponse: {
+            hotel?: components["schemas"]["HotelPageHotel"];
+            roomTypes?: components["schemas"]["HotelPageRoomType"][];
+        };
+        HotelPageRoomType: {
+            available?: boolean;
+            bedConfig?: string;
+            /** Format: int32 */
+            capacity?: number;
+            name?: string;
+            nights?: components["schemas"]["HotelPageNight"][];
+            /** Format: uuid */
+            roomTypeId?: string;
+            stayTotalMad?: number;
+            /** @enum {string} */
+            unavailableReason?: "TOO_SMALL" | "SOLD_OUT";
         };
         HotelRequest: {
             address?: string;

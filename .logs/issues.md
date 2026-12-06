@@ -192,3 +192,11 @@
 - Found (carried, B3): PrimeNG input-number +/- buttons for guests/rooms have no accessible name.
 - Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; URL params bounded (quality review).
 - Status: pass
+
+### [2026-12-06 13:35] [VERIFY] — 4.3 hotel page: public endpoint, Redis 30 s cache, web page, See rooms link
+- Tests: api mvnw verify 556 unit + 364 IT passed (JaCoCo 98.34% line, after B2 incl. B1 review fixes; B3 touched no api code); web 320 passed (99.72% lines, 96.64% branches), lint clean, build OK (initial 755.61 kB, hotel-page lazy 16.6 kB).
+- Browser (ng serve + API APP_SEED_ENABLED=true + compose, a11y tree / JS, screenshots not used): results card "See rooms" carries checkIn/checkOut/guests/rooms only → Kasbah Ourika page, title "Kasbah Ourika · Nuzul", 3 room types priced, nightly breakdown, Reserve aria-disabled + "Booking opens soon."; guests=7 → all TOO_SMALL with nightly prices, status "No room is available"; reversed dates → translated message, no request; unknown id → "Hotel not found"; Update stay (rooms 2) → new history entry, totals for 2 rooms, header and title kept, focus on Rooms heading; FR switch (dates, MAD, labels, back link); Back → rooms=1 and the form re-prefilled.
+- Cache: API first call 0.25 s, second 0.06 s, key hotel-page:v1:… TTL 27 s; guests=31 → 400. Redis stopped → 200 in 0.63 s (read + write timeouts, WARN lines, no stack); Redis restarted → entry written again.
+- Found (carried, low): submit button and Sign in button show no name in the interactive a11y filter view (text content present; same as 4.2); page title on 404 falls back to "Hotel · Nuzul" (expected).
+- Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; hotel id encodeURIComponent in API URL; anonymous key space bounded (guests ≤ 30); Redis never authoritative.
+- Status: pass

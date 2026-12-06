@@ -13,6 +13,17 @@ export function formatDateRange(checkIn: string, checkOut: string, lang: Lang): 
   return format.formatRange(utc(checkIn), utc(checkOut));
 }
 
+/** "dim. 27 déc." / "Sun 27 Dec": one night of a stay, in UTC like the range. */
+export function formatNight(isoDate: string, lang: Lang): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return format.format(utc(isoDate));
+}
+
 /** Message key and count for "1 nuit" / "3 nuits" (Transloco has no plural rules without a plugin). */
 export function nightsLabel(checkIn: string, checkOut: string): { key: 'stay.night' | 'stay.nights'; count: number } {
   const count = nightsBetween(checkIn, checkOut);

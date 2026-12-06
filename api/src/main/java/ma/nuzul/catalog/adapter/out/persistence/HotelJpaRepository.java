@@ -35,6 +35,9 @@ interface HotelJpaRepository extends JpaRepository<HotelJpaEntity, UUID> {
     List<HotelJpaEntity> findByStatusAndCityAndStarsInOrderByNameAscIdAsc(
             HotelStatus status, String city, Collection<Short> stars, Pageable pageable);
 
+    /* The public hotel page (story 4.3): not owner-scoped, ACTIVE only. */
+    Optional<HotelJpaEntity> findByIdAndStatus(UUID id, HotelStatus status);
+
     /* Cities offered to guests (story 4.2): distinct, not owner-scoped, public data only. */
     @Query("SELECT DISTINCT h.city FROM HotelJpaEntity h WHERE h.status = :status")
     List<String> findDistinctCitiesByStatus(@Param("status") HotelStatus status, Limit limit);

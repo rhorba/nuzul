@@ -39,6 +39,12 @@ class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/v1/cities")
                         .permitAll()
+                        // Story 4.3: the public hotel page, one path segment (the id) only, so any deeper hotel
+                        // path must be opened on purpose; GET/HEAD only, like search.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/hotels/*")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/hotels/*")
+                        .permitAll()
                         /*
                          * First authorization layer: decided in the filter chain, before Spring MVC parses and
                          * validates the @RequestBody, so a GUEST sending an invalid body gets 403, not 400. The

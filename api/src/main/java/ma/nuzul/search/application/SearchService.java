@@ -127,7 +127,7 @@ class SearchService implements SearchUseCase {
         roomTypesByHotel.forEach((hotelId, capacities) -> fitting.put(
                 hotelId,
                 capacities.stream()
-                        .filter(c -> (long) c.capacity() * criteria.rooms() >= criteria.guests())
+                        .filter(c -> PartyFit.fits(c.capacity(), criteria.rooms(), criteria.guests()))
                         .map(RoomTypeCapacity::roomTypeId)
                         .toList()));
         List<UUID> allFitting = fitting.values().stream().flatMap(List::stream).toList();

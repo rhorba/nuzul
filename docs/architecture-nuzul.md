@@ -149,6 +149,11 @@ order-dependent `operationId`s dropped). `OpenApiSnapshotIT` fails when the live
 marks response fields optional, so `SearchApi` maps responses into strict app models and rejects a malformed body.
 openapi-typescript 7 declares TypeScript 5: a `package.json` override points its peer at the app's TypeScript 6.
 
+*As built (story 4.3):* the public hotel page lives in `search`, which reads two published module APIs:
+`catalog.PublicHotels` (ACTIVE hotel and room types) and `inventory.StayNights` (per-night free rooms and rates).
+The 30 s Redis cache is a port (`search.application.HotelPageCache`) with its adapter in `search.adapter.out.redis`.
+In the web app the page reuses the search form in a stay-only mode and the shared `parseStay` rules.
+
 ## 6. Security
 See `security-nuzul.md`.
 

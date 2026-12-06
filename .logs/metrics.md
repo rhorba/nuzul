@@ -26,3 +26,4 @@
 - [2026-12-01] Coverage: 99.69% (story 4.1, web Vitest lines 325/326, branches 98.61%; api unchanged at 98.25%)
 - [2026-12-01] Coverage: n/a — log-only commit after 4.1 ship
 - [2026-12-02] Coverage: 98% (api JaCoCo line 98.2%; web 99.89% lines) — story 4.2
+- [2026-12-06] Coverage: 98.34% (api line, JaCoCo) · web 99.72% lines — story 4.3

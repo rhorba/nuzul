@@ -168,3 +168,16 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 **Done:** 4.2 B4 spec review (3 fixes, card link removed until 4.3 by owner) + quality review (dedupe load more, stars clamp); B5 verify (api 563+352, 98.2%; web 269, 99.89%; browser check FR/EN, filters, empty, invalid, degraded), FR plural fix; pushed, PR #18, CI green.
 **Next:** owner merges PR #18 → check main CI → story 4.3 hotel page (re-add card "See rooms" link with stay query).
 **Carry:** risks.md lows (filters price-error blocks checkboxes, live region/focus, guests/rooms +/- buttons unlabeled); bundle initial ~755 kB; Chrome screenshots time out (use a11y tree); don't prettier --write wholesale.
+
+### [2026-12-02] SESSION_END (20)
+**Done:** 4.2 merged (PR #18), main CI green. 4.3 brainstorm → 🟡 (owner), plan B1–B4 confirmed. B1 public GET /api/v1/hotels/{id} implemented (resumed after usage limit), spec + quality PASS, fixes (/hotels/* one segment, HEAD, HotelPage* schema names), committed b02b9ca on feature/4.3-hotel-page. Nothing pushed.
+**Next:** B2 Redis 30s cache fail-open (implementer + reviews) · B3 web /hotels/:id page + restore card "See rooms" link (stay query) · B4 full verify, browser check, docs (system design/security route tables, test strategy, architecture module placement), VERIFY log, push, PR, CI.
+**Carry:** last full mvnw verify was before the B1 review fixes (only HotelPageIT + OpenApiSnapshotIT re-run); room types per hotel uncapped (accepted); 4.2 lows in risks.md; Chrome screenshots time out (use a11y tree); compose stack still running; don't prettier --write wholesale.
+
+### [2026-12-06] SESSION_START (21)
+- Resumed from SESSION_END 20: owner said continue → 4.3 B2 Redis 30s hotel-page cache (fail-open), plan already confirmed.
+
+### [2026-12-06] SESSION_END (21)
+**Done:** 4.3 B2 Redis 30 s hotel-page cache (fail-open, hit takes no DB connection) + guests capped at 30 (owner) · B3 web /hotels/:id page + See rooms link (reviews: focus/flicker fixed) · B4 browser + Redis-down check, docs, VERIFY pass (api 98.34%, web 99.72%), pushed, PR #19, CI green.
+**Next:** owner merges PR #19 → check main CI → story 4.4 (hold + 10:00 countdown + confirm, enable Reserve).
+**Carry:** lows in risks.md (4.3 section); compose stack + API (seed) + ng serve still running locally; Chrome screenshots unused (a11y tree/JS works); don't prettier --write wholesale (CRLF tree).

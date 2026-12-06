@@ -1,0 +1,238 @@
+<div class="hotel-page">
+  @if (backParams(); as params) {
+    <a class="back" routerLink="/search" [queryParams]="params">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      {{ 'hotel.backToResults' | transloco: { city: hotel()!.city } }}
+    </a>
+  }
+
+  <header class="hotel-header">
+    <h1>
+      @if (hotel(); as h) {
+        {{ h.name }}
+      } @else if (state().status === 'notFound') {
+        {{ 'hotel.notFoundHeading' | transloco }}
+      } @else {
+        {{ 'hotel.heading' | transloco }}
+      }
+    </h1>
+    @if (hotel(); as h) {
+      @if (h.stars; as stars) {
+        <!-- The stars are decoration; the label says it in words for screen readers. -->
+        <p
+          class="stars"
+          role="img"
+          [attr.aria-label]="(stars === 1 ? 'card.star' : 'card.stars') | transloco: { count: stars }"
+        >
+          <span aria-hidden="true">{{ '★'.repeat(stars) }}</span>
+        </p>
+      }
+      <p class="city"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ h.city }}</p>
+      @if (h.address; as address) {
+        <p class="address">
+          <span class="visually-hidden">{{ 'hotel.address' | transloco }}:</span>
+          {{ address }}
+        </p>
+      }
+      @if (h.amenities.length > 0) {
+        <ul class="amenities" [attr.aria-label]="'hotel.amenities' | transloco">
+          @for (a of h.amenities; track a) {
+            <li>
+              @if (isAmenity(a)) {
+                {{ 'amenity.' + a | transloco }}
+              } @else {
+                {{ a }}
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </header>
+
+  <p id="hotel-status" class="status" role="status" aria-live="polite">
+    @switch (state().status) {
+      @case ('loading') {
+        {{ 'hotel.loading' | transloco }}
+      }
+      @case ('notFound') {
+        {{ 'hotel.notFoundHeading' | transloco }}
+      }
+      @case ('ready') {
+        @if (availableCount() === 0) {
+          {{ 'hotel.availableNone' | transloco }}
+        } @else if (availableCount() === 1) {
+          {{ 'hotel.availableOne' | transloco }}
+        } @else {
+          {{ 'hotel.availableMany' | transloco: { count: availableCount() } }}
+        }
+      }
+    }
+  </p>
+
+  @if (state().status === 'notFound') {
+    <div class="not-found">
+      <p-message severity="warn">{{ 'hotel.notFound' | transloco }}</p-message>
+      <a routerLink="/">{{ 'results.backHome' | transloco }}</a>
+    </div>
+  } @else {
+    <section class="stay" aria-labelledby="stay-heading">
+      <h2 id="stay-heading" class="visually-hidden">{{ 'hotel.stay' | transloco }}</h2>
+      @if (summary(); as s) {
+        <p class="summary">
+          {{
+            'hotel.summary'
+              | transloco
+                : {
+                    nights: (s.nights.key | transloco: { count: s.nights.count }),
+                    dates: s.dates,
+                    guests: (s.guests.key | transloco: { count: s.guests.count }),
+                    rooms: (s.rooms.key | transloco: { count: s.rooms.count }),
+                  }
+          }}
+        </p>
+      }
+      <!-- Rebuilt (new key) only for a stay from outside (Back, a link), never under the guest's own submit. -->
+      @for (key of [formKey()]; track key) {
+        <app-search-form [stayOnly]="true" [stay]="formStay()" (stayChange)="changeStay($event)" />
+      }
+    </section>
+
+    @if (query(); as q) {
+      @if (!q.ok) {
+        <div class="invalid">
+          <p-message severity="error">
+            {{ 'hotel.invalidStay' | transloco }} {{ 'search.error.' + q.error | transloco }}
+          </p-message>
+        </div>
+      } @else {
+        <section class="rooms" aria-labelledby="rooms-heading">
+          <h2 id="rooms-heading" tabindex="-1">{{ 'hotel.roomTypes' | transloco }}</h2>
+          @switch (state().status) {
+            @case ('error') {
+              <div class="hotel-error">
+                @if (error() === 'invalid') {
+                  <p-message severity="error">{{ 'hotel.invalid' | transloco }}</p-message>
+                } @else {
+                  <p-message severity="error">{{ 'hotel.unavailable' | transloco }}</p-message>
+                  <p-button
+                    type="button"
+                    class="retry"
+                    [label]="'results.retry' | transloco"
+                    icon="pi pi-refresh"
+                    (onClick)="retry()"
+                  />
+                }
+              </div>
+            }
+            @case ('loading') {
+              <ul class="rooms-list" aria-busy="true">
+                @for (i of skeletons; track i) {
+                  <li class="skeleton-room" aria-hidden="true">
+                    <div class="skeleton-body">
+                      <p-skeleton width="50%" height="1.5rem" />
+                      <p-skeleton width="30%" height="1rem" />
+                      <p-skeleton width="40%" height="1rem" />
+                    </div>
+                    <p-skeleton width="7rem" height="2.5rem" />
+                  </li>
+                }
+              </ul>
+            }
+            @case ('ready') {
+              @if (view()!.roomTypes.length === 0) {
+                <p class="no-rooms">{{ 'hotel.noRooms' | transloco }}</p>
+              } @else {
+                <ul class="rooms-list" aria-busy="false">
+                  @for (rt of view()!.roomTypes; track rt.roomTypeId) {
+                    <li>
+                      <article
+                        class="room"
+                        [class.unavailable]="!rt.available"
+                        [attr.data-room-type]="rt.roomTypeId"
+                        [attr.aria-labelledby]="'room-' + rt.roomTypeId"
+                      >
+                        <div class="room-body">
+                          <h3 class="room-name" [id]="'room-' + rt.roomTypeId">{{ rt.name }}</h3>
+                          <p class="capacity">
+                            <i class="pi pi-users" aria-hidden="true"></i>
+                            {{
+                              (rt.capacity === 1 ? 'hotel.capacityOne' : 'hotel.capacity')
+                                | transloco: { count: rt.capacity }
+                            }}
+                          </p>
+                          @if (rt.bedConfig; as beds) {
+                            <p class="beds">{{ 'hotel.beds' | transloco: { beds } }}</p>
+                          }
+                          @if (rt.nights.length > 0) {
+                            <details class="nights">
+                              <summary>{{ 'hotel.nightly' | transloco }}</summary>
+                              <dl>
+                                @for (n of rt.nights; track n.night) {
+                                  <div class="night">
+                                    <dt>{{ night(n.night) }}</dt>
+                                    <dd>
+                                      @if (n.priceMad !== null) {
+                                        {{ money(n.priceMad) }}
+                                      } @else {
+                                        <span class="no-price">{{ 'hotel.noPrice' | transloco }}</span>
+                                      }
+                                    </dd>
+                                  </div>
+                                }
+                              </dl>
+                            </details>
+                          }
+                        </div>
+                        <div class="room-price">
+                          @if (rt.available) {
+                            <p class="total">{{ money(rt.stayTotalMad) }}</p>
+                            @if (summary(); as s) {
+                              <p class="for-stay">
+                                {{
+                                  'hotel.stayTotal'
+                                    | transloco
+                                      : {
+                                          nights: (s.nights.key | transloco: { count: s.nights.count }),
+                                          rooms: (s.rooms.key | transloco: { count: s.rooms.count }),
+                                        }
+                                }}
+                              </p>
+                            }
+                            <!-- aria-disabled, not disabled: the button stays focusable so its reason is reachable. -->
+                            <button
+                              pButton
+                              type="button"
+                              class="reserve"
+                              aria-disabled="true"
+                              [attr.aria-describedby]="'reserve-note-' + rt.roomTypeId"
+                            >
+                              <span pButtonLabel>{{ 'hotel.reserve' | transloco }}</span>
+                            </button>
+                            <p class="reserve-note" [id]="'reserve-note-' + rt.roomTypeId">
+                              {{ 'hotel.reserveSoon' | transloco }}
+                            </p>
+                          } @else {
+                            <p class="reason">
+                              <i
+                                class="pi"
+                                [class.pi-ban]="rt.reason === 'SOLD_OUT'"
+                                [class.pi-users]="rt.reason === 'TOO_SMALL'"
+                                aria-hidden="true"
+                              ></i>
+                              {{ (rt.reason === 'SOLD_OUT' ? 'hotel.soldOut' : 'hotel.tooSmall') | transloco }}
+                            </p>
+                          }
+                        </div>
+                      </article>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </section>
+      }
+    }
+  }
+</div>
