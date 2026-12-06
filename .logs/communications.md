@@ -88,3 +88,7 @@
 - API as built: GET /api/v1/search?city&checkIn&checkOut&guests&rooms&minPrice&maxPrice&stars[]&amenities[]&page&size → {items[hotelId,name,city,stars,amenities,roomTypeId,stayTotalMad,nightlyFromMad], page, size, hasMore, degraded}. City is an exact ES term match. Ordered cheapest first (degraded: by name); no sort param, no photos (Sprint 5), no cities/amenities endpoints.
 - Seed: 6 cities (Marrakech, Fès, Chefchaouen, Essaouira, Agadir, Tanger), 10 amenities keys. UX: home search → results with filters on the left; dates shown as nights; total for the stay; skeletons; errors say what to do next.
 - No new env vars.
+
+### [2026-12-06] [UNDERSTAND] — Story 4.4 hold + countdown + confirm
+- Owner: "merged continue". Track: Standard (touches auth + payment flow, web + likely one API read). No new env vars (fake payment adapter, existing Keycloak/WEB_* config).
+- Existing API: POST /reservations (Idempotency-Key, 201 HELD {id,status,holdExpiresAt,totalMad}, 409 SOLD_OUT, 429), POST /{id}/confirm {paymentToken} (200/402/410/409), cancel. No GET of one reservation yet. Fake adapter declines tokens ending 0002.

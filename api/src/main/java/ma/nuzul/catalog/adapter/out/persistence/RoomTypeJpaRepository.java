@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import ma.nuzul.catalog.RoomTypeLabel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -86,4 +87,12 @@ interface RoomTypeJpaRepository extends JpaRepository<RoomTypeJpaEntity, UUID> {
                           where h.id = r.hotelId and h.status = ma.nuzul.catalog.domain.HotelStatus.ACTIVE)
             """)
     Optional<UUID> findBookableHotelId(@Param("id") UUID id);
+
+    /** For other modules (RoomTypeLabels): the room type's name with its hotel's id, name and city, any status. */
+    @Query("""
+            select new ma.nuzul.catalog.RoomTypeLabel(r.id, r.name, h.id, h.name, h.city)
+            from RoomTypeJpaEntity r, HotelJpaEntity h
+            where r.id = :id and h.id = r.hotelId
+            """)
+    Optional<RoomTypeLabel> findLabel(@Param("id") UUID id);
 }

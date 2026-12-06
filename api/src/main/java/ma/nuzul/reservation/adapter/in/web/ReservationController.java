@@ -7,11 +7,14 @@ import ma.nuzul.reservation.application.CancelReservationUseCase;
 import ma.nuzul.reservation.application.ConfirmReservationUseCase;
 import ma.nuzul.reservation.application.HeldReservation;
 import ma.nuzul.reservation.application.HoldReservationUseCase;
+import ma.nuzul.reservation.application.ReservationDetail;
+import ma.nuzul.reservation.application.ViewReservationUseCase;
 import ma.nuzul.reservation.domain.Guest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,14 +37,17 @@ class ReservationController {
     private final HoldReservationUseCase holds;
     private final ConfirmReservationUseCase confirmations;
     private final CancelReservationUseCase cancellations;
+    private final ViewReservationUseCase views;
 
     ReservationController(
             HoldReservationUseCase holds,
             ConfirmReservationUseCase confirmations,
-            CancelReservationUseCase cancellations) {
+            CancelReservationUseCase cancellations,
+            ViewReservationUseCase views) {
         this.holds = holds;
         this.confirmations = confirmations;
         this.cancellations = cancellations;
+        this.views = views;
     }
 
     /** 201 for the first call and for every replay of the same key: the body is identical each time. */
@@ -56,6 +62,15 @@ class ReservationController {
                 .buildAndExpand(held.id())
                 .toUri();
         return ResponseEntity.created(location).body(held);
+    }
+
+    /**
+     * The reservation as stored, for the hold or confirmation screen after a reload; another guest's reservation is
+     * 404. A HELD reservation past {@code holdExpiresAt} is returned HELD: the client reads the expiry time.
+     */
+    @GetMapping("/{id}")
+    ReservationDetail view(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return views.view(jwt.getSubject(), id);
     }
 
     /** 200 for the confirm and for every retry of it; another guest's reservation is 404. */

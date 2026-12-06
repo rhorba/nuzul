@@ -388,6 +388,86 @@
         },
         "type" : "object"
       },
+      "ReservationDetail" : {
+        "properties" : {
+          "cancellation" : {
+            "$ref" : "#/components/schemas/ReservationDetailCancellation"
+          },
+          "checkIn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "checkOut" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "holdExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hotel" : {
+            "$ref" : "#/components/schemas/ReservationDetailHotel"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roomType" : {
+            "$ref" : "#/components/schemas/ReservationDetailRoomType"
+          },
+          "rooms" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "HELD", "CONFIRMED", "CANCELLED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "totalMad" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ReservationDetailCancellation" : {
+        "properties" : {
+          "freeUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "refundable" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ReservationDetailHotel" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReservationDetailRoomType" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RoomTypeRequest" : {
         "properties" : {
           "bedConfig" : {
@@ -937,6 +1017,32 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/HeldReservation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reservation-controller" ]
+      }
+    },
+    "/api/v1/reservations/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReservationDetail"
                 }
               }
             },

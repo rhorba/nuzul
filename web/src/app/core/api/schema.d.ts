@@ -462,6 +462,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ReservationDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/{id}/cancel": {
         parameters: {
             query?: never;
@@ -730,6 +767,40 @@ export interface components {
             index?: string;
             /** Format: int32 */
             indexed?: number;
+        };
+        ReservationDetail: {
+            cancellation?: components["schemas"]["ReservationDetailCancellation"];
+            /** Format: date */
+            checkIn?: string;
+            /** Format: date */
+            checkOut?: string;
+            /** Format: date-time */
+            holdExpiresAt?: string;
+            hotel?: components["schemas"]["ReservationDetailHotel"];
+            /** Format: uuid */
+            id?: string;
+            roomType?: components["schemas"]["ReservationDetailRoomType"];
+            /** Format: int32 */
+            rooms?: number;
+            /** @enum {string} */
+            status?: "HELD" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
+            totalMad?: number;
+        };
+        ReservationDetailCancellation: {
+            /** Format: date-time */
+            freeUntil?: string;
+            refundable?: boolean;
+        };
+        ReservationDetailHotel: {
+            city?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        ReservationDetailRoomType: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
         };
         RoomTypeRequest: {
             bedConfig?: string;

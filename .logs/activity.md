@@ -641,3 +641,15 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-06 14:00] [SHIP] — 4.3 hotel page, live availability, 30 s Redis cache
 - Summary: branch feature/4.3-hotel-page (b02b9ca, ac48984, 64b72e7, 25a2345) pushed; PR https://github.com/rhorba/nuzul/pull/19 open to main, CI green. Video: deferred to sprint 4 version end (4.5/4.6).
 - Status: complete
+
+### [2026-12-06 18:00] [CI] — PR #19 run 47650897960 (logs commit 5047566): GREEN — api, web, images.
+
+### [2026-12-06 18:20] [PLAN] — 4.4 batches (pending owner confirmation)
+- B1 API GET /reservations/{id} owner-scoped + snapshot (~60m) · B2 web Reserve: sign-in return, ReservationApi, Idempotency-Key per attempt, 409/429 (~60m) · B3 web hold page (countdown w/ server offset, aria-live per minute, demo card → token, 402/410/409) + confirmation page (~75m) · B4 browser run, docs, verify, PR (~45m).
+
+### [2026-12-06 18:35] [CI] — main after PR #19 merge (ec5d1c6), run 47675510703: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Story 4.3 complete.
+
+### [2026-12-06 18:45] [EXECUTE] — 4.4 plan confirmed by owner; B1 GET /reservations/{id} dispatched to implementer
+- 4.4 B1 implementer done: catalog.RoomTypeLabels (published, any status, one JPQL join), ViewReservationService (findForGuest + labels, read-only), GET /reservations/{id} → ReservationDetail{…, cancellation{refundable,freeUntil}, roomType, hotel}; 404 RESERVATION_NOT_FOUND. verify 561 unit + 370 IT, 98.36%. Spec review dispatched.
+- 4.4 B1 spec review PASS (re-ran full verify, 98.36%). Notes: two queries (reservation + one joined label read) = intended across module boundary; null guards and missing-label 500 harmless extras. Quality review dispatched.
+- 4.4 B1 quality review PASS (no critical/high). Fixed inline (low): holdExpiresAt documented non-null (only insert path is the hold); confirm IT now asserts the expiry is unchanged. Carried (low, project-wide): OpenAPI response schemas have no `required` (all optional in TS), error responses undocumented. ReservationDetailIT 6/6 green. Committed.
