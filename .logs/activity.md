@@ -635,3 +635,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 
 ### [2026-12-06 14:10] [VERIFY] — 4.3 B4 started: browser check, docs, verify log
 - 4.3 B4: browser check + Redis-down check done, docs updated (system design route row + cache as built, security route table, test strategy §Hotel page, architecture module placement). VERIFY logged pass.
+
+### [2026-12-06 14:00] [CI] — PR #19 run 47649680869: GREEN — api verify + SonarCloud, web lint/test/build, images build + Trivy.
+
+### [2026-12-06 14:00] [SHIP] — 4.3 hotel page, live availability, 30 s Redis cache
+- Summary: branch feature/4.3-hotel-page (b02b9ca, ac48984, 64b72e7, 25a2345) pushed; PR https://github.com/rhorba/nuzul/pull/19 open to main, CI green. Video: deferred to sprint 4 version end (4.5/4.6).
+- Status: complete

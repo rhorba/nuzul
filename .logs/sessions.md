@@ -176,3 +176,8 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-06] SESSION_START (21)
 - Resumed from SESSION_END 20: owner said continue → 4.3 B2 Redis 30s hotel-page cache (fail-open), plan already confirmed.
+
+### [2026-12-06] SESSION_END (21)
+**Done:** 4.3 B2 Redis 30 s hotel-page cache (fail-open, hit takes no DB connection) + guests capped at 30 (owner) · B3 web /hotels/:id page + See rooms link (reviews: focus/flicker fixed) · B4 browser + Redis-down check, docs, VERIFY pass (api 98.34%, web 99.72%), pushed, PR #19, CI green.
+**Next:** owner merges PR #19 → check main CI → story 4.4 (hold + 10:00 countdown + confirm, enable Reserve).
+**Carry:** lows in risks.md (4.3 section); compose stack + API (seed) + ng serve still running locally; Chrome screenshots unused (a11y tree/JS works); don't prettier --write wholesale (CRLF tree).
