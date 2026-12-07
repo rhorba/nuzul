@@ -1,5 +1,5 @@
 import { isAmenity } from './amenities';
-import { formatDateRange, formatMad, formatNight, nightsLabel } from './stay-format';
+import { formatDateRange, formatInstant, formatMad, formatNight, nightsLabel } from './stay-format';
 
 /** Intl output uses narrow no-break and thin spaces; compare on plain spaces. */
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -19,6 +19,11 @@ describe('stay formatting', () => {
   it('picks singular or plural nights', () => {
     expect(nightsLabel('2026-12-27', '2026-12-28')).toEqual({ key: 'stay.night', count: 1 });
     expect(nightsLabel('2026-12-27', '2026-12-30')).toEqual({ key: 'stay.nights', count: 3 });
+  });
+
+  it('formats an instant as date and time in Morocco, in each language', () => {
+    expect(plain(formatInstant('2026-12-25T22:30:00Z', 'fr'))).toBe('25 décembre 2026 à 22:30');
+    expect(plain(formatInstant('2026-12-25T22:30:00Z', 'en'))).toBe('25 December 2026 at 22:30');
   });
 
   it('formats dirhams: whole amounts without decimals, others with two', () => {

@@ -1,0 +1,87 @@
+<div class="reservation-page">
+  <h1 id="reservation-heading" tabindex="-1">{{ heading() | transloco }}</h1>
+
+  <p id="reservation-status" class="visually-hidden" role="status" aria-live="polite">
+    {{ message() | transloco }}
+  </p>
+
+  @let s = state();
+  @switch (s.status) {
+    @case ('loading') {
+      <div class="reservation-skeleton" aria-hidden="true">
+        <p-skeleton width="14rem" height="1.5rem" />
+        <p-skeleton height="12rem" />
+      </div>
+    }
+    @case ('error') {
+      <div class="state">
+        <p class="notice">{{ 'reservation.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'reservation.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('notFound') {
+      <div class="state">
+        <p>{{ 'reservation.notFound' | transloco }}</p>
+        <a class="home" routerLink="/">{{ 'reservation.home' | transloco }}</a>
+      </div>
+    }
+    @default {
+      @if (s.status === 'confirmed') {
+        <div class="confirmed">
+          <p class="number">
+            {{ 'reservation.number' | transloco }} <strong>{{ number() }}</strong>
+          </p>
+          <details class="full-number">
+            <summary>{{ 'reservation.fullNumber' | transloco }}</summary>
+            <code>{{ reservation()!.id }}</code>
+          </details>
+          <p class="email"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'reservation.email' | transloco }}</p>
+        </div>
+      } @else {
+        <div class="state">
+          @switch (s.status) {
+            @case ('held') {
+              <p>{{ 'reservation.held' | transloco }}</p>
+              <a pButton class="to-hold" [routerLink]="['/reservations', reservation()!.id, 'hold']">{{
+                'reservation.toHold' | transloco
+              }}</a>
+            }
+            @case ('expired') {
+              <p>{{ 'reservation.expired' | transloco }}</p>
+              <a pButton class="check-again" [routerLink]="link()!.commands" [queryParams]="link()!.queryParams">{{
+                'reservation.checkAgain' | transloco
+              }}</a>
+            }
+            @case ('cancelled') {
+              <p>{{ 'reservation.cancelled' | transloco }}</p>
+            }
+          }
+        </div>
+      }
+
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">{{ 'reservation.summary' | transloco }}</h2>
+        <app-reservation-summary [reservation]="reservation()!" />
+      </section>
+
+      <ul class="links">
+        @if (s.status === 'confirmed' || s.status === 'cancelled') {
+          <li>
+            <a class="to-hotel" [routerLink]="link()!.commands" [queryParams]="link()!.queryParams">{{
+              'reservation.toHotel' | transloco
+            }}</a>
+          </li>
+        }
+        <li>
+          <a class="home" routerLink="/">{{ 'reservation.home' | transloco }}</a>
+        </li>
+      </ul>
+    }
+  }
+</div>

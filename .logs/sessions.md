@@ -181,3 +181,11 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 **Done:** 4.3 B2 Redis 30 s hotel-page cache (fail-open, hit takes no DB connection) + guests capped at 30 (owner) · B3 web /hotels/:id page + See rooms link (reviews: focus/flicker fixed) · B4 browser + Redis-down check, docs, VERIFY pass (api 98.34%, web 99.72%), pushed, PR #19, CI green.
 **Next:** owner merges PR #19 → check main CI → story 4.4 (hold + 10:00 countdown + confirm, enable Reserve).
 **Carry:** lows in risks.md (4.3 section); compose stack + API (seed) + ng serve still running locally; Chrome screenshots unused (a11y tree/JS works); don't prettier --write wholesale (CRLF tree).
+
+### [2026-12-06] SESSION_END (21, continued — usage limit)
+**Done since 4.3 ship:** PR #19 merged, main CI green. 4.4 🟡 plan confirmed (B1–B4). B1 GET /reservations/{id} committed 55b6549 · B2 Reserve flow committed 659210f · B3 hold + confirmation pages implemented, spec PASS, quality round 1 FAIL (high: unknown confirm outcome at expiry) → fixes done by implementer, UNCOMMITTED.
+**Next:** run focused quality re-review of B3 round-1 fixes (pages/reservation-hold, reservation-view, hold-clock, styles.scss), verify `npx ng test --watch=false` + lint, commit B3. Then B4: browser run as local test guest (approve, decline, expiry), docs (security/system design/test strategy/architecture), VERIFY + coverage log, push, PR, CI.
+**Carry:** branch feature/4.4-hold-confirm not pushed; no servers running (killed for memory); compose containers up; B2 low: status keeps notice instead of availability count; project-wide OpenAPI optional fields; don't prettier --write.
+
+### [2026-12-07] SESSION_START (22)
+- Resumed from session 21 end: 4.4 B3 round-1 fixes uncommitted. User: "lets cook" → continue. Quality re-review round 2 dispatched.

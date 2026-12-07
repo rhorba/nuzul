@@ -212,6 +212,24 @@ describe('ReservationApi', () => {
     expect(await result).toEqual({ ok: true, value: detail });
   });
 
+  it('passes on the Date header of an answer, for the hold countdown to correct the client clock', async () => {
+    const result = firstValueFrom(api.get('r-1'));
+    http.expectOne('/api/v1/reservations/r-1').flush(detail, { headers: { Date: 'Sun, 06 Dec 2026 10:00:00 GMT' } });
+    expect(await result).toEqual({ ok: true, value: detail, serverDate: 'Sun, 06 Dec 2026 10:00:00 GMT' });
+
+    const confirmedResult = firstValueFrom(api.confirm('r-1', 'tok_demo_4242'));
+    http
+      .expectOne('/api/v1/reservations/r-1/confirm')
+      .flush(confirmed, { headers: { Date: 'Sun, 06 Dec 2026 10:01:00 GMT' } });
+    expect(await confirmedResult).toEqual({ ok: true, value: confirmed, serverDate: 'Sun, 06 Dec 2026 10:01:00 GMT' });
+  });
+
+  it('leaves serverDate out when the answer has no Date header', async () => {
+    const result = firstValueFrom(api.get('r-1'));
+    http.expectOne('/api/v1/reservations/r-1').flush(detail);
+    expect(await result).not.toHaveProperty('serverDate');
+  });
+
   it('resolves an unknown or malformed reservation to its failure', async () => {
     const missing = firstValueFrom(api.get('r-2'));
     http

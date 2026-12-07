@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, timeout } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
@@ -66,9 +66,14 @@ export type ReservationFailure =
   | 'forbidden'
   | 'unavailable';
 
-/** Every call resolves to one of these and never errors, so pages never see an HttpErrorResponse. */
+/**
+ * Every call resolves to one of these and never errors, so pages never see an HttpErrorResponse. `serverDate`: the
+ * answer's HTTP `Date` header, when it had one (the hold countdown corrects the client clock with it). The header is
+ * readable only because the API is same-origin: it is not CORS-safelisted, so a cross-origin API would have to send
+ * `Access-Control-Expose-Headers: Date`, else serverDate is absent and the countdown trusts the client clock.
+ */
 export type ReservationResult<T> =
-  | { readonly ok: true; readonly value: T }
+  | { readonly ok: true; readonly value: T; readonly serverDate?: string }
   | { readonly ok: false; readonly failure: ReservationFailure };
 
 /**
@@ -197,10 +202,17 @@ export function toReservationFailure(error: unknown): ReservationFailure {
   }
 }
 
-function settle<R, T>(call: Observable<R>, mapper: (response: R) => T): Observable<ReservationResult<T>> {
+function settle<R, T>(
+  call: Observable<HttpResponse<R>>,
+  mapper: (response: R) => T,
+): Observable<ReservationResult<T>> {
   return call.pipe(
     timeout(RESERVATION_TIMEOUT_MS),
-    map((response): ReservationResult<T> => ({ ok: true, value: mapper(response) })),
+    map((response): ReservationResult<T> => {
+      const value = mapper(response.body as R);
+      const serverDate = response.headers.get('Date');
+      return serverDate ? { ok: true, value, serverDate } : { ok: true, value };
+    }),
     catchError((error: unknown) => of<ReservationResult<T>>({ ok: false, failure: toReservationFailure(error) })),
   );
 }
@@ -221,7 +233,7 @@ export class ReservationApi {
       rooms: request.rooms,
     };
     return settle(
-      this.http.post<HeldReservationResponse>(`${this.base}/v1/reservations`, body, { headers }),
+      this.http.post<HeldReservationResponse>(`${this.base}/v1/reservations`, body, { headers, observe: 'response' }),
       toHeldReservation,
     );
   }
@@ -229,14 +241,18 @@ export class ReservationApi {
   confirm(id: string, paymentToken: string): Observable<ReservationResult<ConfirmedReservation>> {
     const body: components['schemas']['ConfirmReservationRequest'] = { paymentToken };
     return settle(
-      this.http.post<ConfirmedResponse>(`${this.base}/v1/reservations/${encodeURIComponent(id)}/confirm`, body),
+      this.http.post<ConfirmedResponse>(`${this.base}/v1/reservations/${encodeURIComponent(id)}/confirm`, body, {
+        observe: 'response',
+      }),
       toConfirmedReservation,
     );
   }
 
   get(id: string): Observable<ReservationResult<ReservationDetail>> {
     return settle(
-      this.http.get<ReservationDetailResponse>(`${this.base}/v1/reservations/${encodeURIComponent(id)}`),
+      this.http.get<ReservationDetailResponse>(`${this.base}/v1/reservations/${encodeURIComponent(id)}`, {
+        observe: 'response',
+      }),
       toReservationDetail,
     );
   }

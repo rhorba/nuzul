@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -16,6 +17,19 @@ export const routes: Routes = [
     path: 'hotels/:id',
     title: 'title.hotel',
     loadComponent: () => import('./pages/hotel/hotel.page').then((m) => m.HotelPage),
+  },
+  {
+    path: 'reservations/:id/hold',
+    title: 'title.hold',
+    canMatch: [roleGuard('GUEST')],
+    loadComponent: () =>
+      import('./pages/reservation-hold/reservation-hold.page').then((m) => m.ReservationHoldPage),
+  },
+  {
+    path: 'reservations/:id',
+    title: 'title.reservation',
+    canMatch: [roleGuard('GUEST')],
+    loadComponent: () => import('./pages/reservation/reservation.page').then((m) => m.ReservationPage),
   },
   {
     path: '**',
