@@ -92,3 +92,7 @@
 ### [2026-12-06] [UNDERSTAND] — Story 4.4 hold + countdown + confirm
 - Owner: "merged continue". Track: Standard (touches auth + payment flow, web + likely one API read). No new env vars (fake payment adapter, existing Keycloak/WEB_* config).
 - Existing API: POST /reservations (Idempotency-Key, 201 HELD {id,status,holdExpiresAt,totalMad}, 409 SOLD_OUT, 429), POST /{id}/confirm {paymentToken} (200/402/410/409), cancel. No GET of one reservation yet. Fake adapter declines tokens ending 0002.
+
+### [2026-12-07 16:10] [UNDERSTAND] — 4.5 My reservations + cancel
+- PR #20 merged by user; "continue" → story 4.5. Track: Standard (API + web, touches the refund path of cancel → never Quick).
+- Scope: new GET /me/reservations (designed as paginated, not built), web "My reservations" list, cancel from /reservations/:id with free/non-refundable shown before the click (ux §Manage). Cancel API exists (2.3). No new env vars.

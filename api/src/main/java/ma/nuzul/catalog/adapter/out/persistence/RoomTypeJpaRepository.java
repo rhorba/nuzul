@@ -95,4 +95,12 @@ interface RoomTypeJpaRepository extends JpaRepository<RoomTypeJpaEntity, UUID> {
             where r.id = :id and h.id = r.hotelId
             """)
     Optional<RoomTypeLabel> findLabel(@Param("id") UUID id);
+
+    /** {@link #findLabel} for several room types at once (RoomTypeLabels.findAll); unknown ids are left out. */
+    @Query("""
+            select new ma.nuzul.catalog.RoomTypeLabel(r.id, r.name, h.id, h.name, h.city)
+            from RoomTypeJpaEntity r, HotelJpaEntity h
+            where r.id in :ids and h.id = r.hotelId
+            """)
+    List<RoomTypeLabel> findLabels(@Param("ids") Collection<UUID> ids);
 }

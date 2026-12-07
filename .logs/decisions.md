@@ -155,3 +155,7 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - 🔴 🟡 + release hold button, Stripe test-mode Elements, inline sold-out alternatives.
 
 ### [2026-12-06] [DECISION] — 4.4 approach: 🟡 Balanced (owner)
+
+### [2026-12-07 16:20] [DECISION] — 4.5 approach: mix = Simple base + all four extras (≈ Balanced)
+- Picked by user: real paging (page/size ≤ 50/hasMore), Upcoming / Past split, Continue to payment for live holds, header link + accessible cancel dialog.
+- Rejected: keyset paging, status filters, cancellation reason, receipt (YAGNI).

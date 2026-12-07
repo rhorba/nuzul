@@ -679,3 +679,11 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - CI run 47904813264: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
 - Video: n/a — not a version completion (Playwright recording in story 4.6).
 - Status: complete
+
+### [2026-12-07 16:30] [PLAN] — 4.5 My reservations + cancel (confirmed by user)
+- B1 API GET /api/v1/reservations?scope=upcoming|past&page&size (collection path instead of /me/reservations, doc to follow) (~60m) · B2 web list page + header link + continue to payment (~60m) · B3 web cancel dialog on /reservations/:id, every status (~60m) · B4 browser run, docs, verify, PR (~45m).
+
+### [2026-12-07 17:00] [EXECUTE] — 4.5 B1 API list dispatched to implementer
+- B1 implementer done: GET /api/v1/reservations?scope=upcoming|past&page&size, ListReservationsService (Clock, size+1, one batched RoomTypeLabels.findAll per page), shared UPCOMING predicate / NOT for past, @Pattern scope (case-sensitive), nested hotel/roomType reuse ReservationDetail records, no migration. ReservationListIT 7/7, ListReservationsServiceTest 7/7, Modularity + Hexagonal + Detail + OpenApiSnapshot green; schema.d.ts regenerated. Spec review dispatched.
+- 4.5 B1 spec review PASS (14 targeted tests + snapshot/modularity/hexagonal + 4 edited service tests green). Minor: null guestSub message, no IT for live HELD with check_out <= today / hold_expires_at == now. Quality review dispatched.
+- 4.5 B1 quality review PASS (no critical/high/medium). Lows fixed by implementer: clock read once (now + today from one instant), null guest has its own message, IT adds HELD with NULL expiry and live HELD with check_out = today → both past. Accepted (low, doc in B4): offset paging can skip a row when a hold expires between pages; page has no upper bound (cheap on a guest's few rows). Targeted tests green. Committed.

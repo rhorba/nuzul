@@ -82,6 +82,12 @@ class CancelServiceTest {
         }
 
         @Override
+        public List<Reservation> findPageForGuest(
+                String guestSub, ReservationScope scope, LocalDate today, Instant now, long offset, int limit) {
+            throw new UnsupportedOperationException("not used by cancel");
+        }
+
+        @Override
         public Optional<ReservationStatus> findStatus(UUID id) {
             return Optional.ofNullable(rows.get(id)).map(Reservation::status);
         }
