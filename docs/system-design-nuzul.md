@@ -159,6 +159,7 @@ Answer: `200 {id, status: CANCELLED, refund: NONE|PENDING|COMPLETED, refundMad}`
 |---|---|---|
 | GET | `/search?city&checkIn&checkOut&guests&rooms&minPrice&maxPrice&stars&amenities&page&size` | Public. Elasticsearch picks and orders a page, Postgres prices it exactly (free every night, fits the party) → `200 {items[{hotelId, name, city, stars, amenities, roomTypeId, stayTotalMad, nightlyFromMad}], page, size, hasMore, degraded}`; ES down or breaker open → same shape from Postgres, `degraded: true` (architecture ADR-8) · `400 VALIDATION_FAILED` |
 | GET | `/hotels/{id}?checkIn&checkOut&guests&rooms` | Room types with `available` (or `TOO_SMALL`/`SOLD_OUT`), `stayTotalMad` and per-night prices; cached 30 s |
+| GET | `/reservations/{id}` | Own reservation only (story 4.4) → `200 {id, status, holdExpiresAt, totalMad, checkIn, checkOut, rooms, cancellation{refundable, freeUntil}, hotel{id, name, city}, roomType{id, name}}` · `404` (unknown or another guest's) |
 | POST | `/reservations` | `Idempotency-Key` header → `201 {id, status: HELD, holdExpiresAt, totalMad}` · `409 SOLD_OUT` |
 | POST | `/reservations/{id}/confirm` | `{paymentToken}` → `200 CONFIRMED` · `410 HOLD_EXPIRED` · `402 PAYMENT_FAILED` |
 | POST | `/reservations/{id}/cancel` | → `200 {status: CANCELLED, refund: NONE\|PENDING\|COMPLETED, refundMad}` (policy frozen at hold) · `410 HOLD_EXPIRED` · `404` |
@@ -210,6 +211,16 @@ Errors use RFC 9457 `application/problem+json` with a stable `code`.
 4. The guest pays. `confirm` calls `PaymentPort`; on success the reservation becomes `CONFIRMED` and an outbox row `ReservationConfirmed` is written.
 5. The outbox poller publishes to Kafka. The notifier sends the email and the indexer refreshes the min-price projection.
 6. A second guest racing for the same room gets `409 SOLD_OUT` at step 3, never later.
+
+**As built (story 4.4), web hold and confirm:** Reserve keeps one `Idempotency-Key` per attempt (room type, stay,
+rooms) for 9 minutes, so a double click or a retry after a lost answer replays the same hold instead of holding a
+second room. The hold page counts down from `holdExpiresAt`, corrected by the server's `Date` header (rounded +500 ms;
+if unreadable, the client clock), and announces whole minutes in a separate live region. Outcomes: `402` keeps the
+form, `410` shows expired, `409` cancelled, `404` not found. A confirm with **no answer** (timeout, 5xx, network) is
+never shown as expired: once the countdown ends the page reads the reservation again and the server decides
+(CONFIRMED → confirmation page; still HELD past its end or EXPIRED → expired, which is final because confirm's tx 2
+requires `hold_expires_at > now`; read fails → error with retry). Success replaces the hold URL, so Back never returns
+to a payment form.
 
 ---
 

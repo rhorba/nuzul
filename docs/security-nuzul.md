@@ -33,7 +33,7 @@ Role checks with `@PreAuthorize` at the controller, plus **data scope in SQL** a
 | anonymous | `GET`/`HEAD /api/v1/search` (story 3.3) | public data only: active hotels, prices, availability yes/no; every parameter bounded (check-in in [today, today + 180 d), ≤ 30 nights, guests ≤ 30 (story 4.3), rooms ≤ 9, size ≤ 50, ≤ 10 amenities, no control characters, 10 000-result window), every invalid value a 400 even on the degraded path; not rate-limited in the app yet (ingress, Sprint 6) |
 | anonymous | `GET`/`HEAD /api/v1/hotels/{id}` (story 4.3, one path segment only) | one ACTIVE hotel (inactive or unknown → 404 `HOTEL_NOT_FOUND`), its room types, availability and prices for the stay; same stay bounds as search plus guests 1–30; cached 30 s in Redis (fail-open, never authoritative) |
 | anonymous | `GET`/`HEAD /api/v1/cities` (story 4.2) | distinct city names of active hotels only (no other hotel data), at most 500, `Cache-Control: public, max-age=300` |
-| `GUEST` | `/api/v1/reservations/**` | own reservations (`guest_sub = jwt.sub`) |
+| `GUEST` | `/api/v1/reservations/**` | own reservations (`guest_sub = jwt.sub`); `GET /reservations/{id}` (story 4.4) returns another guest's id and an unknown id alike as 404, and the app shows a malformed id (400) as not found too |
 | `HOTEL_ADMIN` | `/api/v1/admin/hotels/**`, `/api/v1/admin/room-types/**` (hotels, room types, inventory, rates) | own hotels (`hotel.owner_sub = jwt.sub`), others 404 |
 | `PLATFORM_ADMIN` | `/api/v1/admin/search/**` (reindex, story 3.2) | platform-wide; no data returned beyond index name and counts |
 
@@ -46,6 +46,10 @@ TLS everywhere (Traefik + Let's Encrypt). PII stays in Postgres only, never in E
 records and `EmailDeliveryException` keep exception class names only. The records that carry guest data mask them in
 `toString`. Metric tags are kind and outcome only. As a last line of defence, `logback-spring.xml` masks any email
 address in log messages and stack traces (plain-text logs; JSON logging would need its own masking).
+*As built (story 4.4), demo payment:* the hold page accepts only the listed test card numbers and sends
+`tok_demo_<last4>` as the payment token; the card number never leaves the browser (no request carries it, the input
+has `autocomplete="off"` so browsers do not offer saved real cards). The `Idempotency-Key` for a hold lives in
+`sessionStorage` for at most 9 minutes per attempt (room type, stay, rooms) and holds no personal data.
 S3 bucket is private; reads go through CloudFront with OAC, writes through 5-minute presigned PUTs limited to `image/jpeg|png|webp` and 5 MB.
 
 ## 6. Requirements for the dev team

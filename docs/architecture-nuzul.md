@@ -154,6 +154,13 @@ openapi-typescript 7 declares TypeScript 5: a `package.json` override points its
 The 30 s Redis cache is a port (`search.application.HotelPageCache`) with its adapter in `search.adapter.out.redis`.
 In the web app the page reuses the search form in a stay-only mode and the shared `parseStay` rules.
 
+*As built (story 4.4):* `GET /reservations/{id}` is a read use case in `reservation` (`ViewReservationUseCase`) that
+names the hotel and room type through a published `catalog.RoomTypeLabels` API, so no module reads another's tables.
+In the web app `ReservationApi` maps every outcome into a strict union (`ReservationResult`); the hold page
+(`/reservations/:id/hold`) and the confirmation page (`/reservations/:id`) are lazy routes behind the `GUEST` guard and
+share `reservation-view` (which status shows which state) and `reservation-summary`. The countdown (`HoldCountdown`,
+provided per page) corrects the client clock with the response `Date` header.
+
 ## 6. Security
 See `security-nuzul.md`.
 

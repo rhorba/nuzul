@@ -27,3 +27,5 @@
 - [2026-12-01] Coverage: n/a — log-only commit after 4.1 ship
 - [2026-12-02] Coverage: 98% (api JaCoCo line 98.2%; web 99.89% lines) — story 4.2
 - [2026-12-06] Coverage: 98.34% (api line, JaCoCo) · web 99.72% lines — story 4.3
+- [2026-12-07] Coverage: 98.36% (api line, JaCoCo) · web 99.82% lines — story 4.4
+- [2026-12-07] Coverage: n/a — log-only commit after 4.4 ship

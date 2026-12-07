@@ -1,0 +1,150 @@
+<div class="hold-page">
+  <h1 id="hold-heading" tabindex="-1">{{ 'hold.heading' | transloco }}</h1>
+
+  <!-- The page's one status: loads, the countdown ending and confirm failures. Kept out of sight: each message is also
+       shown where it applies. A state the guest's own confirm caused is said by its focused heading instead. -->
+  <p id="hold-status" class="visually-hidden" role="status" aria-live="polite">
+    @if (statusKey(); as key) {
+      {{ key | transloco }}
+    }
+  </p>
+
+  @let s = shown();
+  @switch (s.status) {
+    @case ('error') {
+      <div class="state">
+        <p class="notice error">{{ 'reservation.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'reservation.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('notFound') {
+      <section class="state" aria-labelledby="state-heading">
+        <h2 id="state-heading" tabindex="-1">{{ 'reservation.notFoundHeading' | transloco }}</h2>
+        <p>{{ 'reservation.notFound' | transloco }}</p>
+        <a routerLink="/">{{ 'reservation.home' | transloco }}</a>
+      </section>
+    }
+    @case ('expired') {
+      <section class="state" aria-labelledby="state-heading">
+        <h2 id="state-heading" tabindex="-1">{{ 'reservation.expiredHeading' | transloco }}</h2>
+        <p>{{ 'reservation.expired' | transloco }}</p>
+        <a
+          pButton
+          class="check-again"
+          [routerLink]="link()!.commands"
+          [queryParams]="link()!.queryParams"
+          >{{ 'reservation.checkAgain' | transloco }}</a
+        >
+      </section>
+    }
+    @case ('cancelled') {
+      <section class="state" aria-labelledby="state-heading">
+        <h2 id="state-heading" tabindex="-1">{{ 'reservation.cancelledHeading' | transloco }}</h2>
+        <p>{{ 'reservation.cancelled' | transloco }}</p>
+        <a class="to-hotel" [routerLink]="link()!.commands" [queryParams]="link()!.queryParams">{{
+          'reservation.toHotel' | transloco
+        }}</a>
+      </section>
+    }
+    @case ('held') {
+      <div class="hold-layout">
+        <section class="countdown" aria-labelledby="countdown-label">
+          <!-- Not a live region: it changes every second. The announcer below speaks once a minute. -->
+          <p class="countdown-line">
+            <span id="countdown-label">{{ 'hold.timeLeft' | transloco }}</span>
+            <strong class="countdown-time">{{ countdown.time() }}</strong>
+          </p>
+          <p class="countdown-note">{{ 'hold.timeNote' | transloco }}</p>
+          <p class="countdown-announcer visually-hidden" aria-live="polite">
+            @if (countdown.announcement(); as a) {
+              {{ a.key | transloco: { count: a.count } }}
+            }
+          </p>
+        </section>
+
+        <section class="summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">{{ 'reservation.summary' | transloco }}</h2>
+          <app-reservation-summary [reservation]="reservation()!" />
+        </section>
+
+        <section class="payment" aria-labelledby="payment-heading">
+          <h2 id="payment-heading">{{ 'hold.payment' | transloco }}</h2>
+          <p class="demo"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'hold.demo' | transloco }}</p>
+
+          <h3 id="test-cards-heading">{{ 'hold.testCards' | transloco }}</h3>
+          <ul class="test-cards" aria-labelledby="test-cards-heading">
+            @for (c of testCards; track c.number) {
+              <li>
+                <span class="card-number">{{ c.number }}</span>
+                <span class="card-outcome">({{ 'hold.' + c.outcome | transloco }})</span>
+                <button
+                  type="button"
+                  class="use-card"
+                  [attr.aria-label]="
+                    'hold.useCardLabel' | transloco: { number: c.number, outcome: ('hold.' + c.outcome | transloco) }
+                  "
+                  (click)="useCard(c)"
+                >
+                  {{ 'hold.useCard' | transloco }}
+                </button>
+              </li>
+            }
+          </ul>
+
+          <form class="payment-form" novalidate (submit)="confirm($event)">
+            <label for="card-number">{{ 'hold.cardNumber' | transloco }}</label>
+            <!-- autocomplete off, not cc-number: browsers must not offer a real card here. -->
+            <input
+              pInputText
+              id="card-number"
+              name="card-number"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              [value]="card()"
+              [attr.aria-invalid]="cardError() ? 'true' : null"
+              [attr.aria-describedby]="cardError() ? 'card-help card-error' : 'card-help'"
+              (input)="typed($event)"
+            />
+            <p id="card-help" class="help">{{ 'hold.cardHelp' | transloco }}</p>
+            @if (cardError()) {
+              <p id="card-error" class="field-error">{{ 'hold.cardUnknown' | transloco }}</p>
+            }
+            <!-- Never disabled while busy: focus stays on it, and the page ignores the extra clicks. -->
+            <button
+              pButton
+              type="submit"
+              class="confirm"
+              [attr.aria-busy]="confirming() ? 'true' : null"
+              [attr.aria-describedby]="notice() ? 'confirm-notice' : null"
+            >
+              @if (confirming()) {
+                <i class="pi pi-spin pi-spinner" pButtonIcon aria-hidden="true"></i>
+              }
+              <span pButtonLabel>{{ 'hold.confirm' | transloco: { total: total() } }}</span>
+            </button>
+            <!-- No live role: the page status says it; the button points here for its description. -->
+            @if (notice(); as n) {
+              <p id="confirm-notice" class="notice error">{{ n | transloco }}</p>
+            }
+          </form>
+        </section>
+      </div>
+    }
+    @default {
+      <!-- loading, or checking a confirm that got no answer: neither the form nor "expired" -->
+      <div class="hold-skeleton" aria-hidden="true">
+        <p-skeleton width="12rem" height="2rem" />
+        <p-skeleton height="10rem" />
+        <p-skeleton height="8rem" />
+      </div>
+    }
+  }
+</div>

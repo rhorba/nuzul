@@ -148,3 +148,10 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-06 11:40] [DECISION] — Guests capped at 30 in the API (owner)
 - Shared stay rule (search + hotel page): 1–30 guests, matching the web form. Bounds the anonymous hotel-page cache key space (quality review medium on 4.3 B2).
+
+### [2026-12-06] [BRAINSTORM] — 4.4 options (pending owner pick)
+- 🟢 Reserve → sign in if needed → POST hold → hold page (countdown from holdExpiresAt, summary via router state, lost on reload) → test-card choice → confirm → confirmation; 409/410/402 states.
+- 🟡 🟢 + GET /api/v1/reservations/{id} (owner-scoped 404) so the hold/confirmation pages survive reload and sign-in redirects; server-clock offset for the countdown; Idempotency-Key kept per attempt (double click/reload = one hold); demo card form that never sends a card number (token built client-side).
+- 🔴 🟡 + release hold button, Stripe test-mode Elements, inline sold-out alternatives.
+
+### [2026-12-06] [DECISION] — 4.4 approach: 🟡 Balanced (owner)

@@ -1,0 +1,159 @@
+.hold-page {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.hold-skeleton,
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.state h2 {
+  margin: 0.5rem 0 0;
+}
+
+.state p {
+  margin: 0;
+}
+
+.countdown {
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--p-nuzul-surface);
+  border: 1px solid var(--p-content-border-color);
+  border-left: 4px solid var(--p-nuzul-primary);
+
+  p {
+    margin: 0;
+  }
+}
+
+.countdown-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.countdown-time {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-nuzul-primary);
+}
+
+.countdown-note,
+.help,
+.card-outcome {
+  color: var(--p-nuzul-muted);
+}
+
+.countdown .countdown-note {
+  margin-top: 0.25rem;
+}
+
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px dashed var(--p-nuzul-accent);
+  font-weight: 600;
+}
+
+.test-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.card-number {
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.use-card {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--p-nuzul-primary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--p-nuzul-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Mobile-first: full-width fields; capped once the screen is wider. */
+.payment-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+
+  label {
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+@media (min-width: 576px) {
+  .payment-form {
+    max-width: 24rem;
+  }
+}
+
+.field-error {
+  color: var(--p-nuzul-danger);
+  font-weight: 600;
+}
+
+.confirm {
+  margin-top: 0.5rem;
+}
+
+.confirm[aria-busy='true'] {
+  cursor: progress;
+}
+
+// Our own tokens: always loaded (PrimeNG's message variables only exist once a p-message has rendered); the severity
+// is the coloured edge, the words say it.
+.notice {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-nuzul-muted);
+  border-left: 4px solid var(--p-nuzul-danger);
+  border-radius: 6px;
+  color: var(--p-nuzul-text);
+  background: var(--p-nuzul-surface);
+}

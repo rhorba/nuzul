@@ -1,5 +1,5 @@
 import { Lang } from '../core/i18n/language.service';
-import { nightsBetween } from './search-criteria';
+import { BOOKING_TIME_ZONE, nightsBetween } from './search-criteria';
 
 const LOCALES: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB' };
 
@@ -22,6 +22,16 @@ export function formatNight(isoDate: string, lang: Lang): string {
     timeZone: 'UTC',
   });
   return format.format(utc(isoDate));
+}
+
+/** "25 décembre 2026 à 22:30" / "25 December 2026 at 22:30": an instant (e.g. a free-cancellation limit) in Morocco. */
+export function formatInstant(isoInstant: string, lang: Lang): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: BOOKING_TIME_ZONE,
+  });
+  return format.format(new Date(isoInstant));
 }
 
 /** Message key and count for "1 nuit" / "3 nuits" (Transloco has no plural rules without a plugin). */

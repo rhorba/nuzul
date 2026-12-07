@@ -7,6 +7,7 @@ import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
 import { of } from 'rxjs';
+import { ReservationApi } from './core/api/reservation.api';
 import { SearchApi } from './core/api/search.api';
 import { AuthService } from './core/auth/auth.service';
 import { provideI18n } from './core/i18n/i18n.providers';
@@ -22,6 +23,10 @@ class FakeAuth {
   readonly displayName = computed(() => this.user()?.name ?? null);
   readonly login = vi.fn();
   readonly logout = vi.fn();
+  readonly roles = signal<readonly string[]>([]);
+  hasRole(role: string): boolean {
+    return this.roles().includes(role);
+  }
 }
 
 let auth: FakeAuth;
@@ -54,6 +59,28 @@ async function setUp(lang: 'fr' | 'en') {
               view: {
                 hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès', address: null, stars: null, amenities: [] },
                 roomTypes: [],
+              },
+            }),
+        },
+      },
+      // The hotel page's Reserve is never clicked here; the reservation pages read one reservation
+      {
+        provide: ReservationApi,
+        useValue: {
+          get: (id: string) =>
+            of({
+              ok: true,
+              value: {
+                id,
+                status: id.startsWith('held') ? 'HELD' : 'CONFIRMED',
+                holdExpiresAt: new Date(Date.now() + 600_000).toISOString(),
+                totalMad: 3200,
+                checkIn: '2026-12-27',
+                checkOut: '2026-12-29',
+                rooms: 1,
+                cancellation: { refundable: false, freeUntil: null },
+                roomType: { id: 'rt-1', name: 'Double' },
+                hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès' },
               },
             }),
         },
@@ -180,6 +207,40 @@ describe('routes', { timeout: 30_000 }, () => {
     const harness = await RouterTestingHarness.create(`/hotels/h-1?checkIn=${checkIn}&checkOut=${addDays(checkIn, 2)}`);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Riad Yasmine');
     expect(TestBed.inject(Title).getTitle()).toBe('Riad Yasmine · Nuzul');
+  });
+
+  it.each(['/reservations/r-1/hold', '/reservations/r-1'])('%s signed out: starts login with that path', async (path) => {
+    await setUp('en');
+    await RouterTestingHarness.create(path);
+    expect(auth.login).toHaveBeenCalledWith(path);
+  });
+
+  it.each(['/reservations/r-1/hold', '/reservations/r-1'])('%s signed in without the guest role: not found', async (path) => {
+    await setUp('en');
+    auth.user.set({ name: 'Admin' });
+    auth.roles.set(['HOTEL_ADMIN']);
+    const harness = await RouterTestingHarness.create(path);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Page not found');
+    expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it('/reservations/:id renders the confirmation page for a guest, titled with the hotel name', async () => {
+    await setUp('en');
+    auth.user.set({ name: 'Amina' });
+    auth.roles.set(['GUEST']);
+    const harness = await RouterTestingHarness.create('/reservations/r-1');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Reservation confirmed');
+    expect(TestBed.inject(Title).getTitle()).toBe('Reservation, Riad Yasmine · Nuzul');
+  });
+
+  it('/reservations/:id/hold renders the hold page for a guest, titled with the hotel name', async () => {
+    await setUp('fr');
+    auth.user.set({ name: 'Amina' });
+    auth.roles.set(['GUEST']);
+    const harness = await RouterTestingHarness.create('/reservations/held-1/hold');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Finalisez votre réservation');
+    expect(harness.routeNativeElement?.querySelector('.countdown-time')).not.toBeNull();
+    expect(TestBed.inject(Title).getTitle()).toBe('Finaliser la réservation, Riad Yasmine · Nuzul');
   });
 
   it('unknown paths render the not-found page', async () => {

@@ -641,3 +641,41 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-06 14:00] [SHIP] — 4.3 hotel page, live availability, 30 s Redis cache
 - Summary: branch feature/4.3-hotel-page (b02b9ca, ac48984, 64b72e7, 25a2345) pushed; PR https://github.com/rhorba/nuzul/pull/19 open to main, CI green. Video: deferred to sprint 4 version end (4.5/4.6).
 - Status: complete
+
+### [2026-12-06 18:00] [CI] — PR #19 run 47650897960 (logs commit 5047566): GREEN — api, web, images.
+
+### [2026-12-06 18:20] [PLAN] — 4.4 batches (pending owner confirmation)
+- B1 API GET /reservations/{id} owner-scoped + snapshot (~60m) · B2 web Reserve: sign-in return, ReservationApi, Idempotency-Key per attempt, 409/429 (~60m) · B3 web hold page (countdown w/ server offset, aria-live per minute, demo card → token, 402/410/409) + confirmation page (~75m) · B4 browser run, docs, verify, PR (~45m).
+
+### [2026-12-06 18:35] [CI] — main after PR #19 merge (ec5d1c6), run 47675510703: GREEN — api verify + SonarCloud, web, images build + Trivy + push. Story 4.3 complete.
+
+### [2026-12-06 18:45] [EXECUTE] — 4.4 plan confirmed by owner; B1 GET /reservations/{id} dispatched to implementer
+- 4.4 B1 implementer done: catalog.RoomTypeLabels (published, any status, one JPQL join), ViewReservationService (findForGuest + labels, read-only), GET /reservations/{id} → ReservationDetail{…, cancellation{refundable,freeUntil}, roomType, hotel}; 404 RESERVATION_NOT_FOUND. verify 561 unit + 370 IT, 98.36%. Spec review dispatched.
+- 4.4 B1 spec review PASS (re-ran full verify, 98.36%). Notes: two queries (reservation + one joined label read) = intended across module boundary; null guards and missing-label 500 harmless extras. Quality review dispatched.
+- 4.4 B1 quality review PASS (no critical/high). Fixed inline (low): holdExpiresAt documented non-null (only insert path is the hold); confirm IT now asserts the expiry is unchanged. Carried (low, project-wide): OpenAPI response schemas have no `required` (all optional in TS), error responses undocumented. ReservationDetailIT 6/6 green. Committed.
+
+### [2026-12-06 20:30] [EXECUTE] — 4.4 B2 web Reserve dispatched to implementer
+- 4.4 B2 implementer done: ReservationApi (typed ReservationResult, failure by code/status), HoldKeyStore (sessionStorage per attempt, memory fallback), hotel page reserve flow (login return, guest-only, busy, 409 notice + reload, 429 x2). 389 tests, 99.75% lines, lint clean, initial 755.92 kB. Spec review dispatched.
+- 4.4 B2 spec review PASS. Observation O2: after 409 the availability reload can hit the 30 s hotel-page cache and still show the room available → to fix web-side (room refused by the server stays sold out for that stay). Quality review dispatched.
+- 4.4 B2 quality review PASS (no critical/high). Mediums: kept key can replay an expired hold (no key age); notice announced 2-4x (status region + p-message role=alert + reload). Lows: stale guard ignores hotel id / over-matches guests; keys never cleaned; no client timeout on hold; sold-out overlay should key by hotel+stay. Sent back to implementer with the O2 overlay.
+- 4.4 B2 round-1 fixes by implementer: sold-out overlay after 409 (survives the 30 s cached reload, cleared on hotel/stay change), key {key, createdAt} with TTL + sweep, 201 followed only if HELD and not expired, single announcement (status region; per-room plain <p>), stale guard by hotel+stay, 20 s client timeout. Re-review PASS. Lows fixed inline: notice styled with --p-nuzul-* tokens (PrimeNG message vars not loaded before first p-message), key TTL 9 min (no seconds-left replays), mock restore in afterEach. Carried (low): status region keeps the notice instead of the new availability count until next action.
+- Checked: 410 tests, lint clean, coverage 99.75% lines / 97.19% branches, initial 755.92 kB, hotel-page lazy 24.5 kB. Committed.
+
+### [2026-12-06 22:00] [EXECUTE] — 4.4 B3 hold + confirmation pages dispatched to implementer
+- 4.4 B3 implementer done: hold page (summary, countdown w/ Date-header offset, minute announcements, demo card → tok_demo_<last4>, confirm outcomes), confirmation page, guarded lazy routes, ReservationApi exposes serverDate. 488 tests, 99.81% lines, initial 756.66 kB, chunks 13.6 + 8.1 kB. Policy time shown in Morocco time (hotel time) — accepted. Spec review dispatched.
+- 4.4 B3 spec review PASS (re-ran tests/coverage/build). Notes: extras (refundable without freeUntil wording, 403 → not found), tz-data-dependent formatInstant spec. Quality review dispatched.
+- 4.4 B3 quality review round 1 FAIL: HIGH unknown confirm outcome (timeout/5xx) after countdown 0 shows "expired" though the server may have confirmed (double charge risk). Mediums: malformed id → endless retry; focus lost on timer expiry; Date header same-origin only. Lows: offset bias, .visually-hidden x3, hold page title. Sent back to implementer.
+- 4.4 B3 round-1 fixes by implementer (UNCOMMITTED, quality re-review NOT yet run): unknown confirm outcome ('unavailable') at/after countdown 0 → "checking" state + re-read, server state decides (CONFIRMED → confirmation, HELD past end/EXPIRED → expired, read fails → error + retry); GET 400 → not found on both pages; focus to #state-heading on timer expiry; Date-header same-origin note; +500 ms rounding; .visually-hidden moved to styles.scss; hold page title names the hotel. Reported: 499 tests, 99.82% lines, lint clean, initial 756.71 kB.
+- 4.4 B3 quality re-review round 2 PASS (all round-1 fixes verified incl. HIGH; server rejects confirm past hold end so "HELD past end" is final). Low fixed inline: confirm answer ignored when the guest moved to another hold (id guard + test). Carried (low): navigation rejected after a successful confirm brings the pay form back (harmless, server answers CONFIRMED again). 500 tests, 99.82% lines, lint clean. Committed.
+
+### [2026-12-07 15:20] [EXECUTE] — 4.4 B4 browser run (ng serve + spring-boot:run, local guest, fr)
+- Anonymous Reserve → Keycloak sign-in → back on hotel page with stay kept (Reserve clicked again) → hold page: 10:00 countdown, summary, policy in Morocco time, demo cards, title names hotel.
+- Declined test card (…0002): form kept, decline message once, countdown running. Approved card (…4242) on same hold → confirmation page (h1 + hidden status), Back skips the hold page (replaceUrl), Mailpit got the fr/en confirmation email.
+- Expiry: new hold, hold_expires_at moved to now+20 s in local DB, reload → countdown 00:13 from server time; at 0 form swapped for "hold expired", focus on #state-heading. No console errors.
+- Noted (pre-existing, not 4.4): "Invalid PrimeUI License" badge + console warning from primeng 22 (unchanged since 4.2).
+
+### [2026-12-07 15:40] [SHIP] — 4.4 guest hold and confirm (PR #20)
+- Summary: feature/4.4-hold-confirm pushed (55b6549, 659210f, 93759af, 8e5fb0b, 23c0984); PR https://github.com/rhorba/nuzul/pull/20 opened.
+- CI run 47904813264: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
+- Video: n/a — not a version completion (Playwright recording in story 4.6).
+- Status: complete

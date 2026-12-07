@@ -27,3 +27,14 @@ a {
   outline: 2px solid var(--p-nuzul-primary);
   outline-offset: 2px;
 }
+
+/* Read by screen readers, not shown: live status regions and labels said in words (one definition for all pages). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
