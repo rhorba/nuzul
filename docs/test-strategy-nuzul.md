@@ -64,6 +64,11 @@ A new resource is not done until it has a row here.
 - Unit: cache wire format (scales, nulls, order, every unreadable value a miss), one WARN without a stack trace per failure, cache-aside order, page rules.
 - Vitest: strict `SearchApi.hotel` mapping (404 its own outcome), page states (invalid stay → no request, loading, 404, 400, error + retry), stay change keeps the header and focuses the Rooms heading, one request when id and stay change together, card "See rooms" link.
 
+## Hold and confirm in the web app (story 4.4)
+- `ReservationDetailIT`: own reservation with hotel and room type names and the frozen policy; another guest's id and an unknown id → the same 404; anonymous → 401, admin token → 403, malformed id → 400; a held reservation past its end is returned as stored; a retired hotel keeps its names; confirm leaves the expiry unchanged. `ViewReservationServiceTest`: mapping and ownership.
+- Vitest: `ReservationApi` strict mapping of every status (201/409/429/402/410/404/400/401/5xx/timeout) and the `Date` header; `HoldKeyStore` (one key per attempt, 9-minute age, unreadable values); hotel page Reserve (sign-in return, one hold per attempt, sold-out overlay); hold page (summary, countdown with server offset both ways, minute announcements, expiry swaps the form and moves focus, test cards only, token from the last four digits, double click sends one confirm, every confirm outcome, unknown outcome at the end re-reads and never says expired, late answer for a left hold ignored); confirmation page; `demo-card`, `hold-clock`, `reservation-view` units.
+- Manual browser run (2026-12-07, local stack, French): anonymous Reserve → Keycloak → back with the stay; declined test card keeps the form; approved card → confirmation page, Back skips the hold page, email in Mailpit; hold shortened to 20 s in the local DB → countdown from server time, expired state with focus on its heading; no console errors. Playwright follows in story 4.6.
+
 ## Guest emails (story 3.4)
 - `NotificationOutboxIT`: Kafka → `email_outbox` through the real `notification` listener: Confirmed gives one PENDING row; Held and unknown types are claimed with no row; a duplicate gives one row.
 - `EmailOutboxIT`, `ReservationContactsIT`: ON CONFLICT, MANDATORY transaction, FK, CHECKs, no PII columns, partial index; contact lookup.

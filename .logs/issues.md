@@ -200,3 +200,9 @@
 - Found (carried, low): submit button and Sign in button show no name in the interactive a11y filter view (text content present; same as 4.2); page title on 404 falls back to "Hotel · Nuzul" (expected).
 - Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; hotel id encodeURIComponent in API URL; anonymous key space bounded (guests ≤ 30); Redis never authoritative.
 - Status: pass
+
+### [2026-12-07 14:50] [VERIFY] — 4.4 hold + confirm (B1–B3), docs
+- Tests: api mvnw verify 590 unit passed, 371/376 IT passed, 5 errors = DemoSeederIT (3) + RealmRoleWiringIT (2) context load: Docker 500 starting apache/kafka:4.4.0 Testcontainer, then Docker engine down (`docker info` 500). Environmental, no 4.4 code in those tests. JaCoCo 98.36% line. Web 500 passed (99.82% lines), lint clean, build OK (initial 756.71 kB, hold page 14.43 kB, confirmation 8.01 kB).
+- Browser run: pass (see activity 15:20 entry).
+- Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; card number never sent (token from last 4); own-reservation scope tested (404 for others).
+- Status: fail — rerun the 2 ITs after Docker Desktop restarts
