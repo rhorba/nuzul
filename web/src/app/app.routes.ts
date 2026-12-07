@@ -19,6 +19,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/hotel/hotel.page').then((m) => m.HotelPage),
   },
   {
+    // Exact path: 'reservations/:id' needs a second segment, so neither route can take the other's URL
+    path: 'reservations',
+    pathMatch: 'full',
+    title: 'title.reservations',
+    canMatch: [roleGuard('GUEST')],
+    loadComponent: () =>
+      import('./pages/my-reservations/my-reservations.page').then((m) => m.MyReservationsPage),
+  },
+  {
     path: 'reservations/:id/hold',
     title: 'title.hold',
     canMatch: [roleGuard('GUEST')],

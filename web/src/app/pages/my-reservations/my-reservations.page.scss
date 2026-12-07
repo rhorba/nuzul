@@ -1,0 +1,59 @@
+.my-reservations-page {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.reservation-list,
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+// The focus target after "load more": a visible ring around the card that receives it.
+.reservation-list > li {
+  border-radius: 12px;
+
+  &:focus-visible,
+  &:focus {
+    outline: 2px solid var(--p-nuzul-primary);
+    outline-offset: 2px;
+  }
+}
+
+.state,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+// Our own tokens: always loaded (PrimeNG's message variables only exist once a p-message has rendered); the coloured
+// edge marks it, the words say it.
+.notice {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-nuzul-muted);
+  border-left: 4px solid var(--p-nuzul-danger);
+  border-radius: 6px;
+  color: var(--p-nuzul-text);
+  background: var(--p-nuzul-surface);
+}

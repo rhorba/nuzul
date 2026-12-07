@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, timeout } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
@@ -8,6 +8,8 @@ import { ApiContractError } from './search.api';
 type HeldReservationResponse = components['schemas']['HeldReservation'];
 type ConfirmedResponse = components['schemas']['Confirmed'];
 type ReservationDetailResponse = components['schemas']['ReservationDetail'];
+type ReservationListPageResponse = components['schemas']['ReservationListPage'];
+type ReservationListItemResponse = components['schemas']['ReservationListItem'];
 
 export type ReservationStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
 
@@ -47,6 +49,35 @@ export interface ReservationDetail {
   readonly roomType: { readonly id: string; readonly name: string };
   readonly hotel: { readonly id: string; readonly name: string; readonly city: string };
 }
+
+/** Upcoming: CONFIRMED, or HELD and not yet ended, with check-out after today. Past: everything else. */
+export type ReservationScope = 'upcoming' | 'past';
+
+/**
+ * One of the guest's reservations in their list: the detail without the cancellation policy. holdExpiresAt is always
+ * there for a HELD one; null when the server sent none for another status.
+ */
+export interface ReservationListItem {
+  readonly id: string;
+  readonly status: ReservationStatus;
+  readonly checkIn: string;
+  readonly checkOut: string;
+  readonly rooms: number;
+  readonly totalMad: number;
+  readonly holdExpiresAt: string | null;
+  readonly hotel: { readonly id: string; readonly name: string; readonly city: string };
+  readonly roomType: { readonly id: string; readonly name: string };
+}
+
+/** One page of the list (offset paging: a row can repeat across pages when the list changes in between). */
+export interface ReservationListPage {
+  readonly items: readonly ReservationListItem[];
+  readonly page: number;
+  readonly hasMore: boolean;
+}
+
+/** Reservations asked for per page of the list (the API accepts 1 to 50). */
+export const RESERVATION_PAGE_SIZE = 20;
 
 /**
  * Why a reservation call failed, from the problem `code` (else the status). 'unavailable' covers the network, 5xx,
@@ -105,6 +136,30 @@ function requireStatus(value: unknown, where: string): ReservationStatus {
   return value as ReservationStatus;
 }
 
+type HotelResponse = ReservationDetailResponse['hotel'];
+type RoomTypeResponse = ReservationDetailResponse['roomType'];
+
+function toHotel(hotel: HotelResponse, where: string): ReservationDetail['hotel'] {
+  if (!hotel) {
+    throw new ApiContractError(`${where}: "hotel" missing`);
+  }
+  return {
+    id: requireString(hotel.id, 'hotel.id', where),
+    name: requireString(hotel.name, 'hotel.name', where),
+    city: requireString(hotel.city, 'hotel.city', where),
+  };
+}
+
+function toRoomType(roomType: RoomTypeResponse, where: string): ReservationDetail['roomType'] {
+  if (!roomType) {
+    throw new ApiContractError(`${where}: "roomType" missing`);
+  }
+  return {
+    id: requireString(roomType.id, 'roomType.id', where),
+    name: requireString(roomType.name, 'roomType.name', where),
+  };
+}
+
 export function toHeldReservation(response: HeldReservationResponse): HeldReservation {
   const where = 'hold';
   return {
@@ -130,12 +185,8 @@ export function toReservationDetail(response: ReservationDetailResponse): Reserv
   if (!cancellation || typeof cancellation.refundable !== 'boolean') {
     throw new ApiContractError(`${where}: "cancellation" missing`);
   }
-  if (!roomType) {
-    throw new ApiContractError(`${where}: "roomType" missing`);
-  }
-  if (!hotel) {
-    throw new ApiContractError(`${where}: "hotel" missing`);
-  }
+  const room = toRoomType(roomType, where);
+  const place = toHotel(hotel, where);
   return {
     id: requireString(response.id, 'id', where),
     status: requireStatus(response.status, where),
@@ -149,15 +200,43 @@ export function toReservationDetail(response: ReservationDetailResponse): Reserv
       freeUntil:
         typeof cancellation.freeUntil === 'string' && cancellation.freeUntil !== '' ? cancellation.freeUntil : null,
     },
-    roomType: {
-      id: requireString(roomType.id, 'roomType.id', where),
-      name: requireString(roomType.name, 'roomType.name', where),
-    },
-    hotel: {
-      id: requireString(hotel.id, 'hotel.id', where),
-      name: requireString(hotel.name, 'hotel.name', where),
-      city: requireString(hotel.city, 'hotel.city', where),
-    },
+    roomType: room,
+    hotel: place,
+  };
+}
+
+function toReservationListItem(response: ReservationListItemResponse): ReservationListItem {
+  const where = 'reservations';
+  const status = requireStatus(response.status, where);
+  const holdExpiresAt =
+    status === 'HELD' || (response.holdExpiresAt !== undefined && response.holdExpiresAt !== null)
+      ? requireString(response.holdExpiresAt, 'holdExpiresAt', where)
+      : null;
+  return {
+    id: requireString(response.id, 'id', where),
+    status,
+    checkIn: requireString(response.checkIn, 'checkIn', where),
+    checkOut: requireString(response.checkOut, 'checkOut', where),
+    rooms: requireNumber(response.rooms, 'rooms', where),
+    totalMad: requireNumber(response.totalMad, 'totalMad', where),
+    holdExpiresAt,
+    hotel: toHotel(response.hotel, where),
+    roomType: toRoomType(response.roomType, where),
+  };
+}
+
+export function toReservationListPage(response: ReservationListPageResponse): ReservationListPage {
+  const where = 'reservations';
+  if (!Array.isArray(response.items)) {
+    throw new ApiContractError(`${where}: "items" missing`);
+  }
+  if (typeof response.hasMore !== 'boolean') {
+    throw new ApiContractError(`${where}: "hasMore" missing`);
+  }
+  return {
+    items: response.items.map(toReservationListItem),
+    page: requireNumber(response.page, 'page', where),
+    hasMore: response.hasMore,
   };
 }
 
@@ -254,6 +333,15 @@ export class ReservationApi {
         observe: 'response',
       }),
       toReservationDetail,
+    );
+  }
+
+  /** One page of the guest's own reservations: upcoming by check-in ascending, past by check-in descending. */
+  list(scope: ReservationScope, page: number): Observable<ReservationResult<ReservationListPage>> {
+    const params = new HttpParams().set('scope', scope).set('page', page).set('size', RESERVATION_PAGE_SIZE);
+    return settle(
+      this.http.get<ReservationListPageResponse>(`${this.base}/v1/reservations`, { params, observe: 'response' }),
+      toReservationListPage,
     );
   }
 }

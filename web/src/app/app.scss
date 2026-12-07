@@ -47,6 +47,26 @@
   gap: 0.25rem;
 }
 
+.my-reservations {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  color: var(--p-nuzul-text);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  // The current page: underlined in the primary colour (AA on the surface), not colour alone.
+  &.active {
+    color: var(--p-nuzul-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+}
+
 .user-name {
   max-width: 12rem;
   overflow: hidden;

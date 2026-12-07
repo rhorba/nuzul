@@ -1,7 +1,7 @@
 import { ApplicationInitStatus, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
@@ -63,10 +63,11 @@ async function setUp(lang: 'fr' | 'en') {
             }),
         },
       },
-      // The hotel page's Reserve is never clicked here; the reservation pages read one reservation
+      // The hotel page's Reserve is never clicked here; the reservation pages read one reservation, the list none
       {
         provide: ReservationApi,
         useValue: {
+          list: () => of({ ok: true, value: { items: [], page: 0, hasMore: false } }),
           get: (id: string) =>
             of({
               ok: true,
@@ -166,6 +167,38 @@ describe('App shell', () => {
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
 
+  it('signed in as a guest: links to My reservations before Sign out, marked when on that page', async () => {
+    auth.user.set({ name: 'Amina' });
+    auth.roles.set(['GUEST']);
+    const { fixture, el } = await render();
+    const link = el.querySelector<HTMLAnchorElement>('a.my-reservations')!;
+    expect(link.textContent?.trim()).toBe('My reservations');
+    expect(link.getAttribute('href')).toBe('/reservations');
+    const order = Array.from(el.querySelectorAll('nav a.my-reservations, nav .sign-out'));
+    expect(order[0]).toBe(link);
+    expect(link.classList).not.toContain('active');
+    expect(link.getAttribute('aria-current')).toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl('/reservations');
+    await fixture.whenStable();
+    expect(link.classList).toContain('active');
+    expect(link.getAttribute('aria-current')).toBe('page');
+
+    await TestBed.inject(Router).navigateByUrl('/reservations/r-1');
+    await fixture.whenStable();
+    expect(link.classList).not.toContain('active');
+  });
+
+  it.each([
+    ['signed out', null, []],
+    ['signed in without the guest role', { name: 'Admin' }, ['HOTEL_ADMIN']],
+  ] as const)('%s: no My reservations link', async (_, user, roles) => {
+    auth.user.set(user);
+    auth.roles.set(roles);
+    const { el } = await render();
+    expect(el.querySelector('a.my-reservations')).toBeNull();
+  });
+
   it('signed in without a usable name: shows a generic label, never the e-mail', async () => {
     auth.user.set({ name: null });
     const { el } = await render();
@@ -209,19 +242,29 @@ describe('routes', { timeout: 30_000 }, () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Riad Yasmine · Nuzul');
   });
 
-  it.each(['/reservations/r-1/hold', '/reservations/r-1'])('%s signed out: starts login with that path', async (path) => {
+  it.each(['/reservations', '/reservations/r-1/hold', '/reservations/r-1'])('%s signed out: starts login with that path', async (path) => {
     await setUp('en');
     await RouterTestingHarness.create(path);
     expect(auth.login).toHaveBeenCalledWith(path);
   });
 
-  it.each(['/reservations/r-1/hold', '/reservations/r-1'])('%s signed in without the guest role: not found', async (path) => {
+  it.each(['/reservations', '/reservations/r-1/hold', '/reservations/r-1'])('%s signed in without the guest role: not found', async (path) => {
     await setUp('en');
     auth.user.set({ name: 'Admin' });
     auth.roles.set(['HOTEL_ADMIN']);
     const harness = await RouterTestingHarness.create(path);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Page not found');
     expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it('/reservations renders the guest list page with a translated title, not the reservation page', async () => {
+    await setUp('fr');
+    auth.user.set({ name: 'Amina' });
+    auth.roles.set(['GUEST']);
+    const harness = await RouterTestingHarness.create('/reservations');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Mes réservations');
+    expect(harness.routeNativeElement?.querySelectorAll('section h2')).toHaveLength(2);
+    expect(TestBed.inject(Title).getTitle()).toBe('Mes réservations · Nuzul');
   });
 
   it('/reservations/:id renders the confirmation page for a guest, titled with the hotel name', async () => {
