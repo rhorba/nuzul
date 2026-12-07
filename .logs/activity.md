@@ -673,3 +673,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Declined test card (…0002): form kept, decline message once, countdown running. Approved card (…4242) on same hold → confirmation page (h1 + hidden status), Back skips the hold page (replaceUrl), Mailpit got the fr/en confirmation email.
 - Expiry: new hold, hold_expires_at moved to now+20 s in local DB, reload → countdown 00:13 from server time; at 0 form swapped for "hold expired", focus on #state-heading. No console errors.
 - Noted (pre-existing, not 4.4): "Invalid PrimeUI License" badge + console warning from primeng 22 (unchanged since 4.2).
+
+### [2026-12-07 15:40] [SHIP] — 4.4 guest hold and confirm (PR #20)
+- Summary: feature/4.4-hold-confirm pushed (55b6549, 659210f, 93759af, 8e5fb0b, 23c0984); PR https://github.com/rhorba/nuzul/pull/20 opened.
+- CI run 47904813264: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
+- Video: n/a — not a version completion (Playwright recording in story 4.6).
+- Status: complete

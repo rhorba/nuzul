@@ -213,3 +213,8 @@
 - Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; card number never sent; own-reservation scope (404) tested.
 - Carried (low): "Invalid PrimeUI License" badge (primeng 22, pre-existing since 4.2); form returns if navigation after a successful confirm is rejected.
 - Status: pass
+
+### [2026-12-07 15:45] [VERIFY] — Session 22 log-only commit (after 4.4 SHIP)
+- Tests: n/a (only .logs/ changed; code verified 15:05, CI run 47904813264 green)
+- Security: pass (no code change)
+- Status: pass
