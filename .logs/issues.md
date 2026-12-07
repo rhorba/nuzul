@@ -206,3 +206,10 @@
 - Browser run: pass (see activity 15:20 entry).
 - Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; card number never sent (token from last 4); own-reservation scope tested (404 for others).
 - Status: fail — rerun the 2 ITs after Docker Desktop restarts
+
+### [2026-12-07 15:05] [VERIFY] — 4.4 hold + confirm (B1–B3), docs (rerun after Docker restart)
+- Tests: DemoSeederIT 3/3 + RealmRoleWiringIT 2/2 pass after Docker Desktop restart (the 14:50 errors were the Docker engine, not code). Total api 590 unit + 376 IT passed, JaCoCo 98.36% line; web 500 passed (99.82% lines), lint clean, build OK.
+- Browser run: pass (activity 15:20 entry).
+- Security: npm audit --omit=dev 0 vulnerabilities; no innerHTML/bypassSecurityTrust; card number never sent; own-reservation scope (404) tested.
+- Carried (low): "Invalid PrimeUI License" badge (primeng 22, pre-existing since 4.2); form returns if navigation after a successful confirm is rejected.
+- Status: pass
