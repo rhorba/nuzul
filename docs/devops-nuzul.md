@@ -9,6 +9,11 @@ Owner: DevOps · Status: DRAFT
 4. `helm lint` + `helm template | kubeconform`.
 5. `terraform fmt -check && terraform validate` for `infra/terraform/aws`.
 6. E2E job (on `main` only): compose up → Playwright → upload trace and video.
+   *As built (story 4.6):* job `e2e`, after `api` and `web`, pushes to `main` only, 30-minute limit:
+   `docker compose up -d --wait` → `npm ci` + Playwright Chromium → `web/e2e/stack-up.sh` (web image built from
+   `web/Dockerfile` behind a same-origin nginx proxy on 127.0.0.1:4200; API jar with `APP_HOLD_MINUTES=1`,
+   `APP_EXPIRY_INTERVAL=PT5S`) → `npm run e2e` (one retry) → artifact `e2e-report` (HTML report, video per test,
+   trace on failure; 7 days) → stack down. Videos and traces contain the demo users' sign-in: demo credentials only.
 
 ### Local Postgres image switch (Sprint 1)
 Compose now builds `deploy/postgres` (Debian/glibc), replacing `postgres:16-alpine` (musl). Collation rules differ, so
@@ -59,7 +64,7 @@ OIDC_ISSUER_URI, OIDC_AUDIENCE
 S3_BUCKET, S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, CDN_BASE_URL
 SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM
 SONAR_TOKEN (CI secret), GHCR via GITHUB_TOKEN
-APP_HOLD_MINUTES=10, APP_CORS_ORIGIN
+APP_HOLD_MINUTES=10   (no CORS setting: the SPA reaches the API on its own origin, security doc §6)
 WEB_OIDC_ISSUER, WEB_OIDC_CLIENT_ID, WEB_API_BASE_URL   (web image → /config.json + CSP at container start)
 ```
 Prod for the web image: Keycloak on a subdomain of the SPA's site (silent sign-in needs a same-site cookie), and the

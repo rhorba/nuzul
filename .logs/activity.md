@@ -716,3 +716,24 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - CI run 48006276638: RED (tzdata-dependent unit test on JDK 21) → fixed in 5437d7c. CI run 48007591906: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
 - Video: n/a — not a version completion (Playwright recording in story 4.6).
 - Status: complete
+
+### [2026-12-08] [PLAN] — 4.6 Playwright E2E (Balanced) — confirmed by user
+- B1 foundation: @playwright/test (chromium), web/e2e config (trace+video on, workers 1), fixtures (Keycloak sign-in, admin token captured from an app API request, run-unique hotel via admin API with 1 room + rates, Mailpit helper), target = prod nginx image on :4200, .env.example E2E_*, API with APP_HOLD_MINUTES=1 + expiry 5 s (~60m).
+- B2 specs: book (search → hold → card 4242 → confirmation → Mailpit), sold out (guest holds last room, admin-as-guest sees sold out), expired (1-min hold → countdown 0 → expired state + reload EXPIRED + email) (~60m).
+- B3 CI job e2e on main (compose, API jar, nginx image, artifacts), docs, VERIFY (3 consecutive green local runs), PR (~60m).
+### [2026-12-08] [EXECUTE] — 4.6 B1 started
+- HANDOFF: Orchestrator → cts:implementer (tester/test-architect + frontend-dev). Context: 4.5 merged; realm users guest/admin; nuzul-web redirect only :4200. Need: Playwright foundation + fixtures + run scripts. Constraints: no realm/CORS change, no prettier --write, local demo creds only.
+- [2026-12-08] 4.6 B1 done: Playwright 1.65 (chromium), web/e2e config + fixtures (Keycloak sign-in, admin token from app request, own hotel per test via admin API, Mailpit), stack-up/down (nginx web image + e2e-only same-origin proxy on 127.0.0.1:4200, API jar with 1-min holds, 5 s expiry). Spec PASS; quality PASS, 2 medium + 7 low fixed (trace retain-on-failure, video on; Mailpit clock skew + body match; script checks before teardown, fail-fast API exit, newest jar; proxy Host/port/loopback). Smoke 3/3 green twice; 601 unit tests; lint + tsc clean. Implementer cleared local Mailpit messages (local test mail only).
+
+### [2026-12-08] [EXECUTE] — 4.6 B2 started (book, sold out, expired)
+- HANDOFF: Orchestrator → cts:implementer (same agent as B1, keeps fixture context). Need: three specs on the B1 fixtures. Constraints: as B1.
+- [2026-12-08] 4.6 B2 done: book (search → hold → 4242 → confirmation → upcoming → Mailpit), sold out (admin-as-guest holds first → 409 inline notice, complete after cache reload, hold count via UI), expired (1-min hold → expired heading focused → server EXPIRED → past → email → room back on sale). Spec FAIL→fixed (hold/confirmation dates), PASS; quality PASS, 2 medium + 3 low fixed (sold-out timeout, final-state-only sections, picker wait, non-failing retire + token reuse, status-based load-more). Orchestrator re-ran full e2e: 6 passed (2.2m). Found: minPrice search bug (issues.md).
+
+### [2026-12-08] [EXECUTE] — 4.6 B3 (CI job, docs, CORS correction)
+- HANDOFF: Tester → DevOps/DevSecOps. Context: E2E green locally on prod web image + same-origin proxy + API jar. Need: CI e2e job on main, docs, CORS correction chosen by user. Constraints: no prettier --write; push separately; watch CI.
+- [2026-12-08] B3 done inline (config + docs, no subagents): ci.yml job `e2e` (push to main only, needs api+web, 30 min: compose up --wait → npm ci + playwright chromium → stack-up.sh → npm run e2e → API log tail on failure → artifact e2e-report 7 days → stack down + compose down -v). CORS: removed unused app.cors-origin (application.yml) and APP_CORS_ORIGIN (.env.example, stack-up.sh); security doc §6 now "no CORS, same origin only, never *"; devops doc env list + E2E as-built; system-design diagram notes one origin. Docs: test strategy "Browser E2E (story 4.6)", e2e README CI section, README E2E run + CI line. YAML parsed (no actionlint locally).
+- [2026-12-08] CI on PR #22 (run 48088625468): api pass, web pass, images pass, e2e skipped (main only, as designed) → GREEN
+
+### [2026-12-08 15:20] [SHIP] — 4.6 Playwright E2E
+- Summary: feature/4.6-playwright-e2e (5932524 B1, 6f0cc99 B2, b668b11 B3) pushed; PR #22 open, CI green. The e2e job runs for the first time after merge: watch it then.
+- Status: complete

@@ -57,11 +57,18 @@ cd api && ./mvnw verify    # unit + architecture + Testcontainers; JaCoCo gate �
 cd web && npm run lint && npx ng test --watch=false
 ```
 
+Browser E2E (Playwright, production web image + API jar with a 1-minute hold; compose must be up):
+
+```bash
+bash web/e2e/stack-up.sh && (cd web && npx playwright install chromium && npm run e2e); bash web/e2e/stack-down.sh
+```
+
 ## CI
 
 GitHub Actions on every push and PR: api `verify` → SonarCloud quality gate · web lint/test/build ·
 images (Jib for api, unprivileged nginx for web) → Trivy (fails on fixable CRITICAL) → pushed to GHCR from `main`
-for `amd64` + `arm64`.
+for `amd64` + `arm64` · on `main` only, e2e: Playwright against the compose stack, report and videos
+uploaded as an artifact. See [`web/e2e/README.md`](web/e2e/README.md).
 
 ## Stack
 

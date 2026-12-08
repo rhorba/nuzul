@@ -83,6 +83,55 @@ jobs:
       - name: nginx runtime config (CSP, config.json, refused inputs)
         run: sh nginx/test-config.sh
 
+  # Story 4.6: browser journeys (book, sold out, expired) on the production web image, after every merge to main.
+  # Not on PRs: it needs the whole compose stack and takes ~10 minutes. Report, videos and traces are uploaded.
+  e2e:
+    name: e2e — Playwright (main only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Compose stack (waits until healthy)
+        run: docker compose up -d --wait --wait-timeout 300
+      - name: npm ci + Playwright Chromium
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Web image + API jar with e2e settings (1-minute hold)
+        run: bash web/e2e/stack-up.sh
+      - name: Playwright
+        working-directory: web
+        run: npm run e2e
+      - name: API log tail
+        if: failure()
+        run: tail -n 200 web/e2e/.stack/api.log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-report
+          path: |
+            web/e2e/report/
+            web/e2e/results/
+          retention-days: 7
+      - name: Stop the stack
+        if: always()
+        run: |
+          bash web/e2e/stack-down.sh || true
+          docker compose down -v || true
+
   images:
     name: images — build + Trivy (+ push on main)
     needs: [api, web]

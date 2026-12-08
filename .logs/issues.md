@@ -231,3 +231,16 @@
 - Tests: ListReservationsServiceTest 7 passed; full api unit suite (mvnw test) passed / 0 failed; spotless clean. Test-only change; IT and web unchanged since the 08:10 VERIFY.
 - Security: pass (no production code change)
 - Status: pass
+
+### [2026-12-08] [ISSUE] — APP_CORS_ORIGIN documented but not implemented (found in 4.6 B1)
+- security doc ("CORS allows only the SPA origin"), .env.example and devops doc name it; no Java code applies it. Same-origin deployments (ingress, ng serve proxy, e2e proxy) are unaffected; an absolute WEB_API_BASE_URL on another origin cannot work. Decision pending with the user.
+
+### [2026-12-08] [ISSUE] — Search minPrice filtered after paging (found by 4.6 B2)
+- GET /api/v1/search?city=Marrakech&minPrice=… returned {items: [], hasMore: true} when cheaper hotels filled page 1; the web shows "Aucun hôtel ne correspond à ces filtres" with no load more, so matching hotels on later pages are unreachable. Not fixed in 4.6 (E2E uses maxPrice only); needs its own bug fix. Status: open.
+- [2026-12-08] RESOLVED in 4.6 B3 (user decision: fix docs): same-origin only documented in security/devops/system-design docs; unused app.cors-origin and APP_CORS_ORIGIN removed.
+
+### [2026-12-08 15:02] [VERIFY] — 4.6 Playwright E2E (B1–B3): specs, CI job, docs, CORS setting removal
+- Tests: E2E 3 consecutive full runs on a freshly built API jar: 6 passed ×3 (2.5m, 2.4m, 2.5m), 0 flaky; web 601 passed (Vitest), lint clean, tsc -p e2e clean; api mvnw verify 568 unit + 377 IT passed, BUILD SUCCESS
+- Note: first api verify run had 27 IT errors (Testcontainers ES/Postgres connections closed, contexts not loading) and one Vitest 5 s timeout while api verify, web tests and the full compose stack ran at once; both re-run green with compose partly stopped / machine idle. Environmental, no code change between runs.
+- Security: npm audit --omit=dev 0 vulnerabilities; E2E credentials demo-only (documented: videos/traces in CI artifacts); proxy bound to 127.0.0.1; removing an unused setting changes no runtime behaviour (no CORS before or after)
+- Status: pass

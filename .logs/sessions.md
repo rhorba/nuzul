@@ -199,3 +199,7 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Done: 4.4 merged (PR #20). 4.5 B1 list API (GET /reservations?scope&page&size), B2 My reservations page + header link + continue to payment, B3 cancel dialog with server-clock refund preview and outcomes, B4 browser run, docs, VERIFY (api 597 unit + 383 IT, 98.39% lines; web 601 tests, 99.74%), CI fix for JDK tzdata.
 - Open: user to review/merge PR #21. Risks: Casablanca tzdata differs between JDK 21 and 25 (risks.md); dev-only npm advisories (typescript-eslint/minimatch/cross-spawn) worth a chore; PrimeUI license badge chore.
 - Next: story 4.6 (Playwright E2E + video recording).
+
+### [2026-12-08 15:20] SESSION_END — 4.6 shipped as PR #22
+- Done: Playwright E2E (book, sold out, expired, smoke) on the prod web image via a same-origin proxy; CI job e2e on main; docs; CORS correction (same origin only, unused APP_CORS_ORIGIN removed). VERIFY: 3 consecutive green E2E runs, api 568+377 (98.39%), web 601 (99.74%).
+- Next: user merges PR #22 → watch the first e2e run on main (artifact e2e-report). Open: minPrice after-paging search bug, PrimeUI license badge, dev npm advisories, tzdata risk, ~15 old "E2E Riad" hotels active in the local DB; story 6.5 (v1.0 video).

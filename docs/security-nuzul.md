@@ -54,7 +54,10 @@ S3 bucket is private; reads go through CloudFront with OAC, writes through 5-min
 
 ## 6. Requirements for the dev team
 - Validate all input with Bean Validation; errors as `problem+json` with no stack traces.
-- CORS allows only the SPA origin. Headers: CSP, HSTS (when proxied over https), X-Content-Type-Options.
+- No CORS (corrected in story 4.6): the SPA calls the API on its own origin (`/api` behind the ingress, the
+  `ng serve` proxy in dev, the e2e proxy in tests), so the API sends no `Access-Control-*` headers and browsers refuse
+  calls from any other origin. A second origin later means a CORS config listing that exact origin, never `*`. The
+  unused `APP_CORS_ORIGIN` setting was removed. Headers: CSP, HSTS (when proxied over https), X-Content-Type-Options.
   *As built (story 4.1, web image):* `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'` (PrimeNG
   injects styles); `connect-src`/`form-action` add the Keycloak origin, `frame-src 'self'` + Keycloak (silent renew comes
   back to our own page), `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`; plus `X-Frame-Options
