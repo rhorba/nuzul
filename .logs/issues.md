@@ -218,3 +218,11 @@
 - Tests: n/a (only .logs/ changed; code verified 15:05, CI run 47904813264 green)
 - Security: pass (no code change)
 - Status: pass
+
+### [2026-12-08 08:10] [VERIFY] — 4.5 my reservations list + web cancel (B1–B4)
+- Tests: api mvnw verify (compose stopped) 597 unit + 383 IT passed / 0 failed; web 601 Vitest passed / 0 failed; lint clean; ng build initial 760.79 kB (+4.08 vs 4.4, header link).
+- Browser run: pass (activity 07:35 entry).
+- Security: npm audit --omit=dev 0 vulnerabilities; dev-only toolchain advisories (typescript-eslint/minimatch/cross-spawn) pre-existing, lockfile unchanged on this branch; list and cancel owner-scoped (another guest's rows never listed, cancel 404) tested; no innerHTML/bypassSecurityTrust.
+- Accepted (low, documented): offset paging can shift a row when a hold expires between pages; page has no upper bound; failed cancel read twice (status + description, as hold page); reload after recheck 404/410 drops the refund line; dialog modality only checked manually (jsdom polyfill).
+- Carried (low): "Invalid PrimeUI License" badge (primeng 22, since 4.2).
+- Status: pass
