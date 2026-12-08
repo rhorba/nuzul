@@ -737,3 +737,11 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-08 15:20] [SHIP] — 4.6 Playwright E2E
 - Summary: feature/4.6-playwright-e2e (5932524 B1, 6f0cc99 B2, b668b11 B3) pushed; PR #22 open, CI green. The e2e job runs for the first time after merge: watch it then.
 - Status: complete
+
+- [2026-12-08] CI on main after PR #22 merge (run 48100370519): api, web, images pass; e2e FAIL (book: date picker ran past January to August). RED → stopped other work.
+### [2026-12-08 18:59] [QUICK] — fix e2e date picker race (main red)
+- Specialist: tester
+- Understand: first e2e run on main failed in book.e2e.ts: pickDay checked the header with isVisible() right after "Next Month", saw the stale month on the slower runner and kept clicking (CI artifact snapshot: août 2027).
+- Approach: read the shown month once, click exactly the needed number of times, wait for each month to render before the next click (only obvious fix, one helper in one specialist's area).
+- Result: web/e2e/support/ui.ts pickDay + shownMonth; branch fix/e2e-date-picker-race.
+- Verify: tsc -p e2e + eslint clean; 3 consecutive full local e2e runs 6 passed each (2.6m, 2.4m, 2.4m). Docker Desktop engine had stopped answering (500), restarted by the user before the runs.

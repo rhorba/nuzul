@@ -32,3 +32,4 @@
 - [2026-12-08] Coverage: 98.39% (api JaCoCo lines, unit + IT); web 99.74% lines (Vitest) — story 4.5
 - [2026-12-08] Coverage: 98.39% (unchanged: test-only fix after the 08:10 measurement)
 - [2026-12-08] Coverage: 98.39% (api JaCoCo lines, unit + IT); web 99.74% lines (Vitest) — story 4.6
+- [2026-12-08] Coverage: n/a — e2e test helper only, no app code changed (api 98.39% / web 99.74% as measured at 15:02)

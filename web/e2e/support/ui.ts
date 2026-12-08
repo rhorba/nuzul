@@ -30,19 +30,35 @@ const MONTHS_FR = [
   'décembre',
 ];
 
+/** The month an open PrimeNG date picker shows, as `year * 12 + monthIndex`, read from its header buttons. */
+async function shownMonth(panel: Locator): Promise<number> {
+  const monthButton = panel.getByRole('button', { name: new RegExp(`^(${MONTHS_FR.join('|')})$`) });
+  const yearButton = panel.getByRole('button', { name: /^\d{4}$/ });
+  await expect(monthButton).toBeVisible();
+  const monthIndex = MONTHS_FR.indexOf(((await monthButton.textContent()) ?? '').trim());
+  const year = Number(((await yearButton.textContent()) ?? '').trim());
+  expect(monthIndex, 'date picker header month').toBeGreaterThanOrEqual(0);
+  return year * 12 + monthIndex;
+}
+
 /**
- * Picks one day (ISO yyyy-MM-dd) in an open PrimeNG date picker: moves month by month with "Next Month" until the
- * day's month shows, then clicks its cell (cells are named "vendredi, janvier 1, 2027").
+ * Picks one day (ISO yyyy-MM-dd) in an open PrimeNG date picker: reads the month it shows, clicks "Next Month" as
+ * many times as needed and waits for each month to render before the next click (a check made before the header
+ * re-renders sees the old month and clicks once too often: on CI it ran on to August), then clicks the day's cell
+ * (cells are named "vendredi, janvier 1, 2027").
  */
 async function pickDay(page: Page, iso: string): Promise<void> {
   const [year, month, day] = iso.split('-').map(Number);
   const monthName = MONTHS_FR[month - 1];
   const panel = page.getByRole('dialog', { name: /Choose Date|Choisir/ });
   await expect(panel).toBeVisible();
-  const shown = panel.getByRole('button', { name: monthName, exact: true });
-  const shownYear = panel.getByRole('button', { name: String(year), exact: true });
-  for (let i = 0; i < 8 && !((await shown.isVisible()) && (await shownYear.isVisible())); i++) {
+  const target = year * 12 + (month - 1);
+  const start = await shownMonth(panel);
+  expect(target, `${iso} is not before the month the picker shows`).toBeGreaterThanOrEqual(start);
+  for (let next = start + 1; next <= target; next++) {
     await panel.getByRole('button', { name: /^(Next Month|Mois suivant)$/ }).click();
+    await expect(panel.getByRole('button', { name: MONTHS_FR[next % 12], exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: String(Math.floor(next / 12)), exact: true })).toBeVisible();
   }
   await panel.getByRole('gridcell', { name: new RegExp(`^\\S+, ${monthName} ${day}, ${year}$`) }).click();
 }
