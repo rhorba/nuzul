@@ -49,3 +49,8 @@
 ### [2026-11-29 06:20] [CORRECTION] — Wrong first diagnosis of the ReserveDeadlockFreedomIT CI failure
 - What changed: the fixture retry (6d3979a) treated the failure as a page free-space flake; it was really a month-boundary range across the monthly partitions. Reverted and replaced with nights pinned to one month.
 - Lesson: a failure that repeats identically across retries is deterministic; check the schema (partitioning) before blaming storage luck.
+
+### [2026-12-08] [CORRECTION] — 4.6 B1 topology: same-origin proxy instead of absolute API URL
+- Planned: nginx web image on :4200 calling the API at http://localhost:8080/api.
+- Found: the API has no CORS handling (app.cors-origin / APP_CORS_ORIGIN is configured but not wired in code); the cross-origin call is blocked.
+- Change: e2e-only nginx proxy on :4200 (/api → host :8080, rest → web container, WEB_API_BASE_URL=/api), same origin as the prod ingress. No production code change. CORS gap raised to the user.

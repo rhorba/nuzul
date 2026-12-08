@@ -231,3 +231,6 @@
 - Tests: ListReservationsServiceTest 7 passed; full api unit suite (mvnw test) passed / 0 failed; spotless clean. Test-only change; IT and web unchanged since the 08:10 VERIFY.
 - Security: pass (no production code change)
 - Status: pass
+
+### [2026-12-08] [ISSUE] — APP_CORS_ORIGIN documented but not implemented (found in 4.6 B1)
+- security doc ("CORS allows only the SPA origin"), .env.example and devops doc name it; no Java code applies it. Same-origin deployments (ingress, ng serve proxy, e2e proxy) are unaffected; an absolute WEB_API_BASE_URL on another origin cannot work. Decision pending with the user.

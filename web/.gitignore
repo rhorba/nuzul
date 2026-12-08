@@ -42,3 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Playwright (npm run e2e)
+/e2e/report
+/e2e/results
+/e2e/.stack

@@ -159,3 +159,7 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-07 16:20] [DECISION] — 4.5 approach: mix = Simple base + all four extras (≈ Balanced)
 - Picked by user: real paging (page/size ≤ 50/hasMore), Upcoming / Past split, Continue to payment for live holds, header link + accessible cancel dialog.
 - Rejected: keyset paging, status filters, cancellation reason, receipt (YAGNI).
+
+### [2026-12-08] [DECISION] — 4.6 Playwright approach: Balanced
+- Options: Simple (local dev stack, DB edits, no CI) · Balanced (own hotel per run via admin API, real 1-minute hold, prod nginx image, CI job on main with trace + video) · Comprehensive (+ cancel, FR/EN, declined card, axe, every PR).
+- User picked Balanced.

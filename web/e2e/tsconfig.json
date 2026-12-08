@@ -1,0 +1,13 @@
+/* Type-checks the Playwright specs and helpers (npx tsc -p e2e). Kept apart from tsconfig.app/spec: the app build
+   and Vitest only see src/. */
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "files": [],
+  "include": ["**/*.ts"],
+  "exclude": ["report", "results"]
+}

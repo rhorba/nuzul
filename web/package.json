@@ -8,6 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:report": "playwright show-report e2e/report",
     "api:types": "openapi-typescript openapi/nuzul-api.json -o src/app/core/api/schema.d.ts"
   },
   "private": true,
@@ -34,6 +36,8 @@
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^5.1.0",
     "angular-eslint": "22.7.0",
     "eslint": "^10.14.0",

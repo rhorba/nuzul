@@ -96,3 +96,9 @@
 ### [2026-12-07 16:10] [UNDERSTAND] — 4.5 My reservations + cancel
 - PR #20 merged by user; "continue" → story 4.5. Track: Standard (API + web, touches the refund path of cancel → never Quick).
 - Scope: new GET /me/reservations (designed as paginated, not built), web "My reservations" list, cancel from /reservations/:id with free/non-refundable shown before the click (ux §Manage). Cancel API exists (2.3). No new env vars.
+
+### [2026-12-08] [UNDERSTAND] — Story 4.6 Playwright: book, sold out, expired
+- Track: Standard (new test tooling across web, API config and CI; more than one approach).
+- Scope per docs: test-strategy E2E row (search → hold → confirm → Mailpit email; sold out; hold expired) against a prod build + compose stack; devops doc: E2E job on main only, upload trace + video.
+- Known: realm users guest@nuzul.local (GUEST) and admin@nuzul.local (GUEST + HOTEL_ADMIN); hold length APP_HOLD_MINUTES (minutes); tokens in memory (each test signs in through Keycloak).
+- Env vars: E2E_BASE_URL, E2E_API_URL, E2E_MAILPIT_URL, E2E_GUEST_USER/PASSWORD, E2E_ADMIN_USER/PASSWORD (local demo values from the realm import) → .env.example.
