@@ -94,7 +94,6 @@ management:
 
 app:
   hold-minutes: ${APP_HOLD_MINUTES:10}
-  cors-origin: ${APP_CORS_ORIGIN:http://localhost:4200}
   time-zone: ${APP_TIME_ZONE:Africa/Casablanca}
   expiry:
     # Story 2.4: HELD reservations past hold_expires_at become EXPIRED and give their rooms back. One replica at a

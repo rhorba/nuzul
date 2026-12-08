@@ -186,7 +186,7 @@ Errors use RFC 9457 `application/problem+json` with a stable `code`.
 
 ```
  Browser (Angular SPA)
-     │  HTTPS
+     │  HTTPS, one origin: / → nuzul-web (nginx), /api → nuzul-api (no CORS)
      ▼
  Traefik ingress (k3s) ──► Keycloak (OIDC: guest + hotel-admin realms roles)
      │

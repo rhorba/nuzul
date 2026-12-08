@@ -10,7 +10,7 @@ Owner: Test Architect · Status: DRAFT
 | Integration | Testcontainers (Postgres, Redis, ES, Kafka) | Repositories, the guard SQL, the outbox → Kafka path, ES queries, DB integrity tests |
 | API | MockMvc + Spring Security test JWTs | Controllers, `problem+json` codes, IDOR and cross-hotel tests |
 | Frontend unit | Vitest (Angular) | Services, the countdown, problem mapping; auth storage/interceptor/guard, i18n key parity, token contrast |
-| E2E | Playwright against a prod build + compose stack | Search → hold → confirm → email in Mailpit; sold out; hold expired; admin bulk edit |
+| E2E | Playwright against a prod build + compose stack | Search → hold → confirm → email in Mailpit; sold out; hold expired (story 4.6); admin bulk edit (with the admin UI) |
 | Load | k6 | Spike: 500 VUs on one room type with 10 rooms, expecting exactly 10 confirmed and the rest 409 |
 
 ## Release-gate tests (named, must exist before Sprint 2 closes)
@@ -74,6 +74,25 @@ A new resource is not done until it has a row here.
 - `ReservationListIT`: upcoming/past split per guest, never another guest's rows; a HELD with no expiry and a live HELD ending today land in past; stored fields and catalog names on each item; empty pages for a new guest; same check-in ordered by creation, `hasMore`; `size` 50 accepted; every invalid parameter → 400 `VALIDATION_FAILED`; anonymous 401, admin 403. `ListReservationsServiceTest`: one clock reading, `size + 1` fetch, one batched label lookup per page.
 - Vitest: `ReservationApi.list` and `cancel` strict mapping (every refund value, `status` must be CANCELLED, 404/410/409/401/400/5xx/network/timeout); list cards and merge; My reservations page (two sections with their own states, load more with focus on the first new card, live hold with Continue to payment, 401 once); reservation page cancel: refund preview on the server clock both ways, focus on Keep, Escape/Keep send nothing, one request for a double click, each refund outcome, pending recheck, 410/404 reload, 401, error notice, dialog closed by the browser mid-request, late answer ignored. jsdom has no `<dialog>`, so the spec polyfills it: modal behaviour is checked in the browser run.
 - Manual browser run (2026-12-08, local stack, French): list and load more (21 seeded past rows, removed after); a new hold shows Continue to payment, paid with a test card; free cancel (real Escape closes the modal, focus returns; confirm → refunded, payment REFUNDED, email in Mailpit); cancel after the free window (moved to the past in the local DB) → non-refundable, payment stays CAPTURED; no console errors. Playwright follows in story 4.6.
+
+## Browser E2E (story 4.6)
+Playwright 1.65, Chromium, `fr-FR`, time zone Africa/Casablanca, one worker; specs in `web/e2e/*.e2e.ts`, run guide in
+`web/e2e/README.md`. They run against the production web image (nginx, CSP) behind a same-origin proxy, the API jar
+with a 1-minute hold and a 5-second expiry job, and the compose stack (Keycloak, Postgres, Kafka, ES, Mailpit).
+Each test creates its own one-room Marrakech hotel through the admin API and retires it afterwards.
+
+| Spec | Checks |
+|---|---|
+| `book.e2e.ts` | Sign in, search from the home form, the run's hotel in results, Reserve → hold summary (hotel, room, nights and dates, total), test card → confirmation with the same summary, "Confirmée" under "À venir", confirmation email in Mailpit |
+| `sold-out.e2e.ts` | A second guest holds the only room; the first guest's Reserve gets 409 → "just taken" notice and "Complet pour ces dates", still complete after reload; second guest has one hold, first guest none (fully loaded lists only) |
+| `expired.e2e.ts` | Countdown from ≤ 01:01 runs out → expired heading with focus, form gone; reload → server says EXPIRED; "Expirée" under past; expiry email; the room is bookable again |
+| `smoke.e2e.ts` | Sign-in, admin setup and Mailpit reachable |
+
+```bash
+docker compose up -d && bash web/e2e/stack-up.sh && (cd web && npm run e2e); bash web/e2e/stack-down.sh
+```
+CI: job `e2e` on `main` only, report, videos and traces uploaded as `e2e-report`. Local run before merge: three
+green full runs in a row. Not covered yet: admin bulk edit (no admin UI), cancel (Vitest + manual run, story 4.5).
 
 ## Guest emails (story 3.4)
 - `NotificationOutboxIT`: Kafka → `email_outbox` through the real `notification` listener: Confirmed gives one PENDING row; Held and unknown types are claimed with no row; a duplicate gives one row.

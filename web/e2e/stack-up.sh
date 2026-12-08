@@ -102,9 +102,9 @@ if [ "${E2E_SKIP_WEB_BUILD:-}" != "1" ]; then
 fi
 docker rm -f "$PROXY_CONTAINER" "$WEB_CONTAINER" >/dev/null 2>&1 || true
 docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK" >/dev/null
-# Relative API base, as behind the production ingress: the API sends no CORS headers (app.cors-origin is not wired
-# to anything yet), so an absolute http://localhost:8080/api would be blocked by the browser. MSYS_NO_PATHCONV: Git
-# Bash would otherwise rewrite /api into a Windows path.
+# Relative API base, as behind the production ingress: the API sends no CORS headers (same origin only, security doc
+# §6), so an absolute http://localhost:8080/api would be blocked by the browser. MSYS_NO_PATHCONV: Git Bash would
+# otherwise rewrite /api into a Windows path.
 MSYS_NO_PATHCONV=1 docker run -d --name "$WEB_CONTAINER" --network "$NETWORK" \
   -e WEB_OIDC_ISSUER="$OIDC_ISSUER" \
   -e WEB_OIDC_CLIENT_ID=nuzul-web \
@@ -121,7 +121,7 @@ log "web container $WEB_CONTAINER and proxy $PROXY_CONTAINER started"
 
 # --- API: short holds ---
 # Hold of 1 minute and an expiry run every 5 s: the expired-hold spec waits ~70 s instead of 10 minutes
-APP_HOLD_MINUTES=1 APP_EXPIRY_INTERVAL=PT5S APP_CORS_ORIGIN="$BASE_URL" \
+APP_HOLD_MINUTES=1 APP_EXPIRY_INTERVAL=PT5S \
   nohup java -jar "$JAR" >"$STATE_DIR/api.log" 2>&1 &
 API_PID=$!
 echo "$API_PID" >"$STATE_DIR/api.pid"

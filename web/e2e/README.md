@@ -25,11 +25,18 @@ First time only: `npx playwright install chromium` (in `web/`).
 |---|---|---|
 | e2e proxy (`nginx:1.29-alpine`) | http://localhost:4200 (bound to 127.0.0.1) | `/api/` → API on the host, the rest → web container ([proxy.conf](proxy.conf)) |
 | web image `nuzul-web:e2e` | network `nuzul-e2e` only | `WEB_API_BASE_URL=/api`, issuer `http://localhost:8180/realms/nuzul`, client `nuzul-web` |
-| API jar | http://localhost:8080 | `APP_HOLD_MINUTES=1`, `APP_EXPIRY_INTERVAL=PT5S`, `APP_CORS_ORIGIN=E2E_BASE_URL` |
+| API jar | http://localhost:8080 | `APP_HOLD_MINUTES=1`, `APP_EXPIRY_INTERVAL=PT5S` |
 
-Why a proxy: the API sends no CORS headers (`app.cors-origin` is not wired to a CORS config), so the SPA can only
+Why a proxy: the API sends no CORS headers by design (same origin only, security doc §6), so the SPA can only
 reach it on its own origin, as behind the production ingress. The SPA must be on port 4200: it is the only
 redirect URI of the `nuzul-web` Keycloak client.
+
+## CI
+
+Job `e2e` in `.github/workflows/ci.yml`, on pushes to `main` only (after `api` and `web` pass): `docker compose up
+--wait`, `npx playwright install --with-deps chromium`, `stack-up.sh`, `npm run e2e` (one retry), then artifact
+`e2e-report` (`e2e/report/` + `e2e/results/`, kept 7 days) and the stack torn down. On failure the job prints the
+last 200 lines of the API log. Open the report with `npx playwright show-report <unzipped>/report`.
 
 ## Settings
 
