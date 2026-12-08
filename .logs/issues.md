@@ -226,3 +226,8 @@
 - Accepted (low, documented): offset paging can shift a row when a hold expires between pages; page has no upper bound; failed cancel read twice (status + description, as hold page); reload after recheck 404/410 drops the refund line; dialog modality only checked manually (jsdom polyfill).
 - Carried (low): "Invalid PrimeUI License" badge (primeng 22, since 4.2).
 - Status: pass
+
+### [2026-12-08 08:35] [VERIFY] — 4.5 CI fix: tzdata-independent ListReservationsServiceTest
+- Tests: ListReservationsServiceTest 7 passed; full api unit suite (mvnw test) passed / 0 failed; spotless clean. Test-only change; IT and web unchanged since the 08:10 VERIFY.
+- Security: pass (no production code change)
+- Status: pass

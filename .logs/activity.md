@@ -706,3 +706,7 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Free cancel (2 184 MAD, window to 2027-01-07): native dialog :modal, aria label/description right, focus on "Garder la réservation"; real Escape key closes it, focus back on opener; confirm (double click) → "cancelled" h1 focused, status "2 184 MAD remboursés sur votre carte.", payment REFUNDED, one cancellation email in Mailpit.
 - Late cancel (free window moved to the past in local DB): dialog says non-refundable; outcome "Aucun montant n'a été remboursé.", payment stays CAPTURED, cancellation email sent.
 - List after: upcoming empty state, both cancelled in past. No console errors.
+
+### [2026-12-08 08:30] [EXECUTE] — CI check PR #21 run 48006276638: RED → fix
+- api job: ListReservationsServiceTest (2 tests) failed on CI only: JDK 21 tzdata gives Africa/Casablanca UTC+0 on 2026-12-07T23:30Z (→ Dec 7) while local JDK 25 gives UTC+1 (→ Dec 8). Web pass, images skipped.
+- Fix: test clock pinned to ZoneOffset.ofHours(1) (still proves "today" comes from the clock zone, not UTC); no production change.

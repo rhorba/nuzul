@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -43,13 +43,16 @@ class ListReservationsServiceTest {
     private static final UUID ROOM_B = UUID.randomUUID();
     private static final Instant EXPIRES = Instant.parse("2026-11-21T10:10:00.123456Z");
 
-    /* 23:30 UTC on Dec 7 is 00:30 on Dec 8 in Casablanca (UTC+1): "today" must be the Casablanca date. */
+    /*
+     * 23:30 UTC on Dec 7 is 00:30 on Dec 8 at UTC+1: "today" must come from the clock's zone, not UTC. A fixed offset
+     * stands in for Africa/Casablanca so the test does not depend on the JDK's tzdata (JDK 21 and 25 disagree on 2026).
+     */
     private static final Instant NOW = Instant.parse("2026-12-07T23:30:00Z");
     private static final LocalDate CASABLANCA_TODAY = LocalDate.parse("2026-12-08");
 
     private final ReservationRepositoryPort reservations = mock(ReservationRepositoryPort.class);
     private final RoomTypeLabels labels = mock(RoomTypeLabels.class);
-    private final Clock clock = Clock.fixed(NOW, ZoneId.of("Africa/Casablanca"));
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.ofHours(1));
     private final ListReservationsService service = new ListReservationsService(reservations, labels, clock);
 
     private static Reservation reservation(UUID roomTypeId) {
