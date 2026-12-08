@@ -1,5 +1,5 @@
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { AuthService } from './core/auth/auth.service';
@@ -7,7 +7,7 @@ import { LanguageService } from './core/i18n/language.service';
 import { ThemeService } from './core/theme/theme.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, ButtonModule, TranslocoPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, TranslocoPipe],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

@@ -468,6 +468,66 @@
         },
         "type" : "object"
       },
+      "ReservationListItem" : {
+        "properties" : {
+          "checkIn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "checkOut" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "holdExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hotel" : {
+            "$ref" : "#/components/schemas/ReservationDetailHotel"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roomType" : {
+            "$ref" : "#/components/schemas/ReservationDetailRoomType"
+          },
+          "rooms" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "HELD", "CONFIRMED", "CANCELLED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "totalMad" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ReservationListPage" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReservationListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RoomTypeRequest" : {
         "properties" : {
           "bedConfig" : {
@@ -991,6 +1051,51 @@
       }
     },
     "/api/v1/reservations" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "scope",
+          "required" : true,
+          "schema" : {
+            "pattern" : "upcoming|past",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReservationListPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reservation-controller" ]
+      },
       "post" : {
         "parameters" : [ {
           "in" : "header",

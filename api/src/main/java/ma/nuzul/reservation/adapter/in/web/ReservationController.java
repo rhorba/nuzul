@@ -1,13 +1,20 @@
 package ma.nuzul.reservation.adapter.in.web;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import java.net.URI;
+import java.util.Locale;
 import java.util.UUID;
 import ma.nuzul.reservation.application.CancelReservationUseCase;
 import ma.nuzul.reservation.application.ConfirmReservationUseCase;
 import ma.nuzul.reservation.application.HeldReservation;
 import ma.nuzul.reservation.application.HoldReservationUseCase;
+import ma.nuzul.reservation.application.ListReservationsUseCase;
 import ma.nuzul.reservation.application.ReservationDetail;
+import ma.nuzul.reservation.application.ReservationListPage;
+import ma.nuzul.reservation.application.ReservationScope;
 import ma.nuzul.reservation.application.ViewReservationUseCase;
 import ma.nuzul.reservation.domain.Guest;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -38,16 +46,19 @@ class ReservationController {
     private final ConfirmReservationUseCase confirmations;
     private final CancelReservationUseCase cancellations;
     private final ViewReservationUseCase views;
+    private final ListReservationsUseCase lists;
 
     ReservationController(
             HoldReservationUseCase holds,
             ConfirmReservationUseCase confirmations,
             CancelReservationUseCase cancellations,
-            ViewReservationUseCase views) {
+            ViewReservationUseCase views,
+            ListReservationsUseCase lists) {
         this.holds = holds;
         this.confirmations = confirmations;
         this.cancellations = cancellations;
         this.views = views;
+        this.lists = lists;
     }
 
     /** 201 for the first call and for every replay of the same key: the body is identical each time. */
@@ -62,6 +73,20 @@ class ReservationController {
                 .buildAndExpand(held.id())
                 .toUri();
         return ResponseEntity.created(location).body(held);
+    }
+
+    /**
+     * The guest's own reservations, one page of one scope ({@code upcoming} or {@code past}, lower case). A missing or
+     * unknown scope, a negative page or a size outside 1 to {@value ListReservationsUseCase#MAX_SIZE} is 400
+     * VALIDATION_FAILED, never clamped.
+     */
+    @GetMapping
+    ReservationListPage list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam @Pattern(regexp = "upcoming|past") String scope,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(ListReservationsUseCase.MAX_SIZE) int size) {
+        return lists.list(jwt.getSubject(), ReservationScope.valueOf(scope.toUpperCase(Locale.ROOT)), page, size);
     }
 
     /**

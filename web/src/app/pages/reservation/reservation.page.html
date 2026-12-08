@@ -1,8 +1,11 @@
 <div class="reservation-page">
   <h1 id="reservation-heading" tabindex="-1">{{ heading() | transloco }}</h1>
 
+  <!-- The page's one status. After the guest's own cancel, focus is on the h1 ("cancelled") and this adds the
+       refund; a failed cancel or refund check is also said here (and shown by its button). -->
   <p id="reservation-status" class="visually-hidden" role="status" aria-live="polite">
-    {{ message() | transloco }}
+    @let m = message();
+    {{ m.key | transloco: m.params }}
   </p>
 
   @let s = state();
@@ -43,6 +46,69 @@
           </details>
           <p class="email"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'reservation.email' | transloco }}</p>
         </div>
+
+        <div class="cancel">
+          <button
+            pButton
+            type="button"
+            class="cancel-open"
+            severity="danger"
+            [outlined]="true"
+            [attr.aria-describedby]="cancelFailed() ? 'cancel-notice' : null"
+            (click)="openCancel()"
+          >
+            <span pButtonLabel>{{ 'cancel.open' | transloco }}</span>
+          </button>
+          <!-- No live role: the page status says it; the button points here for its description. -->
+          @if (cancelFailed()) {
+            <p id="cancel-notice" class="notice">{{ 'cancel.unavailable' | transloco }}</p>
+          }
+        </div>
+
+        <!-- Native modal: the page behind is inert, Escape fires (cancel), which the page decides on. -->
+        <dialog
+          #cancelDialog
+          class="cancel-dialog"
+          aria-labelledby="cancel-heading"
+          aria-describedby="cancel-policy"
+          (cancel)="escape($event)"
+          (close)="closed()"
+        >
+          <h2 id="cancel-heading">{{ 'cancel.heading' | transloco }}</h2>
+          <!-- The page's status is inert behind the modal: the dialog has its own while the cancel is on its way. -->
+          <p class="visually-hidden" role="status" aria-live="polite">
+            @if (cancelling()) {
+              {{ 'cancel.cancelling' | transloco }}
+            }
+          </p>
+          <p id="cancel-policy" class="policy">
+            @if (preview(); as amount) {
+              {{ 'cancel.free' | transloco: { amount } }}
+            } @else {
+              {{ 'cancel.nonRefundable' | transloco }}
+            }
+          </p>
+          <div class="actions">
+            <button pButton type="button" class="keep" [disabled]="cancelling()" (click)="keep()">
+              <span pButtonLabel>{{ 'cancel.keep' | transloco }}</span>
+            </button>
+            <!-- Never disabled while busy: focus stays on it, and the page ignores the extra clicks. -->
+            <button
+              pButton
+              type="button"
+              class="cancel-confirm"
+              severity="danger"
+              [outlined]="true"
+              [attr.aria-busy]="cancelling() ? 'true' : null"
+              (click)="confirmCancel()"
+            >
+              @if (cancelling()) {
+                <i class="pi pi-spin pi-spinner" pButtonIcon aria-hidden="true"></i>
+              }
+              <span pButtonLabel>{{ 'cancel.confirm' | transloco }}</span>
+            </button>
+          </div>
+        </dialog>
       } @else {
         <div class="state">
           @switch (s.status) {
@@ -60,6 +126,28 @@
             }
             @case ('cancelled') {
               <p>{{ 'reservation.cancelled' | transloco }}</p>
+              @if (refundMessage(); as r) {
+                <p class="refund">{{ r.key | transloco: r.params }}</p>
+                @if (refund()?.refund === 'PENDING') {
+                  <button
+                    pButton
+                    type="button"
+                    class="check-refund"
+                    [outlined]="true"
+                    [attr.aria-busy]="cancelling() ? 'true' : null"
+                    [attr.aria-describedby]="cancelFailed() ? 'check-notice' : null"
+                    (click)="checkRefund()"
+                  >
+                    @if (cancelling()) {
+                      <i class="pi pi-spin pi-spinner" pButtonIcon aria-hidden="true"></i>
+                    }
+                    <span pButtonLabel>{{ 'cancel.checkRefund' | transloco }}</span>
+                  </button>
+                  @if (cancelFailed()) {
+                    <p id="check-notice" class="notice">{{ 'cancel.checkUnavailable' | transloco }}</p>
+                  }
+                }
+              }
             }
           }
         </div>

@@ -679,3 +679,40 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - CI run 47904813264: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
 - Video: n/a — not a version completion (Playwright recording in story 4.6).
 - Status: complete
+
+### [2026-12-07 16:30] [PLAN] — 4.5 My reservations + cancel (confirmed by user)
+- B1 API GET /api/v1/reservations?scope=upcoming|past&page&size (collection path instead of /me/reservations, doc to follow) (~60m) · B2 web list page + header link + continue to payment (~60m) · B3 web cancel dialog on /reservations/:id, every status (~60m) · B4 browser run, docs, verify, PR (~45m).
+
+### [2026-12-07 17:00] [EXECUTE] — 4.5 B1 API list dispatched to implementer
+- B1 implementer done: GET /api/v1/reservations?scope=upcoming|past&page&size, ListReservationsService (Clock, size+1, one batched RoomTypeLabels.findAll per page), shared UPCOMING predicate / NOT for past, @Pattern scope (case-sensitive), nested hotel/roomType reuse ReservationDetail records, no migration. ReservationListIT 7/7, ListReservationsServiceTest 7/7, Modularity + Hexagonal + Detail + OpenApiSnapshot green; schema.d.ts regenerated. Spec review dispatched.
+- 4.5 B1 spec review PASS (14 targeted tests + snapshot/modularity/hexagonal + 4 edited service tests green). Minor: null guestSub message, no IT for live HELD with check_out <= today / hold_expires_at == now. Quality review dispatched.
+- 4.5 B1 quality review PASS (no critical/high/medium). Lows fixed by implementer: clock read once (now + today from one instant), null guest has its own message, IT adds HELD with NULL expiry and live HELD with check_out = today → both past. Accepted (low, doc in B4): offset paging can skip a row when a hold expires between pages; page has no upper bound (cheap on a guest's few rows). Targeted tests green. Committed.
+- [2026-12-07 23:20] CI main (merge #20) run 47919890572: web + api green; images job hung ~2 h at "Push web (amd64 + arm64)" (normally ~8 min). With user approval: cancelled and rerun --failed. Watching.
+
+### [2026-12-07 23:20] [EXECUTE] — 4.5 B2 web reservations list dispatched to implementer
+- [2026-12-07 23:30] CI main run 47919890572 rerun: images job success (~9 min) → main GREEN. Hang was transient (runner/QEMU), no code change.
+- 4.5 B2 implementer done: ReservationApi.list (strict, shared settle), reservation-list helpers (cardOf, mergeCards dedupe), reservation-card, /reservations page (two independent sections, load more w/ focus + retry, 401 → login), guarded lazy route before :id, header link for GUEST (routerLinkActive exact, aria-current). 556 tests, 99.83% lines, lint clean, initial 760.79 kB (+4.08), lazy chunk 12.11 kB. Deviations: span tag not p-tag (contrast), holdExpiresAt nullable except HELD, load more → try again, '1 reservations' grammar. Spec review dispatched.
+- 4.5 B2 spec review PASS (556 tests, 99.83% lines, lint clean). Deviations accepted (span tag on tested tokens, nullable holdExpiresAt for non-HELD, load more → try again). Low: countMore lacks singular. Quality review dispatched.
+- 4.5 B2 quality review PASS (no critical/high/medium). Lows sent back: pay link aria-describedby, 401 on load more leaves button spinning, countMore singular, null holdExpiresAt on non-HELD.
+- 4.5 B2 lows fixed by implementer (pay link describedby, 401 on load more resets button, countMoreOne fr/en, null holdExpiresAt non-HELD). 557 tests, 99.83% lines, lint clean (re-run by orchestrator). Committed.
+
+### [2026-12-08] [EXECUTE] — 4.5 B3 started: cancel on /reservations/:id
+- HANDOFF: Orchestrator → cts:implementer (frontend-dev). Context: B1 list API + B2 My reservations page committed (a190d80). Need: ReservationApi.cancel + confirm dialog + outcome states on the reservation page. Constraints: strict mapping, server-clock free window, focus to result, no prettier --write.
+- [2026-12-08] B3 done: cancel on /reservations/:id (native dialog with server-clock refund preview, COMPLETED/PENDING+recheck/NONE outcomes, 410/404 reload, 401 login, error notice). Spec PASS, quality PASS; fixed medium (browser-closed dialog mid-cancel), low (in-dialog status), low (mapper requires CANCELLED). Accepted lows: failure read twice (matches hold page), reload after recheck 404/410 drops refund line. 601 tests, 99.74% lines, lint clean, initial bundle 760.79 kB unchanged.
+
+### [2026-12-08 07:35] [EXECUTE] — 4.5 B4 browser run (ng serve + spring-boot:run restarted on branch code, local guest, fr)
+- My reservations: header link → list (upcoming 1, past 20 + "d'autres disponibles"); Load more → 22 past cards, focus on first new card, button gone. Load-more data: 21 seeded past CANCELLED rows (no inventory), deleted after.
+- New hold on hotel page → list shows "En attente de paiement" + "Continuer vers le paiement" + minutes left → hold page → approved test card → confirmation page with "Annuler la réservation".
+- Free cancel (2 184 MAD, window to 2027-01-07): native dialog :modal, aria label/description right, focus on "Garder la réservation"; real Escape key closes it, focus back on opener; confirm (double click) → "cancelled" h1 focused, status "2 184 MAD remboursés sur votre carte.", payment REFUNDED, one cancellation email in Mailpit.
+- Late cancel (free window moved to the past in local DB): dialog says non-refundable; outcome "Aucun montant n'a été remboursé.", payment stays CAPTURED, cancellation email sent.
+- List after: upcoming empty state, both cancelled in past. No console errors.
+
+### [2026-12-08 08:30] [EXECUTE] — CI check PR #21 run 48006276638: RED → fix
+- api job: ListReservationsServiceTest (2 tests) failed on CI only: JDK 21 tzdata gives Africa/Casablanca UTC+0 on 2026-12-07T23:30Z (→ Dec 7) while local JDK 25 gives UTC+1 (→ Dec 8). Web pass, images skipped.
+- Fix: test clock pinned to ZoneOffset.ofHours(1) (still proves "today" comes from the clock zone, not UTC); no production change.
+
+### [2026-12-08 08:55] [SHIP] — 4.5 my reservations + cancel (PR #21)
+- Summary: feature/4.5-my-reservations pushed (d27fe5f, a190d80, 361eb10, 6181617, 5ebf282, 5437d7c); PR https://github.com/rhorba/nuzul/pull/21 opened.
+- CI run 48006276638: RED (tzdata-dependent unit test on JDK 21) → fixed in 5437d7c. CI run 48007591906: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
+- Video: n/a — not a version completion (Playwright recording in story 4.6).
+- Status: complete

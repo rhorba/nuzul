@@ -69,6 +69,12 @@ class ExpireHoldsServiceTest {
         }
 
         @Override
+        public List<Reservation> findPageForGuest(
+                String guestSub, ReservationScope scope, LocalDate today, Instant now, long offset, int limit) {
+            throw new UnsupportedOperationException("not used here");
+        }
+
+        @Override
         public Optional<ReservationStatus> findStatus(UUID id) {
             throw new UnsupportedOperationException("not used here");
         }

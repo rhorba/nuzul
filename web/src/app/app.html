@@ -28,6 +28,16 @@
       {{ 'shell.switchLanguage' | transloco }}
     </button>
     @if (auth.isAuthenticated()) {
+      @if (auth.hasRole('GUEST')) {
+        <a
+          class="my-reservations"
+          routerLink="/reservations"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >{{ 'shell.myReservations' | transloco }}</a
+        >
+      }
       <span class="user-name">{{ auth.displayName() ?? ('shell.account' | transloco) }}</span>
       <p-button styleClass="sign-out" [label]="'shell.signOut' | transloco" [text]="true" (onClick)="auth.logout()" />
     } @else {

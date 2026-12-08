@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import ma.nuzul.reservation.application.ReservationRepositoryPort;
+import ma.nuzul.reservation.application.ReservationScope;
 import ma.nuzul.reservation.domain.CancellationPolicy;
 import ma.nuzul.reservation.domain.Reservation;
 import ma.nuzul.reservation.domain.ReservationStatus;
@@ -56,6 +57,24 @@ class JdbcReservationRepository implements ReservationRepositoryPort {
             SELECT count(*) FROM reservation
             WHERE guest_sub = :guestSub AND status = 'HELD' AND hold_expires_at > :now
             """;
+
+    /*
+     * The upcoming rule of ReservationScope, true or false for every row (COALESCE: a HELD row without an expiry counts
+     * as ended, so it lands in past rather than in neither list). Past is its negation, so the two lists split a
+     * guest's rows exactly. Half-open stay: check_out = today means the last night was yesterday.
+     */
+    static final String UPCOMING = """
+            (check_out > :today
+             AND (status = 'CONFIRMED' OR (status = 'HELD' AND COALESCE(hold_expires_at > :now, false))))""";
+
+    /* reservation_guest (guest_sub, created_at DESC) narrows to the guest; a guest has few rows, so the sort is cheap. */
+    static final String PAGE_UPCOMING = SELECT_COLUMNS
+            + " WHERE guest_sub = :guestSub AND " + UPCOMING
+            + " ORDER BY check_in ASC, created_at ASC, id ASC LIMIT :limit OFFSET :offset";
+
+    static final String PAGE_PAST = SELECT_COLUMNS
+            + " WHERE guest_sub = :guestSub AND NOT " + UPCOMING
+            + " ORDER BY check_in DESC, created_at DESC, id DESC LIMIT :limit OFFSET :offset";
 
     private final JdbcClient jdbc;
 
@@ -119,6 +138,19 @@ class JdbcReservationRepository implements ReservationRepositoryPort {
                 .param("guestSub", guestSub)
                 .query(JdbcReservationRepository::map)
                 .optional();
+    }
+
+    @Override
+    public List<Reservation> findPageForGuest(
+            String guestSub, ReservationScope scope, LocalDate today, Instant now, long offset, int limit) {
+        return jdbc.sql(scope == ReservationScope.UPCOMING ? PAGE_UPCOMING : PAGE_PAST)
+                .param("guestSub", guestSub)
+                .param("today", today)
+                .param("now", Timestamp.from(now))
+                .param("offset", offset)
+                .param("limit", limit)
+                .query(JdbcReservationRepository::map)
+                .list();
     }
 
     @Override

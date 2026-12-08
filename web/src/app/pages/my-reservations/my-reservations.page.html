@@ -1,0 +1,74 @@
+<div class="my-reservations-page">
+  <h1>{{ 'myReservations.heading' | transloco }}</h1>
+
+  @for (section of sections; track section.scope) {
+    @let s = section.state();
+    @let scope = section.scope;
+    <section [class]="'reservations-section ' + scope" [attr.aria-labelledby]="scope + '-heading'">
+      <h2 [id]="scope + '-heading'" tabindex="-1">{{ section.text.heading | transloco }}</h2>
+
+      <!-- The section's one status: loads, counts and failures. The visible notices below carry no live role, so
+           nothing is said twice. -->
+      @let st = statusOf(s, section.text);
+      <p [id]="scope + '-status'" class="visually-hidden" role="status" aria-live="polite">
+        {{ st.key | transloco: st.params }}
+      </p>
+
+      @switch (s.status) {
+        @case ('loading') {
+          <ul class="skeleton-list" aria-hidden="true">
+            @for (i of skeletons; track i) {
+              <li><p-skeleton height="8rem" /></li>
+            }
+          </ul>
+        }
+        @case ('error') {
+          <div class="state">
+            <p class="notice">{{ 'myReservations.unavailable' | transloco }}</p>
+            <p-button
+              type="button"
+              class="retry"
+              [label]="'myReservations.retry' | transloco"
+              icon="pi pi-refresh"
+              (onClick)="retry(scope)"
+            />
+          </div>
+        }
+        @case ('ready') {
+          @if (s.cards.length === 0) {
+            <div class="empty">
+              <p>{{ section.text.empty | transloco }}</p>
+              @if (scope === 'upcoming') {
+                <a routerLink="/">{{ 'myReservations.findStay' | transloco }}</a>
+              }
+            </div>
+          } @else {
+            <ul class="reservation-list" [attr.aria-labelledby]="scope + '-heading'">
+              @for (card of s.cards; track card.item.id; let i = $index) {
+                <!-- tabindex -1: focus target after "load more", not a tab stop. -->
+                <li [id]="scope + '-card-' + i" tabindex="-1">
+                  <app-reservation-card [card]="card" [headingId]="scope + '-card-title-' + i" />
+                </li>
+              }
+            </ul>
+
+            @if (s.more === 'error') {
+              <p class="notice more-error">{{ 'myReservations.moreFailed' | transloco }}</p>
+            }
+            @if (s.hasMore) {
+              <p-button
+                type="button"
+                class="load-more"
+                [id]="scope + '-more'"
+                [label]="(s.more === 'error' ? 'myReservations.retry' : section.text.loadMore) | transloco"
+                [loading]="s.more === 'loading'"
+                [outlined]="true"
+                (onClick)="loadMore(scope)"
+              />
+            }
+          }
+        }
+      }
+    </section>
+  }
+</div>

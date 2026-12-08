@@ -428,7 +428,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query: {
+                    scope: string;
+                    page?: number;
+                    size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ReservationListPage"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -801,6 +824,31 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+        };
+        ReservationListItem: {
+            /** Format: date */
+            checkIn?: string;
+            /** Format: date */
+            checkOut?: string;
+            /** Format: date-time */
+            holdExpiresAt?: string;
+            hotel?: components["schemas"]["ReservationDetailHotel"];
+            /** Format: uuid */
+            id?: string;
+            roomType?: components["schemas"]["ReservationDetailRoomType"];
+            /** Format: int32 */
+            rooms?: number;
+            /** @enum {string} */
+            status?: "HELD" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
+            totalMad?: number;
+        };
+        ReservationListPage: {
+            hasMore?: boolean;
+            items?: components["schemas"]["ReservationListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
         };
         RoomTypeRequest: {
             bedConfig?: string;

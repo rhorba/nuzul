@@ -35,3 +35,7 @@
 - Hotel page spec: external-navigation focus assertion weak (passes without prior focus).
 - A blackholed Redis adds ~0.6 s to every uncached hotel page (read + write timeouts); no circuit breaker (YAGNI until load test 6.4).
 - Room types per hotel uncapped (owner-controlled, accepted in B1).
+
+### [2026-12-08] [RISK] — Africa/Casablanca offset depends on the JDK's tzdata
+- JDK 21 (CI, runtime image eclipse-temurin:21-jre) and JDK 25 disagree on Casablanca's offset in Dec 2026 (UTC+0 vs UTC+1). "Today" (list split, policy dates) can differ by one hour around midnight depending on the runtime's tzdata.
+- Impact: low (an hour's window at midnight). Mitigation later: pin a tzdata update (tzupdater) or move the runtime to a JDK with the current rules; tests avoid tzdata by using fixed offsets.

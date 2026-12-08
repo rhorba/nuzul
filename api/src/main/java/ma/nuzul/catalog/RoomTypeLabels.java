@@ -1,5 +1,7 @@
 package ma.nuzul.catalog;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,4 +14,10 @@ public interface RoomTypeLabels {
 
     /** Empty when the room type is unknown. */
     Optional<RoomTypeLabel> find(UUID roomTypeId);
+
+    /**
+     * The labels of several room types in one query (a page of reservations), keyed by room type id. Unknown ids are
+     * absent from the map; an empty input reads nothing.
+     */
+    Map<UUID, RoomTypeLabel> findAll(Collection<UUID> roomTypeIds);
 }

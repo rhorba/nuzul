@@ -1,6 +1,7 @@
 package ma.nuzul.reservation.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +33,17 @@ public interface ReservationRepositoryPort {
 
     /** The reservation, only when it belongs to {@code guestSub}: another guest's id reads as unknown (no IDOR). */
     Optional<Reservation> findForGuest(UUID id, String guestSub);
+
+    /**
+     * One page of the guest's reservations in {@code scope} (see {@link ReservationScope} for the split by
+     * {@code today} and {@code now}): upcoming by check_in ascending, past by check_in descending, then created_at and
+     * id in the same direction so the order is stable.
+     *
+     * @param offset rows to skip
+     * @param limit at most this many rows
+     */
+    List<Reservation> findPageForGuest(
+            String guestSub, ReservationScope scope, LocalDate today, Instant now, long offset, int limit);
 
     Optional<ReservationStatus> findStatus(UUID id);
 

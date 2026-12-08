@@ -194,3 +194,8 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 **Done:** 4.4 B3 quality round 2 PASS + low fix, committed 93759af · B4 browser run (decline, approve, Back, email, expiry) pass · docs as built 8e5fb0b · VERIFY (Docker crash → restart → rerun pass) · pushed, PR #20, CI green.
 **Next:** merge PR #20 (user), then story 4.5.
 **Carry:** "Invalid PrimeUI License" badge (primeng 22, needs a chore); form returns if navigation is rejected after a successful confirm (low); B2 low: status keeps notice instead of availability count; project-wide OpenAPI optional fields; don't prettier --write; Docker Desktop at 8 GB runs out with compose + full IT suite: stop compose before `mvnw verify`.
+
+### [2026-12-08 08:55] SESSION_END — story 4.5 shipped as PR #21 (CI green)
+- Done: 4.4 merged (PR #20). 4.5 B1 list API (GET /reservations?scope&page&size), B2 My reservations page + header link + continue to payment, B3 cancel dialog with server-clock refund preview and outcomes, B4 browser run, docs, VERIFY (api 597 unit + 383 IT, 98.39% lines; web 601 tests, 99.74%), CI fix for JDK tzdata.
+- Open: user to review/merge PR #21. Risks: Casablanca tzdata differs between JDK 21 and 25 (risks.md); dev-only npm advisories (typescript-eslint/minimatch/cross-spawn) worth a chore; PrimeUI license badge chore.
+- Next: story 4.6 (Playwright E2E + video recording).
