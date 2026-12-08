@@ -244,3 +244,8 @@
 - Note: first api verify run had 27 IT errors (Testcontainers ES/Postgres connections closed, contexts not loading) and one Vitest 5 s timeout while api verify, web tests and the full compose stack ran at once; both re-run green with compose partly stopped / machine idle. Environmental, no code change between runs.
 - Security: npm audit --omit=dev 0 vulnerabilities; E2E credentials demo-only (documented: videos/traces in CI artifacts); proxy bound to 127.0.0.1; removing an unused setting changes no runtime behaviour (no CORS before or after)
 - Status: pass
+
+### [2026-12-08 18:59] [VERIFY] — e2e date picker race fix (main red after PR #22)
+- Tests: e2e 3 consecutive full runs, 6 passed ×3, 0 flaky; tsc -p e2e + eslint clean (web src unchanged: 601 Vitest tests as at 15:02)
+- Security: test helper only, no runtime code, no new dependency
+- Status: pass
