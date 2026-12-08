@@ -163,7 +163,7 @@ Answer: `200 {id, status: CANCELLED, refund: NONE|PENDING|COMPLETED, refundMad}`
 | POST | `/reservations` | `Idempotency-Key` header → `201 {id, status: HELD, holdExpiresAt, totalMad}` · `409 SOLD_OUT` |
 | POST | `/reservations/{id}/confirm` | `{paymentToken}` → `200 CONFIRMED` · `410 HOLD_EXPIRED` · `402 PAYMENT_FAILED` |
 | POST | `/reservations/{id}/cancel` | → `200 {status: CANCELLED, refund: NONE\|PENDING\|COMPLETED, refundMad}` (policy frozen at hold) · `410 HOLD_EXPIRED` · `404` |
-| GET | `/me/reservations` | Paginated |
+| GET | `/reservations?scope=upcoming\|past&page=0&size=20` | Own reservations only (story 4.5) → `200 {items[{id, status, checkIn, checkOut, rooms, totalMad, holdExpiresAt, hotel, roomType}], page, size, hasMore}`; upcoming = check-out after today and CONFIRMED or a live HELD (check-in ascending), past = the rest (check-in descending); `size` 1–50 · `400 VALIDATION_FAILED` |
 | POST/PUT | `/admin/hotels`, `/admin/hotels/{id}/room-types` | Role `HOTEL_ADMIN`, scoped to the admin's own hotels |
 | PUT | `/admin/room-types/{id}/inventory` | Bulk `[{night, total}]`; refused if `total < reserved` |
 | PUT | `/admin/room-types/{id}/rates` | Bulk `[{night, priceMad, refundable}]` |
@@ -211,6 +211,16 @@ Errors use RFC 9457 `application/problem+json` with a stable `code`.
 4. The guest pays. `confirm` calls `PaymentPort`; on success the reservation becomes `CONFIRMED` and an outbox row `ReservationConfirmed` is written.
 5. The outbox poller publishes to Kafka. The notifier sends the email and the indexer refreshes the min-price projection.
 6. A second guest racing for the same room gets `409 SOLD_OUT` at step 3, never later.
+
+**As built (story 4.5), my reservations and cancel:** the list sits on the collection path `GET /reservations`
+instead of the planned `/me/reservations`: the resource is the same and ownership comes from the token either way.
+Paging is by offset (`page`, `size`, `hasMore` from one extra row). Accepted limit: a hold that expires between two
+pages moves from upcoming to past and can shift one row past the page boundary, so a guest may not see it until a
+reload; with a guest's handful of rows this is rare and harmless (no row is lost from the database). `page` has no
+upper bound because only one guest's rows are scanned. The web cancel dialog states the refund before the guest
+commits, judged on the server clock (`Date` header): free with the total when `refundable` and before `freeUntil`,
+otherwise non-refundable; the server decides the actual refund. `PENDING` offers "check refund again", which calls
+cancel again (idempotent, finishes the refund); `410`/`404` reload the reservation, other failures leave it confirmed.
 
 **As built (story 4.4), web hold and confirm:** Reserve keeps one `Idempotency-Key` per attempt (room type, stay,
 rooms) for 9 minutes, so a double click or a retry after a lost answer replays the same hold instead of holding a

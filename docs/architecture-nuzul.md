@@ -161,6 +161,14 @@ In the web app `ReservationApi` maps every outcome into a strict union (`Reserva
 share `reservation-view` (which status shows which state) and `reservation-summary`. The countdown (`HoldCountdown`,
 provided per page) corrects the client clock with the response `Date` header.
 
+*As built (story 4.5):* the guest's list is a second read use case in `reservation` (`ListReservationsUseCase`,
+`ReservationScope` UPCOMING|PAST) on the collection path `GET /reservations`. The service reads the shared `Clock` once
+(instant and Casablanca date from the same reading), fetches `size + 1` rows to know whether more exist, and names
+hotels and room types for the whole page in one batched `RoomTypeLabels.findAll` call. Cancel reuses the existing
+`CancelReservationUseCase` (story 2.3). In the web app `/reservations` (My reservations, header link for `GUEST`) is a
+lazy route with one load pipeline per section; the cancel dialog lives on `/reservations/:id` (native `<dialog>`), and
+`ReservationApi.cancel` maps the answer into the same strict `ReservationResult` union.
+
 ## 6. Security
 See `security-nuzul.md`.
 

@@ -699,3 +699,10 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-08] [EXECUTE] — 4.5 B3 started: cancel on /reservations/:id
 - HANDOFF: Orchestrator → cts:implementer (frontend-dev). Context: B1 list API + B2 My reservations page committed (a190d80). Need: ReservationApi.cancel + confirm dialog + outcome states on the reservation page. Constraints: strict mapping, server-clock free window, focus to result, no prettier --write.
 - [2026-12-08] B3 done: cancel on /reservations/:id (native dialog with server-clock refund preview, COMPLETED/PENDING+recheck/NONE outcomes, 410/404 reload, 401 login, error notice). Spec PASS, quality PASS; fixed medium (browser-closed dialog mid-cancel), low (in-dialog status), low (mapper requires CANCELLED). Accepted lows: failure read twice (matches hold page), reload after recheck 404/410 drops refund line. 601 tests, 99.74% lines, lint clean, initial bundle 760.79 kB unchanged.
+
+### [2026-12-08 07:35] [EXECUTE] — 4.5 B4 browser run (ng serve + spring-boot:run restarted on branch code, local guest, fr)
+- My reservations: header link → list (upcoming 1, past 20 + "d'autres disponibles"); Load more → 22 past cards, focus on first new card, button gone. Load-more data: 21 seeded past CANCELLED rows (no inventory), deleted after.
+- New hold on hotel page → list shows "En attente de paiement" + "Continuer vers le paiement" + minutes left → hold page → approved test card → confirmation page with "Annuler la réservation".
+- Free cancel (2 184 MAD, window to 2027-01-07): native dialog :modal, aria label/description right, focus on "Garder la réservation"; real Escape key closes it, focus back on opener; confirm (double click) → "cancelled" h1 focused, status "2 184 MAD remboursés sur votre carte.", payment REFUNDED, one cancellation email in Mailpit.
+- Late cancel (free window moved to the past in local DB): dialog says non-refundable; outcome "Aucun montant n'a été remboursé.", payment stays CAPTURED, cancellation email sent.
+- List after: upcoming empty state, both cancelled in past. No console errors.
