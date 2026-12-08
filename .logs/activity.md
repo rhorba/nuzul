@@ -710,3 +710,9 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-08 08:30] [EXECUTE] — CI check PR #21 run 48006276638: RED → fix
 - api job: ListReservationsServiceTest (2 tests) failed on CI only: JDK 21 tzdata gives Africa/Casablanca UTC+0 on 2026-12-07T23:30Z (→ Dec 7) while local JDK 25 gives UTC+1 (→ Dec 8). Web pass, images skipped.
 - Fix: test clock pinned to ZoneOffset.ofHours(1) (still proves "today" comes from the clock zone, not UTC); no production change.
+
+### [2026-12-08 08:55] [SHIP] — 4.5 my reservations + cancel (PR #21)
+- Summary: feature/4.5-my-reservations pushed (d27fe5f, a190d80, 361eb10, 6181617, 5ebf282, 5437d7c); PR https://github.com/rhorba/nuzul/pull/21 opened.
+- CI run 48006276638: RED (tzdata-dependent unit test on JDK 21) → fixed in 5437d7c. CI run 48007591906: api verify + SonarCloud pass, images build + Trivy pass, web lint + test + build pass — GREEN.
+- Video: n/a — not a version completion (Playwright recording in story 4.6).
+- Status: complete
