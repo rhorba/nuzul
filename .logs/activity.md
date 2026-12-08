@@ -732,3 +732,8 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-08] [EXECUTE] — 4.6 B3 (CI job, docs, CORS correction)
 - HANDOFF: Tester → DevOps/DevSecOps. Context: E2E green locally on prod web image + same-origin proxy + API jar. Need: CI e2e job on main, docs, CORS correction chosen by user. Constraints: no prettier --write; push separately; watch CI.
 - [2026-12-08] B3 done inline (config + docs, no subagents): ci.yml job `e2e` (push to main only, needs api+web, 30 min: compose up --wait → npm ci + playwright chromium → stack-up.sh → npm run e2e → API log tail on failure → artifact e2e-report 7 days → stack down + compose down -v). CORS: removed unused app.cors-origin (application.yml) and APP_CORS_ORIGIN (.env.example, stack-up.sh); security doc §6 now "no CORS, same origin only, never *"; devops doc env list + E2E as-built; system-design diagram notes one origin. Docs: test strategy "Browser E2E (story 4.6)", e2e README CI section, README E2E run + CI line. YAML parsed (no actionlint locally).
+- [2026-12-08] CI on PR #22 (run 48088625468): api pass, web pass, images pass, e2e skipped (main only, as designed) → GREEN
+
+### [2026-12-08 15:20] [SHIP] — 4.6 Playwright E2E
+- Summary: feature/4.6-playwright-e2e (5932524 B1, 6f0cc99 B2, b668b11 B3) pushed; PR #22 open, CI green. The e2e job runs for the first time after merge: watch it then.
+- Status: complete
