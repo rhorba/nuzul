@@ -97,6 +97,26 @@ export async function createStayHotel(api: APIRequestContext, options: StayOptio
   };
 }
 
+/**
+ * Retires a hotel (PUT status INACTIVE: there is no DELETE), so it leaves search and the city's results stay short
+ * for later runs. Its reservations stay listed in My reservations.
+ */
+export async function retireHotel(api: APIRequestContext, hotelId: string): Promise<void> {
+  const hotel = await json<Record<string, unknown>>(
+    await api.get(`/api/v1/admin/hotels/${hotelId}`),
+    200,
+    'read hotel',
+  );
+  const { name, city, address, stars, amenities, lat, lon } = hotel;
+  await expectStatus(
+    await api.put(`/api/v1/admin/hotels/${hotelId}`, {
+      data: { name, city, address, stars, amenities, lat, lon, status: 'INACTIVE' },
+    }),
+    200,
+    'retire hotel',
+  );
+}
+
 /** The hotel page for `stay`, 2 guests in 1 room. */
 export function hotelPath(stay: Stay, guests = 2, rooms = 1): string {
   const q = new URLSearchParams({

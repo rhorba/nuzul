@@ -7,15 +7,25 @@ export function myReservationsLink(page: Page) {
 }
 
 /**
- * Signs `user` in through the real Keycloak login page, the way a guest does: opens `path` (a guarded page by
- * default, so the app sends the browser to Keycloak and brings it back there), fills the form, and waits until the
- * app shows it is signed in. The SPA keeps tokens in memory, so a later page.goto() reload signs in again silently
- * (hidden prompt=none iframe on the Keycloak session cookie) rather than through this form.
+ * Signs `user` in through the real Keycloak login page, the way a guest does, and comes back to `path`. A guarded
+ * page (the default) sends the browser to Keycloak by itself; on any other page the header's sign-in button is used.
+ * Waits until the app shows it is signed in. The SPA keeps tokens in memory, so a later page.goto() or reload signs
+ * in again silently (hidden prompt=none iframe on the Keycloak session cookie) rather than through this form: prefer
+ * in-app links once signed in.
  */
 export async function signIn(page: Page, user: E2eUser, path = '/reservations'): Promise<void> {
   await page.goto(path);
+  // /reservations... is guarded (roleGuard): the app leaves for Keycloak on its own, so never click the header
+  // button there (it can flash before the redirect and would bring the browser back to "/")
+  if (!/^\/reservations(\/|\?|$)/.test(path)) {
+    // The return path is the router's URL when the button is clicked: wait until the page (lazy-loaded) has rendered,
+    // or the guest comes back to "/"
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: /^(Se connecter|Sign in)$/ }).click();
+  }
+  const username = page.locator('#username');
   // Keycloak's form: ids are stable whatever the login page language
-  await page.locator('#username').fill(user.username);
+  await username.fill(user.username);
   await page.locator('#password').fill(user.password);
   await page.locator('#kc-login').click();
   await expect(myReservationsLink(page)).toBeVisible({ timeout: 30_000 });

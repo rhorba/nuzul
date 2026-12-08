@@ -163,3 +163,6 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-08] [DECISION] — 4.6 Playwright approach: Balanced
 - Options: Simple (local dev stack, DB edits, no CI) · Balanced (own hotel per run via admin API, real 1-minute hold, prod nginx image, CI job on main with trace + video) · Comprehensive (+ cancel, FR/EN, declined card, axe, every PR).
 - User picked Balanced.
+
+### [2026-12-08] [DECISION] — CORS gap: document same-origin, remove unused APP_CORS_ORIGIN (in 4.6 B3)
+- Options: fix docs (same-origin, no CORS, drop unused property) · wire CORS in the API · log only. User picked fix docs in 4.6 B3.

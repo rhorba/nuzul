@@ -49,32 +49,61 @@ typed password and the Bearer tokens; both end up in `e2e/results/`, the HTML re
 
 `CI=1` turns on one retry and forbids `test.only`.
 
+## Specs
+
+| File | Flow | Time |
+|---|---|---|
+| `book.e2e.ts` | guest signs in, searches Marrakech from the home form, finds the run's hotel (max-price filter), reserves, pays with test card 4242…, sees the confirmation, the reservation under "À venir" and the confirmation email | ~20 s |
+| `sold-out.e2e.ts` | guest A has the hotel page open; guest B (admin account, also GUEST) holds the only room; A's Reserve shows the "just taken" notice and "Complet pour ces dates", no hold; B has one hold, A none | ~40 s |
+| `expired.e2e.ts` | guest holds the room, the countdown (≤ 01:01: the app reads server time from the whole-second Date header) runs out, the expired heading takes focus, the server says EXPIRED, the reservation is under "Passées et annulées", the expiry email arrives, the room is bookable again | ~80 s |
+| `smoke.e2e.ts` | sign-in, admin setup and Mailpit reachable | ~15 s |
+
+Guest limits: each run leaves no live hold behind for the guest (book confirms its hold; expired waits its hold
+out). The admin account's hold from `sold-out` expires a minute later, after the test.
+
 ## Helpers (`support/`)
 
-- `fixtures.ts`: `test` / `expect` to import in specs. Fixture `stay`: a fresh hotel for the test (see below).
+- `fixtures.ts`: `test` / `expect` to import in specs. Fixture `stay`: a fresh hotel for the test (see below),
+  retired after it (PUT `status: INACTIVE`) so it leaves search. Option `stayOptions` (`test.use({ stayOptions })`)
+  passes `createStayHotel` options, e.g. a price.
 - `auth.ts`: `signIn(page, user, path?)` signs in through the Keycloak form and waits for the "Mes réservations"
-  link. `adminToken(browser)` signs the admin in in a throwaway context and returns the Bearer token the app sent
-  to `/api/v1/...` (no realm change, no password grant). Tokens live 5 minutes: get one right before using it.
+  link: on a guarded path (`/reservations...`) the app redirects by itself, elsewhere the header's "Se connecter" is
+  clicked once the page has rendered. `adminToken(browser)` signs the admin in in a throwaway context and returns
+  the Bearer token the app sent to `/api/v1/...` (no realm change, no password grant). Tokens live 5 minutes: get
+  one right before using it.
 - `admin-api.ts`: `adminApi(token)` (request context on `E2E_API_URL`), `createStayHotel(api, options?)`,
-  `hotelPath(stay)`. `createStayHotel` calls, in order:
+  `retireHotel(api, hotelId)`, `hotelPath(stay)`. `createStayHotel` calls, in order:
   1. `POST /api/v1/admin/hotels` → 201: `E2E Riad <timestamp>`, Marrakech, 4 stars, `wifi`, `breakfast`
   2. `POST /api/v1/admin/hotels/{hotelId}/room-types` → 201: `Chambre Atlas`, capacity 2
   3. `PUT /api/v1/admin/room-types/{id}/inventory` → 204: `total` 1 on each night
-  4. `PUT /api/v1/admin/room-types/{id}/rates` → 204: 850.00 MAD, refundable, each night
+  4. `PUT /api/v1/admin/room-types/{id}/rates` → 204: 850.00 MAD (or `priceMad`), refundable, each night
 
-  3 nights starting 30 days ahead (UTC). Every call makes a new hotel; nothing is deleted
-  (the admin API has no DELETE), so `E2E Riad` hotels pile up in the local database.
+  3 nights starting 30 days ahead (UTC). Every call makes a new hotel; there is no DELETE, so retired `E2E Riad`
+  hotels stay in the local database.
 - `mailpit.ts`: `waitForEmail({ subjectIncludes, bodyIncludes?, to?, since?, timeoutMs? })` polls Mailpit's search
   and returns the whole message (`Subject`, `To`, `Text`, `HTML`); `listEmails()`, `getEmail(id)`. The mailbox is
-  shared: match on something unique to the test (its `stay.hotelName` via `bodyIncludes`), not on time. `since` is
-  only a coarse filter (widened by 30 s for clock skew).
+  shared: match on something unique to the test (its `stay.hotelName`, which the API puts in every subject), not on
+  time. `since` is only a coarse filter (widened by 30 s for clock skew). The guest's address is taken to be
+  `E2E_GUEST_USER` (true for the demo realm).
+- `ui.ts`: `searchFromHome` (city select + PrimeNG range date picker), `filterMaxPrice`, `revealHotel` /
+  `revealReservation` (click "load more" until a card shows, waiting for each page), `reservationsSection` /
+  `reservationCard` / `loadWholeSection` (My reservations; a section only counts as loaded on a count or its empty
+  text, never on a failure), `countdown` (hold page), `loosePattern` (text with Intl no-break spaces).
 
-## Timing
+## Timing and app behaviour the specs allow for
 
 - The hotel page (`/hotels/{id}?checkIn=..`) reads Postgres: usable as soon as `createStayHotel` returns.
-- Search reads Elasticsearch, fed by outbox → Kafka → indexer: the new hotel showed up in
-  `GET /api/v1/search?city=Marrakech` about 0.7 s after `createStayHotel` returned. Poll, never sleep. Marrakech
-  holds every earlier `E2E Riad`, so a search spec should narrow results (or look past the first page).
-- Default test timeout 60 s. A spec that waits out a hold calls `test.setTimeout(...)` (a 1-minute hold, expired by
-  a job every 5 s, plus the page's own refresh).
-- Artifacts: `e2e/results/` (video per test; trace and screenshot for failed tests only) and `e2e/report/`, both git-ignored.
+- Search reads Elasticsearch, fed by outbox → Kafka → indexer: the new hotel showed up about 0.7 s after
+  `createStayHotel` returned. `book` reloads the results until it appears.
+- Search is sorted by price. `book` gives its hotel a nightly price of 100–499 MAD (varies per run), below the
+  cheapest seed room in Marrakech (720 MAD a night: `SeedCatalog`'s "Chambre Twin" 600 × 3-star factor 1.00 ×
+  Marrakech factor 1.20; weekend nights +20 %) and below the other test hotels (850 MAD, retired after their test),
+  and sets only the maximum-price filter at that price. The minimum is checked by the API after paging, so a page can come back empty with
+  `hasMore: true`, and the page then shows "Aucun hôtel" without "load more".
+- The API caches hotel pages for 30 s with no invalidation: right after a hold or an expiry a reload can still show
+  the old availability. `sold-out` and `expired` reload until the page agrees (up to 60 s / 45 s).
+- The hold page never shows 00:00: when the countdown ends, the held layout is replaced by the expired state.
+  Focus moves to the expired heading only if it was in the payment form, so `expired` clicks the card field first.
+- Default test timeout 60 s; `expired` sets 180 s (1-minute hold, expiry job every 5 s, email sender every 5 s).
+- Artifacts: `e2e/results/` (video per test; trace and screenshot for failed tests only) and `e2e/report/`, both
+  git-ignored.
