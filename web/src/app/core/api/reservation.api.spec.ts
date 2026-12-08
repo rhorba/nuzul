@@ -9,6 +9,7 @@ import {
   RESERVATION_TIMEOUT_MS,
   ReservationApi,
   ReservationFailure,
+  toCancelledReservation,
   toConfirmedReservation,
   toHeldReservation,
   toReservationDetail,
@@ -19,6 +20,7 @@ import { ApiContractError } from './search.api';
 
 const held = { id: 'r-1', status: 'HELD' as const, holdExpiresAt: '2026-12-06T10:10:00Z', totalMad: 1600.5 };
 const confirmed = { id: 'r-1', status: 'CONFIRMED' as const, totalMad: 1600.5 };
+const cancelled = { id: 'r-1', status: 'CANCELLED' as const, refund: 'PENDING' as const, refundMad: 1600.5 };
 const detail = {
   id: 'r-1',
   status: 'HELD' as const,
@@ -70,6 +72,25 @@ describe('reservation mapping', () => {
 
   it.each(['id', 'status', 'totalMad'] as const)('refuses a confirmation without %s', (field) => {
     expect(() => toConfirmedReservation({ ...confirmed, [field]: undefined })).toThrow(ApiContractError);
+  });
+
+  it.each(['NONE', 'PENDING', 'COMPLETED'] as const)('maps a cancellation with refund %s', (refund) => {
+    expect(toCancelledReservation({ ...cancelled, refund })).toEqual({ id: 'r-1', refund, refundMad: 1600.5 });
+  });
+
+  it.each(['HELD', 'CONFIRMED', 'EXPIRED', undefined])('refuses a cancellation whose status is %s', (status) => {
+    expect(() => toCancelledReservation({ ...cancelled, status: status as never })).toThrow(ApiContractError);
+  });
+
+  it.each(['id', 'refund', 'refundMad'] as const)('refuses a cancellation without %s', (field) => {
+    expect(() => toCancelledReservation({ ...cancelled, [field]: undefined })).toThrow(ApiContractError);
+  });
+
+  it('refuses a cancellation with an unknown refund or a refund that is not a number', () => {
+    expect(() => toCancelledReservation({ ...cancelled, refund: 'LATER' as never })).toThrow('"refund" missing');
+    expect(() => toCancelledReservation({ ...cancelled, refundMad: '1600.50' as never })).toThrow(
+      '"refundMad" missing',
+    );
   });
 
   it('maps a reservation, a missing freeUntil as null', () => {
@@ -227,6 +248,7 @@ describe('ReservationApi', () => {
       ['hold', '/api/v1/reservations', (a: ReservationApi) => a.hold(request, 'key-1')],
       ['confirm', '/api/v1/reservations/r-1/confirm', (a: ReservationApi) => a.confirm('r-1', 'tok_visa')],
       ['get', '/api/v1/reservations/r-1', (a: ReservationApi) => a.get('r-1')],
+      ['cancel', '/api/v1/reservations/r-1/cancel', (a: ReservationApi) => a.cancel('r-1')],
       ['list', '/api/v1/reservations?scope=past&page=0&size=20', (a: ReservationApi) => a.list('past', 0)],
     ] as const)('gives up on %s after the timeout, as unavailable, cancelling the request', (_, path, call) => {
       vi.useFakeTimers();
@@ -266,6 +288,45 @@ describe('ReservationApi', () => {
     const expired = firstValueFrom(api.confirm('r-1', 'tok_visa'));
     http.expectOne('/api/v1/reservations/r-1/confirm').flush({ code: 'HOLD_EXPIRED' }, { status: 410, statusText: 'Gone' });
     expect(await expired).toEqual({ ok: false, failure: 'expired' });
+  });
+
+  it('cancels with an empty POST and maps the outcome, with the Date header', async () => {
+    const result = firstValueFrom(api.cancel('r/1'));
+    const req = http.expectOne('/api/v1/reservations/r%2F1/cancel');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    req.flush({ ...cancelled, refund: 'COMPLETED' }, { headers: { Date: 'Sun, 06 Dec 2026 10:00:00 GMT' } });
+    expect(await result).toEqual({
+      ok: true,
+      value: { id: 'r-1', refund: 'COMPLETED', refundMad: 1600.5 },
+      serverDate: 'Sun, 06 Dec 2026 10:00:00 GMT',
+    });
+  });
+
+  it.each<[number, string | null, ReservationFailure]>([
+    [404, 'RESERVATION_NOT_FOUND', 'not-found'],
+    [410, 'HOLD_EXPIRED', 'expired'],
+    [409, 'CONCURRENT_UPDATE', 'unavailable'],
+    [401, null, 'unauthorized'],
+    [400, 'VALIDATION_FAILED', 'invalid'],
+    [500, null, 'unavailable'],
+    [503, null, 'unavailable'],
+  ])('resolves a refused cancel (%i %s) to %s', async (statusCode, code, failure) => {
+    const result = firstValueFrom(api.cancel('r-1'));
+    http
+      .expectOne('/api/v1/reservations/r-1/cancel')
+      .flush(code ? { code } : null, { status: statusCode, statusText: 'Refused' });
+    expect(await result).toEqual({ ok: false, failure });
+  });
+
+  it('resolves a cancel lost to the network, or with a malformed answer, to unavailable', async () => {
+    const lost = firstValueFrom(api.cancel('r-1'));
+    http.expectOne('/api/v1/reservations/r-1/cancel').error(new ProgressEvent('error'));
+    expect(await lost).toEqual({ ok: false, failure: 'unavailable' });
+
+    const malformed = firstValueFrom(api.cancel('r-1'));
+    http.expectOne('/api/v1/reservations/r-1/cancel').flush({ ...cancelled, refund: 'MAYBE' });
+    expect(await malformed).toEqual({ ok: false, failure: 'unavailable' });
   });
 
   it('reads one reservation', async () => {

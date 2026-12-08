@@ -7,6 +7,7 @@ import { ApiContractError } from './search.api';
 
 type HeldReservationResponse = components['schemas']['HeldReservation'];
 type ConfirmedResponse = components['schemas']['Confirmed'];
+type CancelledResponse = components['schemas']['Cancelled'];
 type ReservationDetailResponse = components['schemas']['ReservationDetail'];
 type ReservationListPageResponse = components['schemas']['ReservationListPage'];
 type ReservationListItemResponse = components['schemas']['ReservationListItem'];
@@ -33,6 +34,19 @@ export interface ConfirmedReservation {
   readonly id: string;
   readonly status: ReservationStatus;
   readonly totalMad: number;
+}
+
+/**
+ * Where the refund of a cancellation stands: NONE (nothing to refund), PENDING (the payment provider has not settled
+ * it yet; cancelling again asks it again) or COMPLETED.
+ */
+export type RefundStatus = 'NONE' | 'PENDING' | 'COMPLETED';
+
+/** The outcome of a cancel (or of its replay): the reservation is CANCELLED, refundMad 0 when nothing is refunded. */
+export interface CancelledReservation {
+  readonly id: string;
+  readonly refund: RefundStatus;
+  readonly refundMad: number;
 }
 
 /** One of the guest's reservations as stored. A HELD one past holdExpiresAt is still HELD: compare the time. */
@@ -114,6 +128,7 @@ export type ReservationResult<T> =
 export const RESERVATION_TIMEOUT_MS = 20_000;
 
 const STATUSES: readonly string[] = ['HELD', 'CONFIRMED', 'CANCELLED', 'EXPIRED'];
+const REFUNDS: readonly string[] = ['NONE', 'PENDING', 'COMPLETED'];
 
 function requireString(value: unknown, field: string, where: string): string {
   if (typeof value !== 'string' || value === '') {
@@ -176,6 +191,22 @@ export function toConfirmedReservation(response: ConfirmedResponse): ConfirmedRe
     id: requireString(response.id, 'id', where),
     status: requireStatus(response.status, where),
     totalMad: requireNumber(response.totalMad, 'totalMad', where),
+  };
+}
+
+export function toCancelledReservation(response: CancelledResponse): CancelledReservation {
+  const where = 'cancel';
+  const { refund } = response;
+  if (requireStatus(response.status, where) !== 'CANCELLED') {
+    throw new ApiContractError(`${where}: "status" is not CANCELLED`);
+  }
+  if (typeof refund !== 'string' || !REFUNDS.includes(refund)) {
+    throw new ApiContractError(`${where}: "refund" missing`);
+  }
+  return {
+    id: requireString(response.id, 'id', where),
+    refund,
+    refundMad: requireNumber(response.refundMad, 'refundMad', where),
   };
 }
 
@@ -324,6 +355,19 @@ export class ReservationApi {
         observe: 'response',
       }),
       toConfirmedReservation,
+    );
+  }
+
+  /**
+   * Cancels a CONFIRMED reservation; the server decides the refund. Safe to repeat: on one already cancelled it
+   * answers the current outcome and asks the provider again about a PENDING refund.
+   */
+  cancel(id: string): Observable<ReservationResult<CancelledReservation>> {
+    return settle(
+      this.http.post<CancelledResponse>(`${this.base}/v1/reservations/${encodeURIComponent(id)}/cancel`, null, {
+        observe: 'response',
+      }),
+      toCancelledReservation,
     );
   }
 

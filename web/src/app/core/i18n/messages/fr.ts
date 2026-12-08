@@ -184,6 +184,23 @@ export const fr = {
     unavailable: 'Votre réservation ne peut pas être affichée pour le moment. Réessayez dans un instant.',
     retry: 'Réessayer',
   },
+  cancel: {
+    open: 'Annuler la réservation',
+    heading: 'Annuler cette réservation ?',
+    free: 'Annulation gratuite : {{amount}} vous seront remboursés.',
+    nonRefundable: 'Cette réservation n’est pas remboursable : rien ne vous sera remboursé.',
+    keep: 'Garder la réservation',
+    confirm: 'Annuler la réservation',
+    cancelling: 'Annulation de votre réservation…',
+    unavailable:
+      'Impossible d’annuler pour le moment. Votre réservation reste inchangée, sauf avis contraire de notre part ; réessayez.',
+    refunded: '{{amount}} remboursés sur votre carte.',
+    refundPending: 'Votre remboursement de {{amount}} est en cours.',
+    noRefund: 'Aucun montant n’a été remboursé.',
+    checkRefund: 'Vérifier à nouveau le remboursement',
+    checking: 'Vérification de votre remboursement…',
+    checkUnavailable: 'Impossible de vérifier votre remboursement pour le moment. Réessayez.',
+  },
   hold: {
     heading: 'Finalisez votre réservation',
     checking: 'Vérification de votre réservation…',
