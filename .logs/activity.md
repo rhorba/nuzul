@@ -745,3 +745,11 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - Approach: read the shown month once, click exactly the needed number of times, wait for each month to render before the next click (only obvious fix, one helper in one specialist's area).
 - Result: web/e2e/support/ui.ts pickDay + shownMonth; branch fix/e2e-date-picker-race.
 - Verify: tsc -p e2e + eslint clean; 3 consecutive full local e2e runs 6 passed each (2.6m, 2.4m, 2.4m). Docker Desktop engine had stopped answering (500), restarted by the user before the runs.
+- [2026-12-08] CI on PR #23 (run 48136770020): api, web, images pass; e2e skipped (main only) → GREEN
+### [2026-12-08] [SHIP] — e2e date picker race fix
+- Summary: fix/e2e-date-picker-race (bebad67) pushed; PR #23 open, CI green. Main's e2e result to be checked after merge.
+- Status: complete
+- [2026-12-09] CI on main after PR #23 merge (run 48151665661): api, web, e2e pass (first green e2e on main); images CANCELLED: "Push web (amd64 + arm64)" hung 6 h to the job limit (same as run 48034194001 after #21). RED → fix.
+### [2026-12-09 09:14] [EXECUTE] — CI fix: web image build stage on the build platform
+- HANDOFF: Tester → DevOps/DevSecOps. Context: e2e fixed and green on main; images job hangs on the multi-arch web push. Need: stop the hang. Constraints: same image contents, no new tooling.
+- Root cause: web/Dockerfile build stage ran per target platform, so npm ci + ng build ran under QEMU for arm64 and sometimes hung. Fix: FROM --platform=$BUILDPLATFORM for the build stage (static output is architecture-independent); images job timeout-minutes 45.

@@ -1,5 +1,6 @@
-# Build stage
-FROM node:22-alpine AS build
+# Build stage: on the build machine's own platform. The output is static files, the same for every architecture;
+# building per target ran npm ci + ng build under QEMU for arm64, which hung the push step until the 6 h job limit.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
