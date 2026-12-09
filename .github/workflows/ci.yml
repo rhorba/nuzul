@@ -136,6 +136,7 @@ jobs:
     name: images — build + Trivy (+ push on main)
     needs: [api, web]
     runs-on: ubuntu-latest
+    timeout-minutes: 45 # a normal run takes ~5 min; a hung multi-arch build must fail fast, not after 6 h
     permissions:
       contents: read
       packages: write

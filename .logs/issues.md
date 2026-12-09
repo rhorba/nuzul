@@ -249,3 +249,8 @@
 - Tests: e2e 3 consecutive full runs, 6 passed ×3, 0 flaky; tsc -p e2e + eslint clean (web src unchanged: 601 Vitest tests as at 15:02)
 - Security: test helper only, no runtime code, no new dependency
 - Status: pass
+
+### [2026-12-09 09:14] [VERIFY] — web image native build stage + images job timeout
+- Tests: local buildx multi-arch build (linux/amd64 + linux/arm64, docker-container builder, no push): exit 0 in 155 s, build stage ran once on linux/amd64, only the nginx stage per arch; ci.yml parses (images timeout 45)
+- Security: same base images and contents; Trivy still scans the amd64 image in CI; no new dependency
+- Status: pass
