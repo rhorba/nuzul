@@ -203,3 +203,8 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 ### [2026-12-08 15:20] SESSION_END — 4.6 shipped as PR #22
 - Done: Playwright E2E (book, sold out, expired, smoke) on the prod web image via a same-origin proxy; CI job e2e on main; docs; CORS correction (same origin only, unused APP_CORS_ORIGIN removed). VERIFY: 3 consecutive green E2E runs, api 568+377 (98.39%), web 601 (99.74%).
 - Next: user merges PR #22 → watch the first e2e run on main (artifact e2e-report). Open: minPrice after-paging search bug, PrimeUI license badge, dev npm advisories, tzdata risk, ~15 old "E2E Riad" hotels active in the local DB; story 6.5 (v1.0 video).
+
+### [2026-12-09 09:45] SESSION_END — 4.6 complete, main green
+- Done: PR #22 (4.6 Playwright E2E + CI job + CORS doc correction), PR #23 (e2e date picker race found by the first main run), PR #24 (web image build stage on $BUILDPLATFORM + images timeout; the multi-arch push had hung 6 h twice). Main run 48270837657: api, web, e2e, images all green.
+- Pending: these log entries are uncommitted on main's working tree; commit them on the next story branch.
+- Next: minPrice-after-paging search bug (recommended), PrimeUI license badge, dev npm advisories, tzdata risk, ~15 old "E2E Riad" hotels in the local DB, story 6.5 (v1.0 video).

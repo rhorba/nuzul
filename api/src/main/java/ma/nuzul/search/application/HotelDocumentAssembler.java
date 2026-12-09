@@ -7,7 +7,8 @@ import java.time.YearMonth;
 import java.util.Map;
 import java.util.TreeMap;
 import ma.nuzul.catalog.HotelSnapshot;
-import ma.nuzul.inventory.MinPrices;
+import ma.nuzul.inventory.MonthPrices;
+import ma.nuzul.inventory.MonthlyPrices;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,14 +19,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class HotelDocumentAssembler {
 
-    /** Months of cheapest rates indexed, starting with the current month (the booking window is 180 days). */
+    /** Months of rates indexed, starting with the current month (the booking window is 180 days). */
     static final int MONTHS = 12;
 
-    private final MinPrices minPrices;
+    private final MonthlyPrices monthlyPrices;
     private final Clock clock;
 
-    public HotelDocumentAssembler(MinPrices minPrices, Clock clock) {
-        this.minPrices = minPrices;
+    public HotelDocumentAssembler(MonthlyPrices monthlyPrices, Clock clock) {
+        this.monthlyPrices = monthlyPrices;
         this.clock = clock;
     }
 
@@ -36,10 +37,14 @@ public class HotelDocumentAssembler {
         if (!hotel.active()) {
             throw new IllegalArgumentException("hotel " + hotel.id() + " is inactive and must not be indexed");
         }
-        Map<YearMonth, BigDecimal> byMonth = minPrices.byMonth(hotel.roomTypeIds(), LocalDate.now(clock), MONTHS);
-        var prices = new TreeMap<String, BigDecimal>();
+        Map<YearMonth, MonthPrices> byMonth = monthlyPrices.byMonth(hotel.roomTypeIds(), LocalDate.now(clock), MONTHS);
+        var minPrices = new TreeMap<String, BigDecimal>();
+        var maxPrices = new TreeMap<String, BigDecimal>();
         // YearMonth.toString is yyyy-MM for years 0000-9999, which is all the clock can produce here.
-        byMonth.forEach((month, price) -> prices.put(month.toString(), price));
+        byMonth.forEach((month, prices) -> {
+            minPrices.put(month.toString(), prices.min());
+            maxPrices.put(month.toString(), prices.max());
+        });
         return new HotelDocument(
                 hotel.id(),
                 hotel.name(),
@@ -48,6 +53,7 @@ public class HotelDocumentAssembler {
                 hotel.lon(),
                 hotel.stars(),
                 hotel.amenities(),
-                prices);
+                minPrices,
+                maxPrices);
     }
 }

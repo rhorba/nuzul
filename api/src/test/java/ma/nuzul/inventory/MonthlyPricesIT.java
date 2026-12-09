@@ -16,17 +16,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Story 3.2: the cheapest rate per month for the search index, through the grouped SQL on real Postgres. Rates are
+ * Story 3.2: the cheapest and the dearest rate per month for the search index, through the grouped SQL on real Postgres. Rates are
  * inserted directly (rate is not partitioned and has no window check in SQL), on fresh room types: no cleanup.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
-class MinPricesIT {
+class MonthlyPricesIT {
 
     private static final LocalDate FROM = LocalDate.of(2027, 1, 15);
 
     @Autowired
-    MinPrices minPrices;
+    MonthlyPrices monthlyPrices;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -35,12 +35,16 @@ class MinPricesIT {
         return new ReserveFixtures(jdbc).roomType("owner-" + UUID.randomUUID());
     }
 
+    private static MonthPrices prices(String min, String max) {
+        return new MonthPrices(new BigDecimal(min), new BigDecimal(max));
+    }
+
     private void rate(UUID roomTypeId, LocalDate night, String price) {
         new ReserveFixtures(jdbc).rate(roomTypeId, night, price);
     }
 
     @Test
-    void cheapestRatePerMonthAcrossTheGivenRoomTypes() {
+    void cheapestAndDearestRatePerMonthAcrossTheGivenRoomTypes() {
         UUID a = roomType();
         UUID b = roomType();
         UUID notAsked = roomType();
@@ -53,12 +57,12 @@ class MinPricesIT {
         rate(a, LocalDate.of(2027, 4, 1), "2.00"); // outside the 3-month window
         rate(notAsked, LocalDate.of(2027, 1, 20), "9.99"); // a room type not asked for
 
-        Map<YearMonth, BigDecimal> byMonth = minPrices.byMonth(List.of(a, b), FROM, 3);
+        Map<YearMonth, MonthPrices> byMonth = monthlyPrices.byMonth(List.of(a, b), FROM, 3);
 
         assertThat(byMonth)
                 .isEqualTo(Map.of(
-                        YearMonth.of(2027, 1), new BigDecimal("250.50"),
-                        YearMonth.of(2027, 2), new BigDecimal("400.00")));
+                        YearMonth.of(2027, 1), prices("250.50", "300.00"),
+                        YearMonth.of(2027, 2), prices("400.00", "450.00")));
     }
 
     @Test
@@ -67,15 +71,25 @@ class MinPricesIT {
         rate(a, LocalDate.of(2027, 2, 28), "100.00");
         rate(a, LocalDate.of(2027, 3, 1), "50.00");
 
-        assertThat(minPrices.byMonth(List.of(a), LocalDate.of(2027, 2, 1), 2))
+        assertThat(monthlyPrices.byMonth(List.of(a), LocalDate.of(2027, 2, 1), 2))
                 .isEqualTo(Map.of(
-                        YearMonth.of(2027, 2), new BigDecimal("100.00"),
-                        YearMonth.of(2027, 3), new BigDecimal("50.00")));
+                        YearMonth.of(2027, 2), prices("100.00", "100.00"),
+                        YearMonth.of(2027, 3), prices("50.00", "50.00")));
+    }
+
+    @Test
+    void pricesComeBackExactNotRoundedThroughADouble() {
+        UUID a = roomType();
+        rate(a, LocalDate.of(2027, 2, 1), "0.10");
+        rate(a, LocalDate.of(2027, 2, 2), "99999.99");
+
+        assertThat(monthlyPrices.byMonth(List.of(a), LocalDate.of(2027, 2, 1), 1))
+                .isEqualTo(Map.of(YearMonth.of(2027, 2), prices("0.10", "99999.99")));
     }
 
     @Test
     void roomTypesWithoutRatesOrNoRoomTypesGiveAnEmptyMap() {
-        assertThat(minPrices.byMonth(List.of(roomType()), FROM, 6)).isEmpty();
-        assertThat(minPrices.byMonth(List.of(), FROM, 6)).isEmpty();
+        assertThat(monthlyPrices.byMonth(List.of(roomType()), FROM, 6)).isEmpty();
+        assertThat(monthlyPrices.byMonth(List.of(), FROM, 6)).isEmpty();
     }
 }

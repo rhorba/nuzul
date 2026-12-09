@@ -34,7 +34,7 @@ import org.springframework.stereotype.Service;
  *       NUMERIC stay total, only for room types free and priced every night.
  *   <li><b>Filter.</b> Per priced room type, {@code nightly = total / (nights * rooms)} to cents, half-up; only room
  *       types with {@code minPrice <= nightly <= maxPrice} (inclusive, each bound optional) stay. The index only
- *       pre-filtered on the month's cheapest rate, so this is the exact check.
+ *       pre-filtered on the months' cheapest and dearest rates, so this is the exact check.
  *   <li><b>Pick.</b> Per hotel, the in-range room type with the lowest total (on a tie, the first in catalog order,
  *       which is ascending id): a hotel whose cheapest room is under {@code minPrice} still shows with a pricier room
  *       in range. A hotel with none is dropped, so a page can be short; {@code hasMore} still reflects the candidate

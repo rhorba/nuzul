@@ -236,7 +236,7 @@
 - security doc ("CORS allows only the SPA origin"), .env.example and devops doc name it; no Java code applies it. Same-origin deployments (ingress, ng serve proxy, e2e proxy) are unaffected; an absolute WEB_API_BASE_URL on another origin cannot work. Decision pending with the user.
 
 ### [2026-12-08] [ISSUE] — Search minPrice filtered after paging (found by 4.6 B2)
-- GET /api/v1/search?city=Marrakech&minPrice=… returned {items: [], hasMore: true} when cheaper hotels filled page 1; the web shows "Aucun hôtel ne correspond à ces filtres" with no load more, so matching hotels on later pages are unreachable. Not fixed in 4.6 (E2E uses maxPrice only); needs its own bug fix. Status: open.
+- GET /api/v1/search?city=Marrakech&minPrice=… returned {items: [], hasMore: true} when cheaper hotels filled page 1; the web shows "Aucun hôtel ne correspond à ces filtres" with no load more, so matching hotels on later pages are unreachable. Not fixed in 4.6 (E2E uses maxPrice only); needs its own bug fix. Status: open → RESOLVED 2026-12-09 (branch fix/search-min-price-paging: ES min-price pre-filter on maxPriceByMonth; web offers "load more" on an empty page with hasMore; book E2E uses min+max again).
 - [2026-12-08] RESOLVED in 4.6 B3 (user decision: fix docs): same-origin only documented in security/devops/system-design docs; unused app.cors-origin and APP_CORS_ORIGIN removed.
 
 ### [2026-12-08 15:02] [VERIFY] — 4.6 Playwright E2E (B1–B3): specs, CI job, docs, CORS setting removal
@@ -254,3 +254,13 @@
 - Tests: local buildx multi-arch build (linux/amd64 + linux/arm64, docker-container builder, no push): exit 0 in 155 s, build stage ran once on linux/amd64, only the nginx stage per arch; ci.yml parses (images timeout 45)
 - Security: same base images and contents; Trivy still scans the amd64 image in CI; no new dependency
 - Status: pass
+
+### [2026-12-09 17:30] [VERIFY] — Search minPrice fix (B1 API + index, B2 web + docs)
+- Tests: API verify (B1, no API change since) 583 unit + 387 IT passed; web ng test all passed (604, incl. 4 new search page tests); eslint clean; tsc -p e2e OK; E2E 4 runs on rebuilt jar + web image: run 1 book failed at Keycloak sign-in (#username fill 15 s timeout, before any search step), then 3 consecutive green (incl. one from a cold restart) — 6/6 each.
+- Live index: startup mapping upgrade added maxPriceByMonth to the existing local index (verified via _mapping).
+- Security: npm audit --omit=dev 0 vulnerabilities; no new endpoints, inputs or auth changes; ES query built with the typed client (no string concatenation).
+- Status: pass
+
+### [2026-12-09 17:30] [ISSUE] — E2E sign-in flake: Keycloak login form not shown within 15 s (low)
+- Seen once locally (book, first test after stack-up); not reproduced on a cold restart. CI retries once. Watch; if it recurs, give signIn's #username fill a longer timeout. Status: open (watch).
+- Open low from B2 quality review: e2e revealHotel settles only on list growth, so an empty page with hasMore would stall to the toPass timeout (unlikely with PRICE..PRICE).

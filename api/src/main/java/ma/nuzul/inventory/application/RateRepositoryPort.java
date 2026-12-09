@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import ma.nuzul.inventory.MonthPrices;
 import ma.nuzul.inventory.domain.RateChange;
 
 /**
@@ -28,10 +29,10 @@ public interface RateRepositoryPort {
     PricedNights priceNights(UUID roomTypeId, LocalDate checkIn, LocalDate checkOut);
 
     /**
-     * The lowest price per calendar month over the given room types' nights in [from, toExclusive); months with no
-     * rate are absent.
+     * The lowest and the highest price per calendar month over the given room types' nights in [from, toExclusive);
+     * months with no rate are absent.
      */
-    Map<YearMonth, BigDecimal> minPriceByMonth(Collection<UUID> roomTypeIds, LocalDate from, LocalDate toExclusive);
+    Map<YearMonth, MonthPrices> priceRangeByMonth(Collection<UUID> roomTypeIds, LocalDate from, LocalDate toExclusive);
 
     record PricedNights(int nights, BigDecimal totalMad, boolean allRefundable, int maxFreeCancelHours) {}
 }

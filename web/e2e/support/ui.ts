@@ -76,19 +76,23 @@ export async function searchFromHome(page: Page, city: string, checkIn: string, 
 }
 
 /**
- * Sets the search page's maximum price filter (MAD per night per room). Only the maximum: it is applied by the search
- * index before paging, so cheaper-than-max hotels come first; a minimum is checked after paging and can leave a page
- * empty while more pages exist (see README).
+ * Sets the search page's price filters (MAD per night per room), minimum first. Both are applied by the search index
+ * before paging (the minimum against each stay month's dearest rate) and checked exactly by the API.
  */
-export async function filterMaxPrice(page: Page, price: number): Promise<void> {
+export async function filterPrice(page: Page, min: number, max: number): Promise<void> {
   const toggle = page.getByRole('button', { name: 'Afficher les filtres' });
   if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
     await toggle.click();
   }
-  const input = page.getByRole('spinbutton', { name: 'Maximum', exact: true });
-  await input.click();
-  await input.pressSequentially(String(price));
-  await expect(page).toHaveURL((url) => url.searchParams.get('maxPrice') === String(price));
+  for (const [label, param, price] of [
+    ['Minimum', 'minPrice', min],
+    ['Maximum', 'maxPrice', max],
+  ] as const) {
+    const input = page.getByRole('spinbutton', { name: label, exact: true });
+    await input.click();
+    await input.pressSequentially(String(price));
+    await expect(page).toHaveURL((url) => url.searchParams.get(param) === String(price));
+  }
 }
 
 /**

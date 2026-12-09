@@ -102,3 +102,7 @@
 - Scope per docs: test-strategy E2E row (search → hold → confirm → Mailpit email; sold out; hold expired) against a prod build + compose stack; devops doc: E2E job on main only, upload trace + video.
 - Known: realm users guest@nuzul.local (GUEST) and admin@nuzul.local (GUEST + HOTEL_ADMIN); hold length APP_HOLD_MINUTES (minutes); tokens in memory (each test signs in through Keycloak).
 - Env vars: E2E_BASE_URL, E2E_API_URL, E2E_MAILPIT_URL, E2E_GUEST_USER/PASSWORD, E2E_ADMIN_USER/PASSWORD (local demo values from the realm import) → .env.example.
+
+### [2026-12-09] [UNDERSTAND] — search minPrice after paging (bug fix)
+- Track: Standard (search API + ES index + web results page). Branch fix/search-min-price-paging. No new env vars.
+- Cause: ES sorts candidates by the check-in month's CHEAPEST rate and cannot pre-filter minPrice (a hotel whose cheapest room is under min may have a pricier room in range); SearchService drops out-of-range room types after paging. With minPrice set, the first candidate pages are cheap hotels that are all dropped → items [] with hasMore true; the web shows "Aucun hôtel" and no load more when items is empty, so later matching hotels are unreachable.

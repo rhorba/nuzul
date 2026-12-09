@@ -42,6 +42,12 @@ Elasticsearch outage without failing the guest app.
 - Postgres then decides for that page only, in two batched queries: room types that fit (`capacity × rooms ≥ guests`) and
   exact NUMERIC stay totals for those free and priced every night of [checkIn, checkOut). The exact min/max nightly
   filter runs on those totals; each hotel shows its cheapest in-range room type. A page can therefore come back short.
+- *As built (search minPrice fix):* a coarse min-price pre-filter too: a hotel stays a candidate if some month the
+  nights touch has a dearest rate (`maxPriceByMonth`) ≥ minPrice − half a cent — a stay's average nightly price can
+  never exceed its dearest night. Documents indexed before `maxPriceByMonth` existed (no max for any stay month, but a
+  min) stay candidates until reindexed. Before this, minPrice ran only after paging, so cheaper hotels could fill a
+  page that then came back empty with `hasMore`. The web app still handles an empty page with `hasMore` by offering
+  "load more".
 - A Resilience4j `search` breaker sits in the Elasticsearch adapter (the application only sees
   `SearchUnavailableException`). Unreachable cluster, a 1 s per-search timeout, 429/5xx and a missing alias count as
   outages; slow calls (≥ 500 ms, must stay below the timeout) count too; other errors are bugs and never open it.

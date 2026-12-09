@@ -111,8 +111,8 @@ class ReindexIT {
                         .with(admin(owner)))
                 .andExpect(status().isOk());
         // A stale document for the retired hotel in the live index: the rebuilt index must not carry it over.
-        index.upsert(
-                new HotelDocument(UUID.fromString(retiredId), "Dar Fes", "Fes", null, null, null, List.of(), Map.of()));
+        index.upsert(new HotelDocument(
+                UUID.fromString(retiredId), "Dar Fes", "Fes", null, null, null, List.of(), Map.of(), Map.of()));
         List<String> before = aliasedIndices();
         int activeHotels = jdbc.queryForObject("SELECT count(*) FROM hotel WHERE status = 'ACTIVE'", Integer.class);
 

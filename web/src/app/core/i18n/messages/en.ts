@@ -59,6 +59,7 @@ export const en: Messages = {
     countMany: '{{count}} hotels',
     countMore: '{{count}} hotels shown, more available',
     none: 'No hotels',
+    noneYet: 'No hotels on this page, more available',
     list: 'Available hotels',
     invalidStay: 'This search cannot be run.',
     backHome: 'Start again from the home page',

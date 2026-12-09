@@ -47,7 +47,7 @@
               }
               @case ('ready') {
                 @if (state().items.length === 0) {
-                  {{ 'results.none' | transloco }}
+                  {{ (state().hasMore ? 'results.noneYet' : 'results.none') | transloco }}
                 } @else if (state().hasMore) {
                   {{ 'results.countMore' | transloco: { count: state().items.length } }}
                 } @else if (state().items.length === 1) {
@@ -102,7 +102,8 @@
               </ul>
             }
             @case ('ready') {
-              @if (state().items.length === 0) {
+              <!-- An empty page with more behind it (the API re-checks exact prices and availability per page) offers "load more", not "no hotel". -->
+              @if (state().items.length === 0 && !state().hasMore) {
                 <div class="empty">
                   <p>
                     {{ (filtered() ? 'results.emptyWithFilters' : 'results.empty') | transloco }}
@@ -119,18 +120,20 @@
                   }
                 </div>
               } @else {
-                <ul
-                  class="results-list"
-                  aria-busy="false"
-                  [attr.aria-label]="'results.list' | transloco"
-                >
-                  @for (hotel of state().items; track hotel.hotelId; let i = $index) {
-                    <!-- tabindex -1: focus target after "load more" (see focusResult), not a tab stop. -->
-                    <li [id]="'result-' + i" tabindex="-1">
-                      <app-hotel-card [hotel]="hotel" [criteria]="q.criteria" />
-                    </li>
-                  }
-                </ul>
+                @if (state().items.length > 0) {
+                  <ul
+                    class="results-list"
+                    aria-busy="false"
+                    [attr.aria-label]="'results.list' | transloco"
+                  >
+                    @for (hotel of state().items; track hotel.hotelId; let i = $index) {
+                      <!-- tabindex -1: focus target after "load more" (see focusResult), not a tab stop. -->
+                      <li [id]="'result-' + i" tabindex="-1">
+                        <app-hotel-card [hotel]="hotel" [criteria]="q.criteria" />
+                      </li>
+                    }
+                  </ul>
+                }
 
                 @if (state().more === 'error') {
                   <p-message class="more-error" severity="warn" size="small">{{

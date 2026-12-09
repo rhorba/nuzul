@@ -244,6 +244,7 @@ class HotelSearchIndexIT {
                 .containsEntry("amenities", List.of("wifi", "pool"))
                 .containsEntry("location", Map.of("lat", 31.6295, "lon", -7.9811));
         assertThat(source.get("minPriceByMonth")).isEqualTo(Map.of(DECEMBER, 850.50));
+        assertThat(source.get("maxPriceByMonth")).isEqualTo(Map.of(DECEMBER, 850.50));
     }
 
     @Test
@@ -252,8 +253,8 @@ class HotelSearchIndexIT {
         var first = hotel("Riad Atlas", 31.6295, -7.9811, 4, Map.of(DECEMBER, new BigDecimal("850.00")));
         index.upsert(first);
 
-        var second =
-                new HotelDocument(first.id(), "Riad Atlas & Spa", "Marrakech", null, null, null, List.of(), Map.of());
+        var second = new HotelDocument(
+                first.id(), "Riad Atlas & Spa", "Marrakech", null, null, null, List.of(), Map.of(), Map.of());
         index.upsert(second);
 
         Map<String, Object> source = get(first.id());
@@ -312,6 +313,98 @@ class HotelSearchIndexIT {
                 .extracting(Hit::id)
                 .containsExactly(cheap.id().toString());
     }
+
+    @Test
+    void ensureAliasExistsBringsAnIndexWithTheOlderMappingUpToDateIdempotently() throws IOException {
+        String old = alias + "-20000101-000000-000";
+        client.indices()
+                .create(c -> c.index(old)
+                        .withJson(new StringReader(MAPPING_BEFORE_MAX_PRICES))
+                        .aliases(alias, a -> a.isWriteIndex(true)));
+        var hotel = new HotelDocument(
+                UUID.randomUUID(),
+                "Riad Atlas",
+                "Marrakech",
+                null,
+                null,
+                null,
+                List.of(),
+                Map.of(DECEMBER, new BigDecimal("300.00")),
+                Map.of(DECEMBER, new BigDecimal("900.00")));
+        assertThatThrownBy(() -> client.index(i ->
+                        i.index(alias).id(hotel.id().toString()).document(ElasticsearchHotelSearchIndex.source(hotel))))
+                .isInstanceOf(ElasticsearchException.class)
+                .hasMessageContaining("strict_dynamic_mapping_exception");
+
+        index.ensureAliasExists();
+        index.ensureAliasExists(); // a second start: nothing left to add, still fine
+
+        index.upsert(hotel);
+        assertThat(adapter().aliasedIndices()).containsExactly(old); // updated in place, not replaced
+        assertThat(get(hotel.id()).get("maxPriceByMonth")).isEqualTo(Map.of(DECEMBER, 900.00));
+        var mapping = client.indices().getMapping(g -> g.index(old)).get(old).mappings();
+        assertThat(mapping.properties()
+                        .get("maxPriceByMonth")
+                        .object()
+                        .properties()
+                        .get(DECEMBER)
+                        .isScaledFloat())
+                .isTrue();
+        assertThat(mapping.dynamicTemplates()).extracting(t -> t.name()).contains("month_prices", "month_max_prices");
+        // Still strict: anything else is refused.
+        assertThatThrownBy(() -> client.index(i -> i.index(alias)
+                        .id(UUID.randomUUID().toString())
+                        .document(Map.of("id", "x", "name", "x", "city", "x", "rating", 9))))
+                .isInstanceOf(ElasticsearchException.class)
+                .hasMessageContaining("strict_dynamic_mapping_exception");
+    }
+
+    @Test
+    void anUpsertRefusedByAStaleMappingUpdatesItAndSucceedsWithoutAStartupUpdate() throws IOException {
+        // The startup update never ran (Elasticsearch was down then), or an older instance swapped this index in.
+        String old = alias + "-20000101-000000-000";
+        client.indices()
+                .create(c -> c.index(old)
+                        .withJson(new StringReader(MAPPING_BEFORE_MAX_PRICES))
+                        .aliases(alias, a -> a.isWriteIndex(true)));
+        var hotel = new HotelDocument(
+                UUID.randomUUID(),
+                "Riad Atlas",
+                "Marrakech",
+                null,
+                null,
+                null,
+                List.of(),
+                Map.of(DECEMBER, new BigDecimal("300.00")),
+                Map.of(DECEMBER, new BigDecimal("900.00")));
+
+        index.upsert(hotel);
+
+        assertThat(adapter().aliasedIndices()).containsExactly(old);
+        assertThat(get(hotel.id()).get("maxPriceByMonth")).isEqualTo(Map.of(DECEMBER, 900.00));
+        var mapping = client.indices().getMapping(g -> g.index(old)).get(old).mappings();
+        assertThat(mapping.properties()).containsKey("maxPriceByMonth");
+        assertThat(mapping.dynamicTemplates()).extracting(t -> t.name()).contains("month_max_prices");
+    }
+
+    /** search/hotels-mapping.json as deployed before maxPriceByMonth existed. */
+    private static final String MAPPING_BEFORE_MAX_PRICES = """
+            {"mappings": {
+              "dynamic": "strict",
+              "dynamic_templates": [{"month_prices": {
+                "path_match": "minPriceByMonth.*", "match_pattern": "regex", "match": "^[0-9]{4}-[0-9]{2}$",
+                "mapping": {"type": "scaled_float", "scaling_factor": 100}}}],
+              "properties": {
+                "id": {"type": "keyword"},
+                "name": {"type": "text", "fields": {"keyword": {"type": "keyword", "ignore_above": 256}}},
+                "city": {"type": "keyword"},
+                "location": {"type": "geo_point"},
+                "stars": {"type": "byte"},
+                "amenities": {"type": "keyword"},
+                "minPriceByMonth": {"type": "object", "dynamic": true}
+              }
+            }}
+            """;
 
     @Test
     void strictMappingRejectsAnUnknownField() {
@@ -376,9 +469,18 @@ class HotelSearchIndexIT {
         return client.exists(e -> e.index(alias).id(id.toString())).value();
     }
 
+    /** One rate per month: the cheapest and the dearest are the same. */
     private static HotelDocument hotel(
-            String name, Double lat, Double lon, Integer stars, Map<String, BigDecimal> minPriceByMonth) {
+            String name, Double lat, Double lon, Integer stars, Map<String, BigDecimal> priceByMonth) {
         return new HotelDocument(
-                UUID.randomUUID(), name, "Marrakech", lat, lon, stars, List.of("wifi", "pool"), minPriceByMonth);
+                UUID.randomUUID(),
+                name,
+                "Marrakech",
+                lat,
+                lon,
+                stars,
+                List.of("wifi", "pool"),
+                priceByMonth,
+                priceByMonth);
     }
 }

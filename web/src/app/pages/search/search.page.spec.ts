@@ -303,6 +303,58 @@ describe('SearchResultsPage', () => {
       expect(api.last().criteria).toMatchObject({ stars: [], amenities: [] });
       expect(api.last().criteria.minPrice).toBeUndefined();
     });
+
+    it('offers the next page instead of "no hotels" when a page is empty but more exist', async () => {
+      await open(`/search?${STAY}&minPrice=900`);
+      await answer(api.last(), page([], { hasMore: true }));
+      expect(status()).toBe('No hotels on this page, more available');
+      expect(el().querySelector('.empty')).toBeNull();
+      expect(el().querySelector('app-hotel-card')).toBeNull();
+
+      button('.load-more').click();
+      await stable();
+      expect(api.last().page).toBe(1);
+      await answer(api.last(), page(hotels(2, 40), { page: 1 }));
+      expect(cards()).toEqual(['Hotel 40', 'Hotel 41']);
+      expect(status()).toBe('2 hotels');
+      expect(el().querySelector('.load-more')).toBeNull();
+      expect(document.activeElement?.id).toBe('result-0');
+    });
+
+    it('keeps offering more across consecutive empty pages and gives focus back to the button', async () => {
+      await open(`/search?${STAY}&minPrice=900`);
+      await answer(api.last(), page([], { hasMore: true }));
+      button('.load-more').click();
+      await stable();
+      await answer(api.last(), page([], { page: 1, hasMore: true }));
+      expect(status()).toBe('No hotels on this page, more available');
+      expect(el().querySelector('.empty')).toBeNull();
+      expect(document.activeElement).toBe(button('.load-more'));
+
+      button('.load-more').click();
+      await stable();
+      expect(api.last().page).toBe(2);
+      await answer(api.last(), page(hotels(1, 60), { page: 2 }));
+      expect(cards()).toEqual(['Hotel 60']);
+      expect(document.activeElement?.id).toBe('result-0');
+    });
+
+    it('says "no hotels" once the last page is also empty', async () => {
+      await open(`/search?${STAY}&minPrice=900`);
+      await answer(api.last(), page([], { hasMore: true }));
+      button('.load-more').click();
+      await stable();
+      await answer(api.last(), page([], { page: 1 }));
+      expect(status()).toBe('No hotels');
+      expect(text(el().querySelector('.empty'))).toContain('No hotel matches these filters.');
+      expect(el().querySelector('.load-more')).toBeNull();
+    });
+
+    it('announces the empty page with more in French', async () => {
+      await open(`/search?${STAY}`, 'fr');
+      await answer(api.last(), page([], { hasMore: true }));
+      expect(status()).toBe('Aucun hôtel sur cette page, d’autres sont disponibles');
+    });
   });
 
   describe('errors', () => {

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import ma.nuzul.inventory.MonthPrices;
 import ma.nuzul.inventory.domain.RateChange;
 
 /**
@@ -22,7 +23,7 @@ class InMemoryRateRepository implements RateRepositoryPort {
 
     final Map<UUID, Map<LocalDate, Row>> rows = new TreeMap<>();
     int upsertCalls;
-    int minPriceCalls;
+    int priceRangeCalls;
 
     void seed(UUID roomTypeId, LocalDate night, Row row) {
         rows.computeIfAbsent(roomTypeId, k -> new TreeMap<>()).put(night, row);
@@ -62,14 +63,18 @@ class InMemoryRateRepository implements RateRepositoryPort {
     }
 
     @Override
-    public Map<YearMonth, BigDecimal> minPriceByMonth(
+    public Map<YearMonth, MonthPrices> priceRangeByMonth(
             Collection<UUID> roomTypeIds, LocalDate from, LocalDate toExclusive) {
-        minPriceCalls++;
-        Map<YearMonth, BigDecimal> byMonth = new TreeMap<>();
+        priceRangeCalls++;
+        Map<YearMonth, MonthPrices> byMonth = new TreeMap<>();
         for (UUID roomTypeId : roomTypeIds) {
             rows.getOrDefault(roomTypeId, Map.of()).forEach((night, row) -> {
                 if (!night.isBefore(from) && night.isBefore(toExclusive)) {
-                    byMonth.merge(YearMonth.from(night), row.priceMad(), BigDecimal::min);
+                    byMonth.merge(
+                            YearMonth.from(night),
+                            new MonthPrices(row.priceMad(), row.priceMad()),
+                            (a, b) -> new MonthPrices(
+                                    a.min().min(b.min()), a.max().max(b.max())));
                 }
             });
         }

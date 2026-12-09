@@ -30,7 +30,8 @@ import ma.nuzul.catalog.HotelSnapshot;
 import ma.nuzul.catalog.HotelSnapshots;
 import ma.nuzul.catalog.RoomTypeChanged;
 import ma.nuzul.inventory.HotelPricesChanged;
-import ma.nuzul.inventory.MinPrices;
+import ma.nuzul.inventory.MonthPrices;
+import ma.nuzul.inventory.MonthlyPrices;
 import ma.nuzul.search.application.HotelDocument;
 import ma.nuzul.search.application.HotelDocumentAssembler;
 import ma.nuzul.search.application.HotelIndexSync;
@@ -54,11 +55,11 @@ class CatalogEventsListenerTest {
 
     private final IdempotentConsumer idempotentConsumer = mock(IdempotentConsumer.class);
     private final HotelSnapshots hotels = mock(HotelSnapshots.class);
-    private final MinPrices minPrices = mock(MinPrices.class);
+    private final MonthlyPrices monthlyPrices = mock(MonthlyPrices.class);
     private final HotelSearchIndex index = mock(HotelSearchIndex.class);
     private final CatalogEventsListener listener = new CatalogEventsListener(
             idempotentConsumer,
-            new HotelIndexSync(hotels, new HotelDocumentAssembler(minPrices, CLOCK), index),
+            new HotelIndexSync(hotels, new HotelDocumentAssembler(monthlyPrices, CLOCK), index),
             JsonMapper.builder().findAndAddModules().build());
 
     private final UUID hotelId = UUID.randomUUID();
@@ -96,8 +97,9 @@ class CatalogEventsListenerTest {
     void anActiveHotelIsReReadAndUpsertedWithItsMonthlyPrices(String type) {
         UUID eventId = UUID.randomUUID();
         when(hotels.find(hotelId)).thenReturn(Optional.of(snapshot(true)));
-        when(minPrices.byMonth(List.of(roomTypeId), LocalDate.of(2026, 11, 26), 12))
-                .thenReturn(Map.of(YearMonth.of(2026, 12), new BigDecimal("850.00")));
+        when(monthlyPrices.byMonth(List.of(roomTypeId), LocalDate.of(2026, 11, 26), 12))
+                .thenReturn(Map.of(
+                        YearMonth.of(2026, 12), new MonthPrices(new BigDecimal("850.00"), new BigDecimal("990.00"))));
         String payload = type.equals(RoomTypeChanged.TYPE)
                 ? "{\"roomTypeId\":\"%s\",\"hotelId\":\"%s\",\"occurredAt\":\"2026-11-24T10:00:00Z\"}"
                         .formatted(roomTypeId, hotelId)
@@ -115,7 +117,8 @@ class CatalogEventsListenerTest {
                         null,
                         4,
                         List.of("wifi"),
-                        Map.of("2026-12", new BigDecimal("850.00"))));
+                        Map.of("2026-12", new BigDecimal("850.00")),
+                        Map.of("2026-12", new BigDecimal("990.00"))));
         verify(index, never()).delete(any());
     }
 
@@ -127,7 +130,7 @@ class CatalogEventsListenerTest {
 
         verify(index).delete(hotelId);
         verify(index, never()).upsert(any());
-        verifyNoInteractions(minPrices);
+        verifyNoInteractions(monthlyPrices);
     }
 
     @Test
@@ -211,6 +214,6 @@ class CatalogEventsListenerTest {
         listener.onEvent(event(UUID.randomUUID(), HotelChanged.TYPE, hotelChanged()));
 
         verifyNoInteractions(hotels, index);
-        verify(minPrices, never()).byMonth(any(), any(), anyInt());
+        verify(monthlyPrices, never()).byMonth(any(), any(), anyInt());
     }
 }

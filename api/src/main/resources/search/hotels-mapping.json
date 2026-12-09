@@ -3,12 +3,21 @@
     "dynamic": "strict",
     "_meta": {
       "description": "Nuzul hotel search projection (story 3.2). Rebuilt from Postgres by reindex; never authoritative.",
-      "minPriceByMonth": "One scaled_float per yyyy-MM key (via the month_prices dynamic template) so a range filter on minPriceByMonth.2026-12 compares numbers. flattened would index values as keywords and compare them as strings."
+      "minPriceByMonth": "One scaled_float per yyyy-MM key (via the month_prices dynamic template) so a range filter on minPriceByMonth.2026-12 compares numbers. flattened would index values as keywords and compare them as strings.",
+      "maxPriceByMonth": "The dearest nightly rate per yyyy-MM key, mapped like minPriceByMonth (via the month_max_prices dynamic template): bounds the minPrice pre-filter. Added to live indices by a PUT _mapping at startup; documents indexed before it have none until the next reindex."
     },
     "dynamic_templates": [
       {
         "month_prices": {
           "path_match": "minPriceByMonth.*",
+          "match_pattern": "regex",
+          "match": "^[0-9]{4}-[0-9]{2}$",
+          "mapping": { "type": "scaled_float", "scaling_factor": 100 }
+        }
+      },
+      {
+        "month_max_prices": {
+          "path_match": "maxPriceByMonth.*",
           "match_pattern": "regex",
           "match": "^[0-9]{4}-[0-9]{2}$",
           "mapping": { "type": "scaled_float", "scaling_factor": 100 }
@@ -25,7 +34,8 @@
       "location": { "type": "geo_point" },
       "stars": { "type": "byte" },
       "amenities": { "type": "keyword" },
-      "minPriceByMonth": { "type": "object", "dynamic": true }
+      "minPriceByMonth": { "type": "object", "dynamic": true },
+      "maxPriceByMonth": { "type": "object", "dynamic": true }
     }
   }
 }

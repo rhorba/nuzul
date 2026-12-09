@@ -58,6 +58,7 @@ export const fr = {
     countMany: '{{count}} hôtels',
     countMore: '{{count}} hôtels affichés, d’autres sont disponibles',
     none: 'Aucun hôtel',
+    noneYet: 'Aucun hôtel sur cette page, d’autres sont disponibles',
     list: 'Hôtels disponibles',
     invalidStay: 'Cette recherche ne peut pas être lancée.',
     backHome: 'Recommencer depuis l’accueil',
