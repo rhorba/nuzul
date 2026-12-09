@@ -60,7 +60,7 @@ typed password and the Bearer tokens; both end up in `e2e/results/`, the HTML re
 
 | File | Flow | Time |
 |---|---|---|
-| `book.e2e.ts` | guest signs in, searches Marrakech from the home form, finds the run's hotel (max-price filter), reserves, pays with test card 4242…, sees the confirmation, the reservation under "À venir" and the confirmation email | ~20 s |
+| `book.e2e.ts` | guest signs in, searches Marrakech from the home form, finds the run's hotel (min and max price filter), reserves, pays with test card 4242…, sees the confirmation, the reservation under "À venir" and the confirmation email | ~20 s |
 | `sold-out.e2e.ts` | guest A has the hotel page open; guest B (admin account, also GUEST) holds the only room; A's Reserve shows the "just taken" notice and "Complet pour ces dates", no hold; B has one hold, A none | ~40 s |
 | `expired.e2e.ts` | guest holds the room, the countdown (≤ 01:01: the app reads server time from the whole-second Date header) runs out, the expired heading takes focus, the server says EXPIRED, the reservation is under "Passées et annulées", the expiry email arrives, the room is bookable again | ~80 s |
 | `smoke.e2e.ts` | sign-in, admin setup and Mailpit reachable | ~15 s |
@@ -92,7 +92,7 @@ out). The admin account's hold from `sold-out` expires a minute later, after the
   shared: match on something unique to the test (its `stay.hotelName`, which the API puts in every subject), not on
   time. `since` is only a coarse filter (widened by 30 s for clock skew). The guest's address is taken to be
   `E2E_GUEST_USER` (true for the demo realm).
-- `ui.ts`: `searchFromHome` (city select + PrimeNG range date picker), `filterMaxPrice`, `revealHotel` /
+- `ui.ts`: `searchFromHome` (city select + PrimeNG range date picker), `filterPrice`, `revealHotel` /
   `revealReservation` (click "load more" until a card shows, waiting for each page), `reservationsSection` /
   `reservationCard` / `loadWholeSection` (My reservations; a section only counts as loaded on a count or its empty
   text, never on a failure), `countdown` (hold page), `loosePattern` (text with Intl no-break spaces).
@@ -105,8 +105,9 @@ out). The admin account's hold from `sold-out` expires a minute later, after the
 - Search is sorted by price. `book` gives its hotel a nightly price of 100–499 MAD (varies per run), below the
   cheapest seed room in Marrakech (720 MAD a night: `SeedCatalog`'s "Chambre Twin" 600 × 3-star factor 1.00 ×
   Marrakech factor 1.20; weekend nights +20 %) and below the other test hotels (850 MAD, retired after their test),
-  and sets only the maximum-price filter at that price. The minimum is checked by the API after paging, so a page can come back empty with
-  `hasMore: true`, and the page then shows "Aucun hôtel" without "load more".
+  and sets both price filters to that price. The search index applies both bounds before paging (the minimum
+  against each stay month's dearest rate) and the API checks them exactly; if a page still comes back empty with
+  `hasMore: true`, the search page says so and offers "load more" instead of "Aucun hôtel".
 - The API caches hotel pages for 30 s with no invalidation: right after a hold or an expiry a reload can still show
   the old availability. `sold-out` and `expired` reload until the page agrees (up to 60 s / 45 s).
 - The hold page never shows 00:00: when the countdown ends, the held layout is replaced by the expired state.

@@ -23,6 +23,10 @@ reset the volume once: `docker compose down -v && docker compose up -d`.
 On `main` with green CI: bump the image tag in `deploy/helm/nuzul/values-prod.yaml`. Argo CD (already on the owner's k3s)
 syncs the release. A manual approval environment is required for prod.
 
+**Post-deploy steps.** After the first deploy that adds `maxPriceByMonth` (search minPrice fix), run
+`POST /api/v1/admin/search/reindex` once (PLATFORM_ADMIN): the app upgrades the live mapping itself, but documents
+indexed before have no max prices and stay unfiltered by minPrice until rebuilt (database doc §5).
+
 ## Runtime (k3s on OCI free tier, ARM64)
 | Component | How | Memory budget |
 |---|---|---|

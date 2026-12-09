@@ -113,9 +113,9 @@ CREATE INDEX email_outbox_due ON email_outbox (next_attempt_at) WHERE status = '
 They assert that the DB refuses bad writes: oversell, a negative reserved count, `check_out <= check_in`, a duplicate idempotency key, an unknown status.
 
 ## 5. Elasticsearch index `hotels`
-`{id, name(text+keyword), city(keyword), location(geo_point), stars, amenities(keyword[]), minPriceByMonth(object)}`.
-Strict mapping; `minPriceByMonth` keys are `yyyy-MM` (cheapest `rate.price_mad` per calendar month over the next 12
-months, as `scaled_float`). A projection, never authoritative: every write is rebuilt from Postgres.
+`{id, name(text+keyword), city(keyword), location(geo_point), stars, amenities(keyword[]), minPriceByMonth(object), maxPriceByMonth(object)}`.
+Strict mapping; `minPriceByMonth` / `maxPriceByMonth` keys are `yyyy-MM` (cheapest / dearest `rate.price_mad` per
+calendar month over the next 12 months, as `scaled_float`; one grouped query, `MonthlyPrices`). A projection, never authoritative: every write is rebuilt from Postgres.
 
 *As built (story 3.2):*
 - **Alias.** Reads and live writes use the alias `hotels` (`app.search.alias`); the concrete indices are
@@ -123,7 +123,11 @@ months, as `scaled_float`). A projection, never authoritative: every write is re
   `hotels` index; instead the indexer recreates the alias (`ensureAliasExists`) and retries once.
 - **Live sync.** Consumer `search-indexer` on `catalog-events` (`HotelChanged`, `RoomTypeChanged`,
   `HotelPricesChanged`, all keyed by hotel). It takes `hotelId` from the payload (never the key, never `occurredAt`),
-  re-reads `HotelSnapshots` + `MinPrices`, and upserts, or deletes when the hotel is gone or INACTIVE.
+  re-reads `HotelSnapshots` + `MonthlyPrices`, and upserts, or deletes when the hotel is gone or INACTIVE.
+- **Mapping upgrade (search minPrice fix).** At startup the app PUTs the file's mapping onto the live index when the
+  alias exists (adds `maxPriceByMonth`, idempotent); if Elasticsearch was down then, the first upsert refused with
+  `strict_dynamic_mapping_exception` re-applies it and retries once. Documents indexed before the upgrade have no
+  max prices until they are re-indexed: **run the reindex once after deploying this change.**
 - **Reindex.** `POST /api/v1/admin/search/reindex` (PLATFORM_ADMIN) — see architecture ADR-7. Single-flight via a
   session advisory lock `(hashtext('nuzul.search'), hashtext('reindex'))` on a dedicated connection (409
   `REINDEX_IN_PROGRESS`); keyset pages of 500 active hotels → bulk into a new index → one atomic `_aliases` request that

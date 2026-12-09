@@ -55,7 +55,9 @@ A new resource is not done until it has a row here.
 
 ## Public search (story 3.3)
 - `SearchIT`: anonymous 200 with exact NUMERIC totals and nightly prices, cheapest fitting room type, price order; sold-out night and too-big party drop the hotel; exact min/max; breaker forced open → 200 `degraded: true` from Postgres; every invalid parameter → 400 `VALIDATION_FAILED`, including raw values only Postgres would refuse (NUL, a year it cannot store, check-in past the 180-day window); HEAD is public, POST is not.
-- `HotelSearchQueryIT`: filters, inclusive max-price pre-filter incl. a stay crossing into a cheaper month and the half-cent `scaled_float` bound, sort and paging, unmapped month, missing alias → outage.
+- `HotelSearchQueryIT`: filters, inclusive max-price pre-filter incl. a stay crossing into a cheaper month and the half-cent `scaled_float` bound, sort and paging, unmapped month, missing alias → outage. Min-price pre-filter (search minPrice fix): bound on each month's dearest rate, a 1.10 float bound, a stay crossing months, page 0 filled behind more cheap hotels than a page, old-shape priced documents kept, unpriced ones not.
+- `SearchIT#minPriceFindsHotelsInRangeOnTheFirstPageBehindMoreCheapHotelsThanAPage` (red without the pre-filter: empty page 0). `HotelSearchIndexIT`: live mapping upgrade is idempotent; an upsert refused by a stale mapping upgrades it and succeeds. `MonthlyPricesIT`: min and max per month in one query.
+- Vitest (search page): an empty page with `hasMore` announces "No hotels on this page, more available" and offers "load more"; an empty last page says "No hotels".
 - `StayAvailabilityIT`, `SearchableRoomTypesIT`: batched half-open stay totals; capacities and the fallback city page.
 - Unit: breaker (outages open it, other errors never do, half-open close/reopen, slow calls), query timeout against a server that never answers, `SearchService` merge/price/fallback/latency tags, criteria bounds.
 

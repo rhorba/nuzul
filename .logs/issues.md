@@ -236,7 +236,7 @@
 - security doc ("CORS allows only the SPA origin"), .env.example and devops doc name it; no Java code applies it. Same-origin deployments (ingress, ng serve proxy, e2e proxy) are unaffected; an absolute WEB_API_BASE_URL on another origin cannot work. Decision pending with the user.
 
 ### [2026-12-08] [ISSUE] — Search minPrice filtered after paging (found by 4.6 B2)
-- GET /api/v1/search?city=Marrakech&minPrice=… returned {items: [], hasMore: true} when cheaper hotels filled page 1; the web shows "Aucun hôtel ne correspond à ces filtres" with no load more, so matching hotels on later pages are unreachable. Not fixed in 4.6 (E2E uses maxPrice only); needs its own bug fix. Status: open.
+- GET /api/v1/search?city=Marrakech&minPrice=… returned {items: [], hasMore: true} when cheaper hotels filled page 1; the web shows "Aucun hôtel ne correspond à ces filtres" with no load more, so matching hotels on later pages are unreachable. Not fixed in 4.6 (E2E uses maxPrice only); needs its own bug fix. Status: open → RESOLVED 2026-12-09 (branch fix/search-min-price-paging: ES min-price pre-filter on maxPriceByMonth; web offers "load more" on an empty page with hasMore; book E2E uses min+max again).
 - [2026-12-08] RESOLVED in 4.6 B3 (user decision: fix docs): same-origin only documented in security/devops/system-design docs; unused app.cors-origin and APP_CORS_ORIGIN removed.
 
 ### [2026-12-08 15:02] [VERIFY] — 4.6 Playwright E2E (B1–B3): specs, CI job, docs, CORS setting removal

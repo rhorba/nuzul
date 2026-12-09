@@ -232,7 +232,20 @@ export class SearchResultsPage {
     }));
     if (!first && items.length > 0) {
       this.focusResult(before);
+    } else if (!first && hasMore) {
+      // Nothing new on this page but more behind it: the disabled button lost focus while loading, so give it back.
+      this.focusLoadMore();
     }
+  }
+
+  private focusLoadMore(): void {
+    afterNextRender(
+      {
+        write: () =>
+          this.host.nativeElement.querySelector<HTMLElement>('.load-more button')?.focus(),
+      },
+      { injector: this.injector },
+    );
   }
 
   /**

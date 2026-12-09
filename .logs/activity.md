@@ -766,3 +766,14 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-09] [EXECUTE] — search minPrice fix B1 started (user confirmed plan: "yes")
 - HANDOFF: Orchestrator → cts:implementer (backend-dev). Context: minPrice applied after paging → empty pages with hasMore. Need: inventory min+max per month, maxPriceByMonth in index + mapping update on startup, ES minPrice pre-filter keeping old docs, unit + IT. Constraints: API contract unchanged, BigDecimal money, no prettier --write, no commits/logs.
 - [2026-12-09] Search minPrice B1 done: inventory MinPrices → MonthlyPrices with MonthPrices(min,max) per month (one SQL min/max); HotelDocument + index maxPriceByMonth (mapping template month_max_prices); live strict index mapping updated on startup and, if that failed, on the first upsert refused with strict_dynamic_mapping_exception (one PUT _mapping + one retry); ES minPrice pre-filter = some stay month's max >= min - 0.005, or an old-shape priced doc (no max fields, a min field). Spec PASS; quality PASS, 2 medium fixed (stale-mapping recovery on upsert, fallback only for priced old docs), re-review PASS; lows accepted (repeat PUT per event only on a real misconfiguration). api verify 583 unit + 387 IT, BUILD SUCCESS, 98.42% lines. Red check: without the filter SearchIT returned 0 items.
+
+### [2026-12-09 16:10] [HANDOFF] — Backend → Frontend (search minPrice fix B2)
+- Context: B1 (5b0d488) pre-filters minPrice in ES on maxPriceByMonth, so page 0 is no longer emptied by the price bound; Postgres still applies exact bounds, so a page can still come back empty with hasMore (rare: rates changed since indexing, old-shape docs).
+- Need: search page must offer "load more" (and a matching status line) instead of "Aucun hôtel" when a page is empty but hasMore; Vitest coverage; e2e book flow uses minPrice again; docs.
+- Constraints: no API contract change; never run prettier --write; existing i18n (fr/en) pattern.
+
+### [2026-12-09 16:55] [EXECUTE] — Search minPrice fix B2 done (web + docs)
+- Web: search page shows "No hotels on this page, more available" (fr/en) + load more on an empty page with hasMore; empty block only on an empty last page; focus back on load more after another empty page. 4 new Vitest tests (30 in spec pass; full web 99.74% lines).
+- E2E: filterPrice(min,max) replaces filterMaxPrice; book uses PRICE..PRICE; README updated.
+- Docs: database §5 (MonthlyPrices, maxPriceByMonth, mapping upgrade, reindex after deploy), ADR-8 as-built, system-design /search, test strategy, devops post-deploy reindex. Issue closed in issues.md.
+- Reviews: spec PASS; quality PASS (2 mediums fixed: focus after empty load-more page, consecutive-empty test). Open low: e2e revealHotel settle waits for list growth only (unlikely with PRICE..PRICE).

@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures';
 import { waitForEmail } from './support/mailpit';
 import {
   countdown,
-  filterMaxPrice,
+  filterPrice,
   loosePattern,
   reservationCard,
   reservationsSection,
@@ -17,8 +17,8 @@ import {
 
 // This run's nightly price, 100-499 MAD (varies by the second). The cheapest seed room in Marrakech is 720 MAD a night
 // (SeedCatalog: "Chambre Twin" 600 x 3-star factor 1.00 x Marrakech factor 1.20; weekends +20 %) and the other test
-// hotels are 850 MAD and retired after their test, so a maximum-price filter at PRICE leaves this run's hotel
-// (plus, rarely, a not-yet-retired one at a lower price); the list is still searched by name.
+// hotels are 850 MAD and retired after their test, so a price filter of exactly PRICE..PRICE leaves this run's hotel
+// (plus, rarely, a not-yet-retired one at the same price); the list is still searched by name.
 const PRICE = 100 + (Math.floor(Date.now() / 1000) % 400);
 test.use({ stayOptions: { priceMad: `${PRICE}.00` } });
 
@@ -33,7 +33,7 @@ test('a guest finds a hotel, holds a room, pays with a test card and gets the co
   // Search from the home page; the new hotel reaches the search index within about a second
   await searchFromHome(page, 'Marrakech', stay.checkIn, stay.checkOut);
   await expect(page.getByRole('heading', { level: 1, name: 'Hôtels à Marrakech' })).toBeVisible();
-  await filterMaxPrice(page, PRICE);
+  await filterPrice(page, PRICE, PRICE);
   const card = page.getByRole('list', { name: 'Hôtels disponibles' }).getByRole('article', { name: stay.hotelName });
   await expect(async () => {
     // Not indexed yet: search again (the filter is in the URL)
