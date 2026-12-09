@@ -166,3 +166,7 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-08] [DECISION] — CORS gap: document same-origin, remove unused APP_CORS_ORIGIN (in 4.6 B3)
 - Options: fix docs (same-origin, no CORS, drop unused property) · wire CORS in the API · log only. User picked fix docs in 4.6 B3.
+
+### [2026-12-09] [DECISION] — search minPrice after paging: Balanced (user pick)
+- Chosen: index each month's highest rate (maxPriceByMonth) and pre-filter minPrice in ES as a necessary condition (mirror of maxPrice), one reindex; web shows "load more" on an empty page with hasMore for the residual cases.
+- Rejected: web-only (guest clicks through empty pages); cursor-based full pages (API contract change, YAGNI now).

@@ -2,9 +2,11 @@ package ma.nuzul.search.adapter.out.elasticsearch;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.mapping.TypeMapping;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.transport.TransportException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -41,6 +43,13 @@ import org.slf4j.LoggerFactory;
  * numeric range filters. {@code flattened} would store the prices as keywords and compare them as strings ("100" is
  * below "99"); a nested month/price list would need nested queries for the same filter. Prices are written as numbers
  * with two decimals: a search projection of the NUMERIC rates, never read back as money of record.
+ * {@code maxPriceByMonth} (the dearest rate per month) is mapped the same way.
+ *
+ * <p>Mapping changes reach a live index without a reindex: when the alias already exists, {@link #ensureAliasExists()}
+ * PUTs the file's mapping (properties, dynamic templates, {@code dynamic}, {@code _meta}) on it. Elasticsearch accepts
+ * new fields and templates on a strict index and ignores ones it already has, so this is idempotent; a change to an
+ * existing field's type is refused (400) and needs a reindex. Documents indexed before a new field keep lacking it
+ * until their next change or the next reindex.
  *
  * <p>Live writes set {@code require_alias}: with the alias missing, Elasticsearch would otherwise auto-create a
  * concrete index named like the alias, with guessed field types, and every later attempt to create the alias would
@@ -52,6 +61,12 @@ import org.slf4j.LoggerFactory;
  * is only recognisable from Elasticsearch's error type, which the port does not expose, and the race-safe create is
  * already here. The fresh index is empty: documents written before the loss come back with their next change or the
  * next reindex. The reindex path is untouched: {@link #bulkIndex} targets a concrete index.
+ *
+ * <p>A live upsert the aliased index refuses with {@code strict_dynamic_mapping_exception} (its mapping predates a
+ * field the document carries: the startup update failed because Elasticsearch was down, or an older instance swapped in
+ * an index built from the older mapping during a rollout) updates the mapping in place and retries once; a second
+ * rejection propagates. Without it every later upsert would fail until a restart. Bulk writes need no such retry:
+ * they target a fresh index this instance created from its own mapping file.
  *
  * <p>Writes use the default refresh (none): a document shows in searches after the next periodic refresh (about 1 s).
  */
@@ -67,6 +82,8 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
 
     private static final String INDEX_NOT_FOUND = "index_not_found_exception";
 
+    private static final String STRICT_MAPPING_REJECTION = "strict_dynamic_mapping_exception";
+
     private static final Logger log = LoggerFactory.getLogger(ElasticsearchHotelSearchIndex.class);
 
     /** Lowercase only, as index names must be: hotels-20261225-143005-123. */
@@ -77,6 +94,8 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
     private final String alias;
     private final Clock clock;
     private final byte[] mapping;
+    /** The file's mapping, parsed once, for updating a live index in place. */
+    private final TypeMapping fileMapping;
     /** Names {@link #newIndexName()} makes: fixed width, so their string order is their time order. */
     private final Pattern reindexName;
 
@@ -85,13 +104,49 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
         this.alias = alias;
         this.clock = clock;
         this.mapping = loadMapping();
+        this.fileMapping = CreateIndexRequest.of(c -> c.index(alias).withJson(mappingStream()))
+                .mappings();
         this.reindexName = Pattern.compile(Pattern.quote(alias) + "-\\d{8}-\\d{6}-\\d{3}");
     }
 
     @Override
     public void upsert(HotelDocument document) {
-        creatingMissingAlias(() -> call(() -> client.index(i ->
-                i.index(alias).requireAlias(true).id(document.id().toString()).document(source(document)))));
+        creatingMissingAlias(() -> updatingStaleMapping(() -> call(() -> client.index(i ->
+                i.index(alias).requireAlias(true).id(document.id().toString()).document(source(document))))));
+    }
+
+    /**
+     * Runs {@code write} against the alias; when the index behind it refuses a field its mapping lacks, brings the
+     * mapping up to date ({@link #updateLiveMapping()}) and runs {@code write} once more. A refused document was not
+     * written, so the retry is safe.
+     */
+    private <T> T updatingStaleMapping(Supplier<T> write) {
+        try {
+            return write.get();
+        } catch (ElasticsearchException e) {
+            if (!isStrictMappingRejection(e)) {
+                throw e;
+            }
+            log.warn(
+                    "Search index behind alias '{}' has a stale mapping; updating it and retrying the write once",
+                    alias);
+            try {
+                updateLiveMapping();
+            } catch (RuntimeException updateFailure) {
+                updateFailure.addSuppressed(e);
+                throw updateFailure;
+            }
+            return write.get();
+        }
+    }
+
+    /** A 400 for a field the strict mapping does not know, at the top or as the root cause. */
+    static boolean isStrictMappingRejection(ElasticsearchException e) {
+        return e.status() == 400
+                && e.error() != null
+                && (STRICT_MAPPING_REJECTION.equals(e.error().type())
+                        || e.error().rootCause().stream()
+                                .anyMatch(cause -> STRICT_MAPPING_REJECTION.equals(cause.type())));
     }
 
     @Override
@@ -222,6 +277,7 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
     @Override
     public void ensureAliasExists() {
         if (aliasExists()) {
+            updateLiveMapping();
             return;
         }
         List<String> strays = indicesNamedLikeAlias();
@@ -250,6 +306,20 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
                 throw e;
             }
         }
+    }
+
+    /**
+     * PUTs the file's mapping on the index behind the alias, so an index created with an older mapping file accepts the
+     * fields added since (its {@code dynamic: strict} would otherwise reject documents carrying them). Failures are
+     * classified by {@link #call} and propagate, like every other step of {@link #ensureAliasExists()}.
+     */
+    private void updateLiveMapping() {
+        call(() -> client.indices()
+                .putMapping(p -> p.index(alias)
+                        .dynamic(fileMapping.dynamic())
+                        .meta(fileMapping.meta())
+                        .dynamicTemplates(fileMapping.dynamicTemplates())
+                        .properties(fileMapping.properties())));
     }
 
     /** {@code <alias>-*} indices, aliased or not. */
@@ -291,11 +361,15 @@ class ElasticsearchHotelSearchIndex implements HotelSearchIndex {
             source.put("stars", document.stars());
         }
         source.put("amenities", document.amenities());
-        var prices = new TreeMap<String, BigDecimal>();
-        document.minPriceByMonth()
-                .forEach((month, price) -> prices.put(month, price.setScale(2, RoundingMode.HALF_UP)));
-        source.put("minPriceByMonth", prices);
+        source.put("minPriceByMonth", twoDecimals(document.minPriceByMonth()));
+        source.put("maxPriceByMonth", twoDecimals(document.maxPriceByMonth()));
         return source;
+    }
+
+    private static Map<String, BigDecimal> twoDecimals(Map<String, BigDecimal> byMonth) {
+        var prices = new TreeMap<String, BigDecimal>();
+        byMonth.forEach((month, price) -> prices.put(month, price.setScale(2, RoundingMode.HALF_UP)));
+        return prices;
     }
 
     private static String describe(BulkResponseItem item) {

@@ -378,6 +378,7 @@ class SearchServiceTest {
                 null,
                 4,
                 List.of("wifi"),
+                Map.of("2026-12", BigDecimal.TEN),
                 Map.of("2026-12", BigDecimal.TEN));
     }
 

@@ -170,6 +170,32 @@ class SearchIT {
     }
 
     @Test
+    void minPriceFindsHotelsInRangeOnTheFirstPageBehindMoreCheapHotelsThanAPage() throws Exception {
+        // Three hotels with every room below minPrice: more than a page of two, and all cheaper than the rest.
+        for (int i = 0; i < 3; i++) {
+            String cheap = hotel("Cheap " + i, 3, "[]");
+            stockAndPrice(roomType(cheap, 2), 5, "100.00", "120.00", "140.00");
+            index(cheap);
+        }
+        String mixed = hotel("Mixed", 4, "[]");
+        stockAndPrice(roomType(mixed, 2), 5, "150.00", "150.00", "150.00"); // its cheapest room: below minPrice
+        String mixedSuite = roomType(mixed, 2);
+        stockAndPrice(mixedSuite, 5, "450.00", "600.00", "600.00"); // 550.00 a night: in range
+        String dear = hotel("Dear", 5, "[]");
+        stockAndPrice(roomType(dear, 2), 5, "700.00", "700.00", "700.00");
+        index(mixed, dear);
+
+        mvc.perform(stay().param("minPrice", "500").param("page", "0").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.degraded").value(false))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].hotelId").value(mixed))
+                .andExpect(jsonPath("$.items[0].roomTypeId").value(mixedSuite))
+                .andExpect(jsonPath("$.items[1].hotelId").value(dear))
+                .andExpect(jsonPath("$.hasMore").value(false));
+    }
+
+    @Test
     void whenTheIndexIsUnavailableTheSearchIsServedFromPostgresMarkedDegraded() throws Exception {
         // Never indexed: only Postgres knows these hotels.
         String zahra = hotel("Zahra", 4, "[]");

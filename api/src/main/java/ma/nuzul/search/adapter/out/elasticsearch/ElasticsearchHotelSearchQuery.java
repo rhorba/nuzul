@@ -46,10 +46,23 @@ import org.jspecify.annotations.Nullable;
  * its nights [checkIn, checkOut) fall in. A hotel can therefore only match {@code maxPrice} when SOME month touched by
  * the stay has a price at or below it: a {@code bool should} of one {@code range lte} per touched month, at least one
  * required (a stay is at most 30 nights, so one or two months). The check-in month alone would wrongly drop a stay
- * crossing into a cheaper month. The bound is widened by {@value #MAX_PRICE_SLACK} MAD because {@code scaled_float}
+ * crossing into a cheaper month. The bound is widened by {@value #PRICE_SLACK} MAD because {@code scaled_float}
  * turns it into cents in floating point and floors them ({@code 1.13 * 100} is {@code 112.99...}, i.e. 112, which
- * would drop a hotel priced exactly 1.13). The filter is coarse on purpose: {@code minPrice} and the exact bounds are
- * checked against Postgres totals by the caller.
+ * would drop a hotel priced exactly 1.13). The filter is coarse on purpose: the exact bounds are checked against
+ * Postgres totals by the caller.
+ *
+ * <p><b>Min price pre-filter.</b> The mirror image, on {@code maxPriceByMonth} (the dearest nightly rate of any room
+ * type that month). A room type's nightly price for the stay is the average of its nightly rates, so it can only reach
+ * {@code minPrice} when some night's rate does, and that night's month has a dearest rate at least as high. A hotel is
+ * therefore kept when SOME touched month has {@code maxPriceByMonth >= minPrice}: one {@code range gte} per touched
+ * month in a {@code bool should}, at least one required. Without it, paging by the cheapest price would fill the first
+ * pages with hotels the caller then drops entirely, answering an empty page with {@code hasMore}. The bound is lowered
+ * by the same {@value #PRICE_SLACK} MAD, as {@code scaled_float} rounds a lower bound up ({@code 1.1 * 100} is
+ * {@code 110.00...01}, i.e. 111, which would drop a hotel priced exactly 1.10). One more {@code should} clause keeps
+ * old-shape priced documents: no {@code maxPriceByMonth} for any touched month but a {@code minPriceByMonth} for at
+ * least one. Indices created before that field have such documents until their next change or the next reindex, and
+ * dropping them would hide hotels that may well match. A current document always carries both prices for a month or
+ * neither, so one unpriced in the touched months is not kept by this clause. The caller still checks the exact bound.
  *
  * <p><b>Order and paging.</b> Sorted by the check-in month's price, then {@code id} (keyword) so equal prices page
  * deterministically. One hit more than the page is read to tell whether more follow; total hits are not tracked. A
@@ -75,10 +88,12 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
 
     static final String PRICE_FIELD_PREFIX = "minPriceByMonth.";
 
-    /** Half a cent: absorbs the floating-point flooring of a {@code scaled_float} upper bound. */
-    static final String MAX_PRICE_SLACK = "0.005";
+    static final String MAX_PRICE_FIELD_PREFIX = "maxPriceByMonth.";
 
-    private static final BigDecimal SLACK = new BigDecimal(MAX_PRICE_SLACK);
+    /** Half a cent: absorbs the floating-point rounding of a {@code scaled_float} range bound, either way. */
+    static final String PRICE_SLACK = "0.005";
+
+    private static final BigDecimal SLACK = new BigDecimal(PRICE_SLACK);
 
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -96,11 +111,12 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
     @SuppressWarnings("rawtypes")
     public SearchHits search(SearchCriteria criteria) {
         String priceField = priceField(YearMonth.from(criteria.checkIn()));
+        BoolQuery filters = filters(criteria);
         SearchResponse<Map> response;
         try {
             response = ElasticsearchHotelSearchIndex.call(() -> await(client.search(
                     s -> s.index(alias)
-                            .query(q -> q.bool(b -> filters(b, criteria, priceField)))
+                            .query(q -> q.bool(filters))
                             .sort(o -> o.field(f ->
                                     f.field(priceField).order(SortOrder.Asc).unmappedType(FieldType.Double)))
                             .sort(o -> o.field(f -> f.field("id").order(SortOrder.Asc)))
@@ -156,6 +172,11 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
         }
     }
 
+    /** Every filter of the search, as described in the class comment. */
+    static BoolQuery filters(SearchCriteria criteria) {
+        return BoolQuery.of(b -> filters(b, criteria, priceField(YearMonth.from(criteria.checkIn()))));
+    }
+
     private static BoolQuery.Builder filters(BoolQuery.Builder b, SearchCriteria criteria, String priceField) {
         b.filter(f -> f.term(t -> t.field("city").value(criteria.city())));
         if (!criteria.stars().isEmpty()) {
@@ -178,6 +199,27 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
                 return any.minimumShouldMatch("1");
             }));
         }
+        BigDecimal minPrice = criteria.minPrice();
+        if (minPrice != null) {
+            double bound = minPrice.subtract(SLACK).doubleValue();
+            List<YearMonth> months = stayMonths(criteria);
+            List<String> maxFields = months.stream()
+                    .map(ElasticsearchHotelSearchQuery::maxPriceField)
+                    .toList();
+            List<String> minFields = months.stream()
+                    .map(ElasticsearchHotelSearchQuery::priceField)
+                    .toList();
+            b.filter(f -> f.bool(any -> {
+                maxFields.forEach(field -> any.should(
+                        s -> s.range(r -> r.number(n -> n.field(field).gte(bound)))));
+                any.should(s -> s.bool(oldAndPriced -> {
+                    maxFields.forEach(field -> oldAndPriced.mustNot(m -> m.exists(e -> e.field(field))));
+                    minFields.forEach(field -> oldAndPriced.should(m -> m.exists(e -> e.field(field))));
+                    return oldAndPriced.minimumShouldMatch("1");
+                }));
+                return any.minimumShouldMatch("1");
+            }));
+        }
         return b;
     }
 
@@ -195,6 +237,10 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
         return PRICE_FIELD_PREFIX + MONTH.format(month);
     }
 
+    private static String maxPriceField(YearMonth month) {
+        return MAX_PRICE_FIELD_PREFIX + MONTH.format(month);
+    }
+
     /** The reverse of {@link ElasticsearchHotelSearchIndex#source}: prices back to two decimals, as written. */
     @SuppressWarnings("unchecked")
     static HotelDocument document(@Nullable Map source) {
@@ -204,10 +250,6 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
         Map<String, Object> fields = source;
         Map<String, Object> location = (Map<String, Object>) fields.get("location");
         Number stars = (Number) fields.get("stars");
-        var prices = new LinkedHashMap<String, BigDecimal>();
-        ((Map<String, Object>) fields.getOrDefault("minPriceByMonth", Map.of()))
-                .forEach((month, price) ->
-                        prices.put(month, new BigDecimal(price.toString()).setScale(2, RoundingMode.HALF_UP)));
         return new HotelDocument(
                 UUID.fromString((String) fields.get("id")),
                 (String) fields.get("name"),
@@ -216,6 +258,17 @@ class ElasticsearchHotelSearchQuery implements HotelSearchQuery {
                 location == null ? null : ((Number) location.get("lon")).doubleValue(),
                 stars == null ? null : stars.intValue(),
                 (List<String>) fields.getOrDefault("amenities", List.of()),
-                prices);
+                prices(fields, "minPriceByMonth"),
+                prices(fields, "maxPriceByMonth"));
+    }
+
+    /** One month-price object of a hit, back to two decimals; empty when absent (a document from before the field). */
+    @SuppressWarnings("unchecked")
+    private static Map<String, BigDecimal> prices(Map<String, Object> fields, String name) {
+        var prices = new LinkedHashMap<String, BigDecimal>();
+        ((Map<String, Object>) fields.getOrDefault(name, Map.of()))
+                .forEach((month, price) ->
+                        prices.put(month, new BigDecimal(price.toString()).setScale(2, RoundingMode.HALF_UP)));
+        return prices;
     }
 }

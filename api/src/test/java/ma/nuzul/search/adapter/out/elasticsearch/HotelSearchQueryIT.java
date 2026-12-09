@@ -99,9 +99,8 @@ class HotelSearchQueryIT {
     @Test
     void excludesHotelsWithoutAPriceInTheCheckInMonth() throws IOException {
         var priced = hotel(1, "Marrakech", 4, List.of(), "500");
-        var januaryOnly = new HotelDocument(
-                id(2), "January", "Marrakech", null, null, 4, List.of(), Map.of("2027-01", new BigDecimal("100")));
-        var unpriced = new HotelDocument(id(3), "Unpriced", "Marrakech", null, null, 4, List.of(), Map.of());
+        var januaryOnly = priced(2, Map.of("2027-01", new BigDecimal("100")), Map.of("2027-01", new BigDecimal("100")));
+        var unpriced = priced(3, Map.of(), Map.of());
         index(priced, januaryOnly, unpriced);
 
         assertThat(ids(query.search(criteria(Set.of(), Set.of(), null, 0, 20)))).containsExactly(priced.id());
@@ -119,23 +118,13 @@ class HotelSearchQueryIT {
 
     @Test
     void aStayCrossingIntoACheaperMonthPassesTheMaxPricePreFilter() throws IOException {
-        var cheaperInJanuary = new HotelDocument(
-                id(1),
-                "Crossing",
-                "Marrakech",
-                null,
-                null,
-                4,
-                List.of(),
+        var cheaperInJanuary = priced(
+                1,
+                Map.of("2026-12", new BigDecimal("800"), "2027-01", new BigDecimal("300")),
                 Map.of("2026-12", new BigDecimal("800"), "2027-01", new BigDecimal("300")));
-        var pricyBothMonths = new HotelDocument(
-                id(2),
-                "Pricy",
-                "Marrakech",
-                null,
-                null,
-                4,
-                List.of(),
+        var pricyBothMonths = priced(
+                2,
+                Map.of("2026-12", new BigDecimal("800"), "2027-01", new BigDecimal("600")),
                 Map.of("2026-12", new BigDecimal("800"), "2027-01", new BigDecimal("600")));
         index(cheaperInJanuary, pricyBothMonths);
         var newYear = new SearchCriteria(
@@ -161,6 +150,121 @@ class HotelSearchQueryIT {
 
         assertThat(ids(query.search(criteria(Set.of(), Set.of(), new BigDecimal("1.13"), 0, 20))))
                 .containsExactly(atBound.id());
+    }
+
+    @Test
+    void minPriceIsAnInclusivePreFilterOnTheMonthsDearestRate() throws IOException {
+        var tooCheap = priced(1, december("100"), december("499.99"));
+        var atMin = priced(2, december("100"), december("500.00"));
+        var dear = priced(3, december("400"), december("900"));
+        index(tooCheap, atMin, dear);
+
+        assertThat(ids(query.search(minPrice(new BigDecimal("500"), 0, 20)))).containsExactly(atMin.id(), dear.id());
+    }
+
+    @Test
+    void minPriceKeepsAHotelPricedExactlyAtABoundThatRoundsUpInFloatingPoint() throws IOException {
+        // 1.1 * 100 is 110.00000000000001: without the slack, scaled_float would round the bound up to 111 cents.
+        var atBound = priced(1, december("1.00"), december("1.10"));
+        index(atBound, priced(2, december("1.00"), december("1.09")));
+
+        assertThat(ids(query.search(minPrice(new BigDecimal("1.10"), 0, 20)))).containsExactly(atBound.id());
+    }
+
+    @Test
+    void aStayCrossingIntoADearerMonthPassesTheMinPricePreFilter() throws IOException {
+        var dearerInJanuary = priced(
+                1,
+                Map.of("2026-12", new BigDecimal("100"), "2027-01", new BigDecimal("100")),
+                Map.of("2026-12", new BigDecimal("200"), "2027-01", new BigDecimal("700")));
+        index(dearerInJanuary, priced(2, december("100"), december("200")));
+        var newYear = new SearchCriteria(
+                "Marrakech",
+                LocalDate.of(2026, 12, 30),
+                LocalDate.of(2027, 1, 3),
+                2,
+                1,
+                new BigDecimal("500"),
+                null,
+                Set.of(),
+                Set.of(),
+                0,
+                20);
+
+        assertThat(ids(query.search(newYear))).containsExactly(dearerInJanuary.id());
+    }
+
+    @Test
+    void minPriceFillsTheFirstPageWithHotelsThatCanMatchNotWithCheaperOnes() throws IOException {
+        // More cheap hotels than a page, all sorting before the ones in range.
+        index(
+                priced(1, december("100"), december("150")),
+                priced(2, december("110"), december("160")),
+                priced(3, december("120"), december("170")));
+        var mixed = priced(4, december("130"), december("600")); // cheapest room below, pricier room in range
+        var dear = priced(5, december("700"), december("700"));
+        index(mixed, dear);
+
+        SearchHits first = query.search(minPrice(new BigDecimal("500"), 0, 2));
+
+        assertThat(ids(first)).containsExactly(mixed.id(), dear.id());
+        assertThat(first.hasMore()).isFalse();
+    }
+
+    @Test
+    void aDocumentIndexedBeforeMaxPricesExistedStillMatchesAMinPriceSearch() throws IOException {
+        // Written in the old shape, as documents in a deployed index are until the next reindex.
+        UUID old = id(1);
+        client.index(i -> i.index(alias)
+                .id(old.toString())
+                .document(Map.of(
+                        "id", old.toString(),
+                        "name", "Old",
+                        "city", "Marrakech",
+                        "amenities", List.of(),
+                        "minPriceByMonth", Map.of("2026-12", 100.0))));
+        index(priced(2, december("100"), december("150")));
+
+        SearchHits hits = query.search(minPrice(new BigDecimal("500"), 0, 20));
+
+        assertThat(ids(hits)).containsExactly(old);
+        assertThat(hits.hotels().getFirst().maxPriceByMonth()).isEmpty();
+    }
+
+    @Test
+    void theOldShapeFallbackKeepsOnlyPricedOldDocumentsNotCurrentOnesUnpricedInTheStayMonths() throws IOException {
+        // A stay crossing into January: the check-in month (December) needs a price, January need not.
+        var newYear = new SearchCriteria(
+                "Marrakech",
+                LocalDate.of(2026, 12, 30),
+                LocalDate.of(2027, 1, 3),
+                2,
+                1,
+                new BigDecimal("500"),
+                null,
+                Set.of(),
+                Set.of(),
+                0,
+                20);
+        UUID old = id(1);
+        client.index(i -> i.index(alias)
+                .id(old.toString())
+                .document(Map.of(
+                        "id", old.toString(),
+                        "name", "Old",
+                        "city", "Marrakech",
+                        "amenities", List.of(),
+                        "minPriceByMonth", Map.of("2026-12", 100.0))));
+        // Current shape: priced in neither stay month, only in November (an exists-free fallback would keep it).
+        var unpricedThen =
+                priced(2, Map.of("2026-11", new BigDecimal("100")), Map.of("2026-11", new BigDecimal("900")));
+        index(unpricedThen);
+
+        assertThat(ids(query.search(newYear))).containsExactly(old);
+        // The fallback alone, without the check-in month's exists filter: still only the old, priced document.
+        var fallback = ElasticsearchHotelSearchQuery.filters(newYear).filter().getLast();
+        var response = client.search(s -> s.index(alias).query(fallback), Map.class);
+        assertThat(response.hits().hits()).extracting(h -> h.id()).containsExactly(old.toString());
     }
 
     @Test
@@ -254,6 +358,10 @@ class HotelSearchQueryIT {
         client.indices().refresh(r -> r.index(alias));
     }
 
+    private static SearchCriteria minPrice(BigDecimal minPrice, int page, int size) {
+        return new SearchCriteria("Marrakech", DEC_10, DEC_12, 2, 1, minPrice, null, Set.of(), Set.of(), page, size);
+    }
+
     private static SearchCriteria criteria(
             Set<Integer> stars, Set<String> amenities, @Nullable BigDecimal maxPrice, int page, int size) {
         return new SearchCriteria("Marrakech", DEC_10, DEC_12, 2, 1, null, maxPrice, stars, amenities, page, size);
@@ -278,6 +386,18 @@ class HotelSearchQueryIT {
                 -8.0,
                 stars,
                 amenities,
+                Map.of("2026-12", new BigDecimal(decemberPrice), "2026-11", new BigDecimal("1.00")),
                 Map.of("2026-12", new BigDecimal(decemberPrice), "2026-11", new BigDecimal("1.00")));
+    }
+
+    private static Map<String, BigDecimal> december(String price) {
+        return Map.of("2026-12", new BigDecimal(price));
+    }
+
+    /** A rated hotel in Marrakech with the given cheapest and dearest rates per month. */
+    private static HotelDocument priced(
+            int n, Map<String, BigDecimal> minPriceByMonth, Map<String, BigDecimal> maxPriceByMonth) {
+        return new HotelDocument(
+                id(n), "Hotel " + n, "Marrakech", null, null, 4, List.of(), minPriceByMonth, maxPriceByMonth);
     }
 }

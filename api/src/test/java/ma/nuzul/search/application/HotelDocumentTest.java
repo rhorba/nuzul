@@ -20,19 +20,23 @@ class HotelDocumentTest {
     void copiesItsCollections() {
         var amenities = new ArrayList<>(List.of("wifi"));
         var prices = new HashMap<>(Map.of("2026-12", BigDecimal.TEN));
-        var document = new HotelDocument(UUID.randomUUID(), "Riad", "Fes", null, null, null, amenities, prices);
+        var maxPrices = new HashMap<>(Map.of("2026-12", BigDecimal.TWO));
+        var document =
+                new HotelDocument(UUID.randomUUID(), "Riad", "Fes", null, null, null, amenities, prices, maxPrices);
 
         amenities.add("pool");
         prices.clear();
+        maxPrices.clear();
 
         assertThat(document.amenities()).containsExactly("wifi");
         assertThat(document.minPriceByMonth()).containsOnlyKeys("2026-12");
+        assertThat(document.maxPriceByMonth()).containsOnlyKeys("2026-12");
     }
 
     @Test
     void requiresLatAndLonTogether() {
-        assertThatThrownBy(() ->
-                        new HotelDocument(UUID.randomUUID(), "Riad", "Fes", 34.0, null, null, List.of(), Map.of()))
+        assertThatThrownBy(() -> new HotelDocument(
+                        UUID.randomUUID(), "Riad", "Fes", 34.0, null, null, List.of(), Map.of(), Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("lat and lon");
     }
@@ -41,8 +45,33 @@ class HotelDocumentTest {
     @ValueSource(strings = {"2026-13", "2026-1", "26-12", "+2026-12", "december", "2026-12-01"})
     void rejectsAPriceKeyThatIsNotAMonth(String key) {
         assertThatThrownBy(() -> new HotelDocument(
-                        UUID.randomUUID(), "Riad", "Fes", null, null, null, List.of(), Map.of(key, BigDecimal.ONE)))
+                        UUID.randomUUID(),
+                        "Riad",
+                        "Fes",
+                        null,
+                        null,
+                        null,
+                        List.of(),
+                        Map.of(key, BigDecimal.ONE),
+                        Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("yyyy-MM");
+                .hasMessageContaining("minPriceByMonth key must be yyyy-MM");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-13", "2026-1", "26-12", "+2026-12", "december", "2026-12-01"})
+    void rejectsAMaxPriceKeyThatIsNotAMonth(String key) {
+        assertThatThrownBy(() -> new HotelDocument(
+                        UUID.randomUUID(),
+                        "Riad",
+                        "Fes",
+                        null,
+                        null,
+                        null,
+                        List.of(),
+                        Map.of(),
+                        Map.of(key, BigDecimal.ONE)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maxPriceByMonth key must be yyyy-MM");
     }
 }

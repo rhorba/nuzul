@@ -753,3 +753,16 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-09 09:14] [EXECUTE] — CI fix: web image build stage on the build platform
 - HANDOFF: Tester → DevOps/DevSecOps. Context: e2e fixed and green on main; images job hangs on the multi-arch web push. Need: stop the hang. Constraints: same image contents, no new tooling.
 - Root cause: web/Dockerfile build stage ran per target platform, so npm ci + ng build ran under QEMU for arm64 and sometimes hung. Fix: FROM --platform=$BUILDPLATFORM for the build stage (static output is architecture-independent); images job timeout-minutes 45.
+- [2026-12-09] CI on PR #24 (run 48268735308): api, web, images pass; e2e skipped (main only) → GREEN
+### [2026-12-09] [SHIP] — CI fix: web image native build stage
+- Summary: fix/web-image-native-build (6b38013) pushed; PR #24 open, CI green. The multi-arch push runs on main only: check it after merge.
+- Status: complete
+- [2026-12-09] CI on main after PR #24 merge (run 48270837657): api, web, e2e, images all pass; Push web (amd64 + arm64) 24 s → main GREEN
+
+### [2026-12-09] [PLAN] — search minPrice fix (Balanced) — awaiting user confirmation
+- B1 API: inventory min+max per month (one SQL), HotelDocument.maxPriceByMonth + mapping template, put-mapping on startup for the live strict index, ES minPrice pre-filter (some touched month max >= min - slack; docs without the field kept until reindex), unit + IT (~60m).
+- B2 web + docs: empty page with hasMore shows load more + status; Vitest; book e2e uses min+max again; system-design, architecture, test strategy; close issue (~40m).
+- B3 VERIFY (api verify, web, reindex + 3 green e2e runs, audit) + SHIP (PR, CI, main e2e) (~45m).
+### [2026-12-09] [EXECUTE] — search minPrice fix B1 started (user confirmed plan: "yes")
+- HANDOFF: Orchestrator → cts:implementer (backend-dev). Context: minPrice applied after paging → empty pages with hasMore. Need: inventory min+max per month, maxPriceByMonth in index + mapping update on startup, ES minPrice pre-filter keeping old docs, unit + IT. Constraints: API contract unchanged, BigDecimal money, no prettier --write, no commits/logs.
+- [2026-12-09] Search minPrice B1 done: inventory MinPrices → MonthlyPrices with MonthPrices(min,max) per month (one SQL min/max); HotelDocument + index maxPriceByMonth (mapping template month_max_prices); live strict index mapping updated on startup and, if that failed, on the first upsert refused with strict_dynamic_mapping_exception (one PUT _mapping + one retry); ES minPrice pre-filter = some stay month's max >= min - 0.005, or an old-shape priced doc (no max fields, a min field). Spec PASS; quality PASS, 2 medium fixed (stale-mapping recovery on upsert, fallback only for priced old docs), re-review PASS; lows accepted (repeat PUT per event only on a real misconfiguration). api verify 583 unit + 387 IT, BUILD SUCCESS, 98.42% lines. Red check: without the filter SearchIT returned 0 items.

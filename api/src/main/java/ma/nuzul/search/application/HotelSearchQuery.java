@@ -12,8 +12,10 @@ public interface HotelSearchQuery {
      *
      * <p>When {@code maxPrice} is set, a hotel is kept when at least one month the stay's nights fall in has a cheapest
      * rate at or (within half a cent) below it: a necessary condition for some room type's nightly price to be within
-     * {@code maxPrice}, not a sufficient one. {@code minPrice} is not applied here. Both bounds are exact only in the
-     * caller's Postgres check.
+     * {@code maxPrice}, not a sufficient one. Likewise, when {@code minPrice} is set, a hotel is kept when at least one
+     * month the stay's nights fall in has a dearest rate at or (within half a cent) above it, or when none of those
+     * months has a dearest rate indexed at all (a document written before that field existed). Both bounds are exact
+     * only in the caller's Postgres check.
      *
      * @throws SearchUnavailableException when the index cannot serve the request for a reason on its side (unreachable,
      *     timed out, 429, 5xx, alias missing) or is being given a rest after repeated such failures; anything else is a

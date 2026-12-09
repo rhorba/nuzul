@@ -9,15 +9,16 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import ma.nuzul.inventory.MonthPrices;
 import org.junit.jupiter.api.Test;
 
-/** The month window of MinPrices against the in-memory rate fake; the grouped SQL is proven by MinPricesIT. */
-class MinPricesServiceTest {
+/** The month window of MonthlyPrices against the in-memory rate fake; the grouped SQL is proven by MonthlyPricesIT. */
+class MonthlyPricesServiceTest {
 
     private static final LocalDate FROM = LocalDate.of(2027, 1, 15);
 
     private final InMemoryRateRepository repo = new InMemoryRateRepository();
-    private final MinPricesService service = new MinPricesService(repo);
+    private final MonthlyPricesService service = new MonthlyPricesService(repo);
     private final UUID roomTypeId = UUID.randomUUID();
 
     private void rate(LocalDate night, String price) {
@@ -33,8 +34,26 @@ class MinPricesServiceTest {
 
         assertThat(service.byMonth(List.of(roomTypeId), FROM, 3))
                 .isEqualTo(Map.of(
-                        YearMonth.of(2027, 1), new BigDecimal("300.00"),
-                        YearMonth.of(2027, 3), new BigDecimal("200.00")));
+                        YearMonth.of(2027, 1), prices("300.00", "300.00"),
+                        YearMonth.of(2027, 3), prices("200.00", "200.00")));
+    }
+
+    @Test
+    void eachMonthCarriesItsLowestAndHighestRate() {
+        UUID other = UUID.randomUUID();
+        rate(FROM, "300.00");
+        rate(FROM.plusDays(1), "450.50");
+        repo.seed(other, FROM.plusDays(2), new InMemoryRateRepository.Row(new BigDecimal("120.00"), true, 48));
+        rate(LocalDate.of(2027, 2, 1), "500.00");
+
+        assertThat(service.byMonth(List.of(roomTypeId, other), FROM, 2))
+                .isEqualTo(Map.of(
+                        YearMonth.of(2027, 1), prices("120.00", "450.50"),
+                        YearMonth.of(2027, 2), prices("500.00", "500.00")));
+    }
+
+    private static MonthPrices prices(String min, String max) {
+        return new MonthPrices(new BigDecimal(min), new BigDecimal(max));
     }
 
     @Test
@@ -44,7 +63,7 @@ class MinPricesServiceTest {
         assertThat(service.byMonth(List.of(), FROM, 3)).isEmpty();
         assertThat(service.byMonth(null, FROM, 3)).isEmpty();
         assertThat(service.byMonth(List.of(roomTypeId), FROM, 0)).isEmpty();
-        assertThat(repo.minPriceCalls).isZero();
+        assertThat(repo.priceRangeCalls).isZero();
     }
 
     @Test

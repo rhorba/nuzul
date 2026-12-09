@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import ma.nuzul.catalog.HotelSnapshot;
 import ma.nuzul.catalog.HotelSnapshots;
-import ma.nuzul.inventory.MinPrices;
+import ma.nuzul.inventory.MonthlyPrices;
 import ma.nuzul.shared.error.ConflictException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -47,10 +47,10 @@ class ReindexServiceTest {
 
     private final ReindexLockPort lock = mock(ReindexLockPort.class);
     private final HotelSnapshots hotels = mock(HotelSnapshots.class);
-    private final MinPrices minPrices = mock(MinPrices.class);
+    private final MonthlyPrices monthlyPrices = mock(MonthlyPrices.class);
     private final HotelSearchIndex index = mock(HotelSearchIndex.class);
     private final RecentCatalogChangesPort changes = mock(RecentCatalogChangesPort.class);
-    private final HotelDocumentAssembler assembler = new HotelDocumentAssembler(minPrices, CLOCK);
+    private final HotelDocumentAssembler assembler = new HotelDocumentAssembler(monthlyPrices, CLOCK);
     private final ReindexService service =
             new ReindexService(lock, hotels, assembler, index, new HotelIndexSync(hotels, assembler, index), changes);
 
@@ -65,7 +65,7 @@ class ReindexServiceTest {
         });
         when(changes.databaseNow()).thenReturn(DB_NOW);
         when(index.createIndex()).thenReturn(NEW_INDEX);
-        when(minPrices.byMonth(any(), any(), anyInt())).thenReturn(Map.of());
+        when(monthlyPrices.byMonth(any(), any(), anyInt())).thenReturn(Map.of());
         when(changes.hotelIdsChangedSince(any())).thenReturn(List.of());
     }
 
@@ -91,7 +91,7 @@ class ReindexServiceTest {
                 .isInstanceOf(ConflictException.class)
                 .extracting("code")
                 .isEqualTo("REINDEX_IN_PROGRESS");
-        verifyNoInteractions(index, hotels, changes, minPrices);
+        verifyNoInteractions(index, hotels, changes, monthlyPrices);
     }
 
     @Test

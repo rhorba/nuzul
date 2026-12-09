@@ -51,7 +51,8 @@ public interface HotelSearchIndex {
     void deleteIndex(String index);
 
     /**
-     * Creates an index and points the alias at it when the alias does not exist yet; otherwise does nothing. Safe when
+     * Creates an index and points the alias at it when the alias does not exist yet; otherwise brings the live index's
+     * mapping up to date in place (adds fields the mapping gained since that index was created; idempotent). Safe when
      * several instances call it at once: exactly one index ends up behind the alias.
      */
     void ensureAliasExists();
