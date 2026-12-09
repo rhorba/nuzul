@@ -777,3 +777,7 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - E2E: filterPrice(min,max) replaces filterMaxPrice; book uses PRICE..PRICE; README updated.
 - Docs: database §5 (MonthlyPrices, maxPriceByMonth, mapping upgrade, reindex after deploy), ADR-8 as-built, system-design /search, test strategy, devops post-deploy reindex. Issue closed in issues.md.
 - Reviews: spec PASS; quality PASS (2 mediums fixed: focus after empty load-more page, consecutive-empty test). Open low: e2e revealHotel settle waits for list growth only (unlikely with PRICE..PRICE).
+
+### [2026-12-09 17:32] [SHIP] — Search minPrice fix: push fix/search-min-price-paging
+- Summary: 5b0d488 (API + index), 1119d70 (web + docs) + logs; PR to main, then watch CI.
+- Status: complete
