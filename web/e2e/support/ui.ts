@@ -96,44 +96,49 @@ export async function filterPrice(page: Page, min: number, max: number): Promise
 }
 
 /**
- * Clicks a list's "load more" button until `item` is visible; the lists (search results, My reservations) show 20 at a
- * time. `settled` waits until the page just asked for has arrived. Fails when the item is not there once no more
- * pages are offered, or after `maxPages`.
+ * Loads more of a list until `item` is visible; the lists (search results, My reservations) show 20 at a time.
+ * `next` clicks "load more" and waits until the page it asked for has arrived. Fails when the item is not there once
+ * no more pages are offered, or after `maxPages`.
  */
 async function revealInList(
   item: Locator,
   loadMore: Locator,
-  settled: () => Promise<void>,
+  next: () => Promise<void>,
   maxPages = 25,
 ): Promise<void> {
   for (let i = 0; i < maxPages; i++) {
     if ((await item.isVisible()) || !(await loadMore.isVisible())) {
       break;
     }
-    await loadMore.click();
-    await settled();
+    await next();
   }
   await expect(item).toBeVisible();
 }
 
 /** Finds a hotel card in the search results, loading more results as needed. */
 export async function revealHotel(page: Page, card: Locator): Promise<void> {
-  const list = page.getByRole('list', { name: 'Hôtels disponibles' }).getByRole('listitem');
   const loadMore = page.getByRole('button', { name: /^(Afficher plus d.hôtels|Réessayer)$/ });
-  let shown = await list.count();
   await revealInList(card, loadMore, async () => {
-    const before = shown;
-    // The next page has arrived when the list grew, or nothing more is offered
+    // A page can add no card (it is empty but more remain), so wait for its answer, not for the list to grow
+    const answered = page.waitForResponse(
+      (res) => new URL(res.url()).pathname === '/api/v1/search' && res.request().method() === 'GET',
+    );
+    await loadMore.click();
+    await answered;
+    // Rendered: the button is enabled again (no longer loading), or gone on the last page
     await expect
-      .poll(async () => ((await loadMore.isVisible()) ? await list.count() : Number.MAX_SAFE_INTEGER))
-      .toBeGreaterThan(before);
-    shown = await list.count();
+      .poll(async () => !(await loadMore.isVisible()) || (await loadMore.isEnabled()))
+      .toBe(true);
   });
 }
 
 /** Finds a reservation card in a My reservations section, loading more pages as needed. */
 export async function revealReservation(section: Locator, card: Locator): Promise<void> {
-  await revealInList(card, moreReservations(section), () => sectionSettled(section));
+  const loadMore = moreReservations(section);
+  await revealInList(card, loadMore, async () => {
+    await loadMore.click();
+    await sectionSettled(section);
+  });
 }
 
 /**

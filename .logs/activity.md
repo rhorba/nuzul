@@ -781,3 +781,34 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-09 17:32] [SHIP] — Search minPrice fix: push fix/search-min-price-paging
 - Summary: 5b0d488 (API + index), 1119d70 (web + docs) + logs; PR to main, then watch CI.
 - Status: complete
+
+### [2026-12-09 17:50] [CI] — PR #25 (fix/search-min-price-paging) run 48333866236
+- api verify + SonarCloud pass, web pass, images build + Trivy pass; e2e skipped (main only). Status: GREEN. Awaiting merge, then watch the main run incl. e2e.
+
+### [2026-12-09 18:15] [CI] — main after PR #25 merge (cf67a8e) run 48347955724
+- api, web, e2e (Playwright), images (build + Trivy + push): all success. Status: GREEN. Search minPrice fix shipped.
+
+### [2026-12-10 09:40] [QUICK] — Reindex-after-deploy item: no action now
+- Specialist: deployment
+- Understand: run POST /api/v1/admin/search/reindex after deploying the minPrice fix.
+- Approach: no deployed environment yet and no local PLATFORM_ADMIN user (adding one = realm/auth change, never Quick) → keep as the documented post-deploy step.
+- Result: documented in docs/devops-nuzul.md (CD) and docs/database-nuzul.md §5; nothing executed.
+- Verify: advice only — nothing executed
+
+### [2026-12-10 09:45] [QUICK] — E2E sign-in flake: wait for the Keycloak form
+- Specialist: tester
+- Understand: book failed once locally at Keycloak #username fill (15 s action timeout) on the first test after stack-up.
+- Approach: explicit expect(username).toBeVisible({ timeout: 30_000 }) before fill in support/auth.ts signIn (one obvious fix).
+- Result: web/e2e/support/auth.ts.
+- Verify: tsc -p e2e + eslint OK; 3 consecutive E2E runs from a cold stack 6/6.
+
+### [2026-12-10 09:50] [QUICK] — E2E revealHotel: settle on the search response, not list growth
+- Specialist: tester
+- Understand: B2 quality review (low): an empty page with hasMore adds no card, so revealHotel's poll on list growth stalled to the toPass timeout.
+- Approach: revealInList takes a `next` step; revealHotel registers waitForResponse(GET /api/v1/search) before clicking load more, then waits until the button is enabled again or gone; reservations keep sectionSettled.
+- Result: web/e2e/support/ui.ts.
+- Verify: same 3 green runs (book, sold-out, expired use revealHotel).
+
+### [2026-12-10 09:57] [SHIP] — push fix/e2e-signin-and-reveal
+- Summary: e2e signIn waits up to 30 s for Keycloak; revealHotel settles on the search response. PR to main, watch CI incl. main e2e after merge.
+- Status: complete

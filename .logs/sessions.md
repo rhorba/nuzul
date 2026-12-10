@@ -208,3 +208,9 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Done: PR #22 (4.6 Playwright E2E + CI job + CORS doc correction), PR #23 (e2e date picker race found by the first main run), PR #24 (web image build stage on $BUILDPLATFORM + images timeout; the multi-arch push had hung 6 h twice). Main run 48270837657: api, web, e2e, images all green.
 - Pending: these log entries are uncommitted on main's working tree; commit them on the next story branch.
 - Next: minPrice-after-paging search bug (recommended), PrimeUI license badge, dev npm advisories, tzdata risk, ~15 old "E2E Riad" hotels in the local DB, story 6.5 (v1.0 video).
+
+### [2026-12-09 18:15] SESSION_END — Search minPrice fix shipped (PR #25)
+- Done: ES min-price pre-filter on maxPriceByMonth (MonthlyPrices min+max, live mapping upgrade + stale-mapping retry); web "load more" on empty page with hasMore; book E2E min+max price; docs. Main green incl. e2e (run 48347955724).
+- Deploy note: run POST /api/v1/admin/search/reindex once after deploying (old docs lack maxPriceByMonth).
+- Open: E2E Keycloak sign-in flake (seen once locally, watch); e2e revealHotel settle on empty pages (low); PrimeUI license badge; dev npm advisories; tzdata risk; ~15 old "E2E Riad" hotels in local DB; story 6.5 (v1.0 video).
+- Note: these log entries are uncommitted on main; carry them into the next branch.

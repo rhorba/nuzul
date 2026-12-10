@@ -24,7 +24,9 @@ export async function signIn(page: Page, user: E2eUser, path = '/reservations'):
     await page.getByRole('button', { name: /^(Se connecter|Sign in)$/ }).click();
   }
   const username = page.locator('#username');
-  // Keycloak's form: ids are stable whatever the login page language
+  // Keycloak's form: ids are stable whatever the login page language. Its first page after a cold start can take
+  // longer than the 15 s action timeout (seen once locally), so wait for it explicitly
+  await expect(username).toBeVisible({ timeout: 30_000 });
   await username.fill(user.username);
   await page.locator('#password').fill(user.password);
   await page.locator('#kc-login').click();
