@@ -35,3 +35,4 @@
 - [2026-12-08] Coverage: n/a — e2e test helper only, no app code changed (api 98.39% / web 99.74% as measured at 15:02)
 - [2026-12-09] Coverage: n/a — CI/Dockerfile change only, no app code (api 98.39% / web 99.74% as measured 2026-12-08)
 - [2026-12-09] Coverage: 98.42% (API lines, JaCoCo unit+IT, B1) / 99.74% (web lines, Vitest) — search minPrice fix
+- [2026-12-10] Coverage: n/a — E2E test-helper change only (no app code; last measured API 98.42% / web 99.74%)

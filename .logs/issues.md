@@ -264,3 +264,9 @@
 ### [2026-12-09 17:30] [ISSUE] — E2E sign-in flake: Keycloak login form not shown within 15 s (low)
 - Seen once locally (book, first test after stack-up); not reproduced on a cold restart. CI retries once. Watch; if it recurs, give signIn's #username fill a longer timeout. Status: open (watch).
 - Open low from B2 quality review: e2e revealHotel settles only on list growth, so an empty page with hasMore would stall to the toPass timeout (unlikely with PRICE..PRICE).
+
+### [2026-12-10 09:55] [VERIFY] — E2E helpers: sign-in wait + revealHotel settle
+- Tests: tsc -p e2e OK; eslint OK; E2E 3 consecutive runs from a cold stack, 6 passed each (no app code changed).
+- Security: test code only; no credentials added (demo users from env.ts defaults, local only).
+- Status: pass
+- Resolves: E2E sign-in flake (2026-12-09, watch) and the revealHotel low from the minPrice B2 quality review.
