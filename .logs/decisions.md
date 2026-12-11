@@ -179,3 +179,9 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-11] [DECISION] — dev npm advisories: 🟢 Simple (user pick)
 - npm audit fix (in-range lockfile) + typescript-eslint pin 8.72.1 → 8.75.0 (angular-eslint 22.8.0 if required). Rejected: CI full-audit gate, Dependabot/Renovate (YAGNI).
+
+### [2026-12-11] [DECISION] — tzdata: 🟡 Balanced (user pick)
+- Risk record + devops doc corrected (needs tzdata >= 2026c; update local JDK) + API startup WARN when the JVM's tzdb version < 2026c, unit-tested. Rejected: bundling tzdata via tzupdater (YAGNI, floating 21-jre tag stays current).
+
+### [2026-12-11] [DECISION] — stale E2E hotels: 🟢 Simple (user pick)
+- One-off: retire active "E2E Riad%" hotels via the existing admin API (index follows via events), check search. Rejected: reusable script, hard-delete endpoint (YAGNI).

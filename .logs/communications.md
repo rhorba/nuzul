@@ -113,3 +113,9 @@
 
 ### [2026-12-11] [UNDERSTAND] — dev npm advisories (web)
 - npm audit: 9 (1 critical cross-spawn Windows-only, 8 moderate css-what/minimatch via typescript-eslint 8.72.1); --omit=dev 0. Track: Standard (dependencies). PrimeUI badge skipped by user.
+
+### [2026-12-11] [UNDERSTAND] — tzdata risk re-assessed
+- Morocco permanent GMT from 2026-09-20 (IANA tzdata 2026c). CI/runtime JDK 21 (newer tzdata) is correct; local JDK 25.0.3 (tzdata 2026a) is stale. Tests use fixed offsets. Track: Standard (API runtime + docs).
+
+### [2026-12-11] [UNDERSTAND] — stale "E2E Riad" hotels in the local DB
+- ~15 active E2E hotels from runs before retireHotel; local data only (CI DB is fresh). Track: Standard (data change).

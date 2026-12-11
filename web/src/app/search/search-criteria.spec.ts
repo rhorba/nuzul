@@ -29,7 +29,7 @@ function ok(params: QueryParams): SearchCriteria {
 
 describe('date helpers', () => {
   it('todayIn uses the booking time zone, not the browser', () => {
-    // 23:30 UTC on Jul 1 is already Jul 2 in Casablanca (UTC+1 in summer per tzdata) but still Jul 1 in New York.
+    // 23:30 UTC on Jul 1 is already Jul 2 in Casablanca (UTC+1 until Morocco's switch to permanent GMT on 2026-09-20) but still Jul 1 in New York.
     const now = new Date('2026-07-01T23:30:00Z');
     expect(todayIn('Africa/Casablanca', now)).toBe('2026-07-02');
     expect(todayIn('America/New_York', now)).toBe('2026-07-01');
