@@ -270,3 +270,8 @@
 - Security: test code only; no credentials added (demo users from env.ts defaults, local only).
 - Status: pass
 - Resolves: E2E sign-in flake (2026-12-09, watch) and the revealHotel low from the minPrice B2 quality review.
+
+### [2026-12-11 02:40] [VERIFY] — web dev npm advisories
+- Tests: web 605 passed / 0 failed (29 files); lint clean; e2e tsc OK; production build OK
+- Security: npm audit 0 (all deps) and --omit=dev 0 (was 9: 1 critical cross-spawn, 8 moderate css-what/minimatch)
+- Status: pass

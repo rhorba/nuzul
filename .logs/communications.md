@@ -106,3 +106,10 @@
 ### [2026-12-09] [UNDERSTAND] — search minPrice after paging (bug fix)
 - Track: Standard (search API + ES index + web results page). Branch fix/search-min-price-paging. No new env vars.
 - Cause: ES sorts candidates by the check-in month's CHEAPEST rate and cannot pre-filter minPrice (a hotel whose cheapest room is under min may have a pricier room in range); SearchService drops out-of-range room types after paging. With minPrice set, the first candidate pages are cheap hotels that are all dropped → items [] with hasMore true; the web shows "Aucun hôtel" and no load more when items is empty, so later matching hotels are unreachable.
+
+### [2026-12-10 11:00] [UNDERSTAND] — "Invalid PrimeUI License" badge
+- PrimeNG 22 (also 20/21) is under the PrimeUI license: commercial with a free Community License (individuals/portfolio qualify); no key → console warning + red badge. Terms forbid removing the license mechanism; older versions are no option (same license, no Angular 22). Track: Standard (web runtime config, container entrypoint, CI script test, env, docs).
+- Env: new optional PRIMEUI_LICENSE (web container) — value from the user, never committed.
+
+### [2026-12-11] [UNDERSTAND] — dev npm advisories (web)
+- npm audit: 9 (1 critical cross-spawn Windows-only, 8 moderate css-what/minimatch via typescript-eslint 8.72.1); --omit=dev 0. Track: Standard (dependencies). PrimeUI badge skipped by user.

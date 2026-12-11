@@ -812,3 +812,19 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-10 09:57] [SHIP] — push fix/e2e-signin-and-reveal
 - Summary: e2e signIn waits up to 30 s for Keycloak; revealHotel settles on the search response. PR to main, watch CI incl. main e2e after merge.
 - Status: complete
+
+### [2026-12-10 10:10] [CI] — PR #26 (fix/e2e-signin-and-reveal)
+- api, web, images pass; e2e skipped (main only). Status: GREEN. Awaiting merge, then watch main incl. e2e.
+
+### [2026-12-10 10:50] [CI] — main after PR #26 merge, run 48514055424
+- First attempt RED: images job, Maven Central HTTP 429 (rate limit) resolving jib/maven plugins — external, transient. Re-ran failed job → all green (api, web, e2e, images). Status: GREEN.
+
+### [2026-12-11] [PLAN] — dev npm advisories (Simple) — confirmed ("start")
+- B1: branch chore/web-dev-advisories; npm audit fix (in range); typescript-eslint 8.72.1 → 8.75.0; verify (audit, lint, Vitest + coverage, build, e2e tsc); ship PR + CI.
+
+### [2026-12-11] [EXECUTE] — dev npm advisories fixed
+- npm audit fix (lockfile): cross-spawn 7.1.2, css-what 8.1.0, minimatch 11.0.12; typescript-eslint pinned 8.75.0 (angular-eslint 22.7.0 accepts it, deduped). Lockfile shrank ~690 lines (nested typescript-eslint copies deduped).
+
+### [2026-12-11 02:45] [SHIP] — push chore/web-dev-advisories
+- Summary: dev tooling advisories cleared (lockfile + typescript-eslint 8.75.0); PR to main, watch CI.
+- Status: complete

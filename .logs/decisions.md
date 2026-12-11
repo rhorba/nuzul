@@ -170,3 +170,12 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-09] [DECISION] — search minPrice after paging: Balanced (user pick)
 - Chosen: index each month's highest rate (maxPriceByMonth) and pre-filter minPrice in ES as a necessary condition (mirror of maxPrice), one reindex; web shows "load more" on an empty page with hasMore for the residual cases.
 - Rejected: web-only (guest clicks through empty pages); cursor-based full pages (API contract change, YAGNI now).
+
+### [2026-12-10 11:02] [DECISION] — PrimeUI license badge: option A (user picked)
+- A) User obtains a free Community License key; optional `primeuiLicense` in /config.json from env PRIMEUI_LICENSE, passed to providePrimeNG({ license }). Rejected: B (wire only, key later), C (leave + document). Hiding the badge is not allowed by the license.
+
+### [2026-12-11] [DECISION] — PrimeUI license badge: skipped (user)
+- User: the license is optional, skip it. Supersedes option A of 2026-12-10; no wiring, no PRIMEUI_LICENSE. The dev/demo badge + console warning stay as a known cosmetic item.
+
+### [2026-12-11] [DECISION] — dev npm advisories: 🟢 Simple (user pick)
+- npm audit fix (in-range lockfile) + typescript-eslint pin 8.72.1 → 8.75.0 (angular-eslint 22.8.0 if required). Rejected: CI full-audit gate, Dependabot/Renovate (YAGNI).

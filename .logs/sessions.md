@@ -214,3 +214,13 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Deploy note: run POST /api/v1/admin/search/reindex once after deploying (old docs lack maxPriceByMonth).
 - Open: E2E Keycloak sign-in flake (seen once locally, watch); e2e revealHotel settle on empty pages (low); PrimeUI license badge; dev npm advisories; tzdata risk; ~15 old "E2E Riad" hotels in local DB; story 6.5 (v1.0 video).
 - Note: these log entries are uncommitted on main; carry them into the next branch.
+
+### [2026-12-10 11:10] SESSION_END — minPrice fix + E2E helpers shipped; PrimeUI license planned
+- Done: PR #25 (search minPrice fix) and PR #26 (e2e signIn waits 30 s for Keycloak; revealHotel settles on the search response) merged; main green incl. e2e (run 48514055424, images job re-run after a Maven Central 429).
+- In progress: PrimeUI license badge, option A chosen (logged in decisions.md). Plan B1/B2 presented, NOT yet confirmed. Blocked on the user obtaining a free Community License key (primeui.dev/licenses/community); value goes in local .env as PRIMEUI_LICENSE, never committed.
+- Next: user brings the key → confirm plan → B1 wiring (AppConfig.primeuiLicense optional, providePrimeNG license, 40-nuzul-config.sh + test-config.sh, .env.example, stack-up.sh, docs) → B2 verify (with/without key) → ship.
+- Remaining list after that: dev npm advisories; tzdata risk; ~15 old "E2E Riad" hotels in local DB; story 6.5 (v1.0 video). Reindex-after-deploy stays a documented post-deploy step.
+- Note: log entries since the PR #26 merge are uncommitted on main; carry them into the next branch.
+
+### [2026-12-11] SESSION_START — resume PrimeUI license badge (option A)
+- Context: plan B1/B2 presented 2026-12-10, not yet confirmed; waiting on PRIMEUI_LICENSE key. User said "continue".
