@@ -1,0 +1,42 @@
+{{- if .Values.ingress.enabled }}
+{{- $ctx := dict "root" . "component" "web" }}
+# One origin for the SPA and the API, like web/e2e/proxy.conf: /api/ goes to the API with its path kept, the rest to
+# nginx. The API sends no CORS headers (security doc §6), so splitting origins would break the browser's calls.
+# /actuator is not routed: probes and (6.3) metrics are reached in-cluster only.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "nuzul.labels" $ctx | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "nuzul.name" (dict "root" . "component" "api") }}
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "nuzul.name" $ctx }}
+                port:
+                  name: http
+{{- end }}

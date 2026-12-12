@@ -280,3 +280,9 @@
 - Tests: api 588 unit + 387 IT passed / 0 failed (3 chunked runs, see corrections.md); JaCoCo check met; TzdataCheck 22/22 lines
 - Security: pass — no new endpoints, inputs or dependencies; startup check is read-only and never fails startup; logs only zone id + tzdata version
 - Status: pass
+
+### [2026-12-12 16:00] [VERIFY] — Story 6.1 Helm chart + platform + Argo CD
+- Tests: deploy/validate.sh pass — helm lint --strict (values + values-prod) OK; helm template | kubeconform 0.8.0 -strict (k8s 1.31) 14/14 + 14/14 valid; platform + argocd with CRD schemas 17/17 valid. CI workflow parses; new job `deploy` (4 steps).
+- Security: trivy 0.76.2 config deploy/ (skip deploy/postgres) HIGH/CRITICAL: 0 findings, exit 0. LOW/MEDIUM accepted and documented (deploy/README.md). Pre-existing DS-0002 HIGH on deploy/postgres/Dockerfile (no USER; official entrypoint pattern; uid 999 under CNPG) — carried, outside the gated scan. Secret grep of new files: none; secrets only by secretKeyRef/operator-created; images verified public multi-arch on GHCR at 5e2814a.
+- Not verified: no live cluster install (option B, by design).
+- Status: pass

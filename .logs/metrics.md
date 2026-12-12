@@ -38,3 +38,4 @@
 - [2026-12-10] Coverage: n/a — E2E test-helper change only (no app code; last measured API 98.42% / web 99.74%)
 - [2026-12-11] Coverage: 99.74% (web lines, dev-dependency bump only; api unchanged)
 - [2026-12-11] Coverage: 98.40% (api lines, unit + IT combined, tzdata guard)
+- [2026-12-12] Coverage: n/a — story 6.1 is Kubernetes manifests, Helm templates, CI config and docs only; no executable app code changed (api/web coverage unchanged, re-checked by CI)

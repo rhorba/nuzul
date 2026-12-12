@@ -1,0 +1,45 @@
+# Identity provider on its own subdomain of the SPA's site (silent sign-in needs a same-site cookie: devops doc,
+# "Prod for the web image"). Operator: the official Keycloak Operator 26.8.2, cluster-wide variant in its own
+# namespace (deploy/argocd/apps/operators.yaml). 768 MB budget (devops doc). Database: keycloak on nuzul-pg (postgres.yaml).
+#
+# The stock operator image runs "start" (production mode), not "start --optimized", which needs a custom pre-built
+# image: slower first start, same memory. The realm (deploy/keycloak/realm-nuzul.json) is a local one, with demo
+# users and localhost URIs; the production realm is imported before go-live (README.md, "Before the first sync").
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: nuzul-keycloak
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  instances: 1
+  db:
+    vendor: postgres
+    host: nuzul-pg-rw
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: keycloak-db
+      key: username
+    passwordSecret:
+      name: keycloak-db
+      key: password
+  http:
+    # TLS ends at the ingress (Traefik); Keycloak trusts its X-Forwarded-* headers
+    httpEnabled: true
+  proxy:
+    headers: xforwarded
+  hostname:
+    hostname: https://auth.nuzul.example
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    tlsSecret: keycloak-tls
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      memory: 768Mi

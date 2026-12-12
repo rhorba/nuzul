@@ -119,3 +119,9 @@
 
 ### [2026-12-11] [UNDERSTAND] — stale "E2E Riad" hotels in the local DB
 - ~15 active E2E hotels from runs before retireHotel; local data only (CI DB is fresh). Track: Standard (data change).
+
+### [2026-12-12] [UNDERSTAND] — Story 6.5 (v1.0 video + tag v1.0.0)
+- Track: Standard (release request; never Quick). Lead: tester (recording), deployment (tag).
+- Story 6.5 = Playwright video (CTS rule 9) + tag v1.0.0. Playwright already records per test (video: 'on'); 6 e2e tests (smoke ×3, book, expired, sold-out); ffmpeg available to join clips; no tags yet; .recordings/ not gitignored.
+- Finding: Sprint 6 stories 6.1 (Helm + Argo CD), 6.2 (Terraform S3/CloudFront/IAM), 6.3 (OTel/Prometheus/Grafana/Loki), 6.4 (k6 spike report) are NOT built (no deploy/helm, no *.tf, no k6 report), and no decision defers them. Tagging v1.0.0 now would mark an incomplete Sprint 6 → raised to user in BRAINSTORM.
+- Env vars: none new.

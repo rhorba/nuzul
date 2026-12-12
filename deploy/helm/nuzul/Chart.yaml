@@ -1,0 +1,10 @@
+apiVersion: v2
+name: nuzul
+description: >-
+  Nuzul hotel reservations: the API (Spring Boot) and the web app (Angular on unprivileged nginx). Postgres,
+  Elasticsearch, Kafka, Redis and Keycloak are not in this chart: deploy/platform creates them through their operators.
+type: application
+version: 0.1.0
+# The app version is the image tag: values-prod.yaml pins both images to one commit SHA
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"

@@ -1,0 +1,155 @@
+{{- $ctx := dict "root" . "component" "api" }}
+{{- $api := .Values.api }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nuzul.name" $ctx }}
+  labels:
+    {{- include "nuzul.labels" $ctx | nindent 4 }}
+spec:
+  {{- if not $api.autoscaling.enabled }}
+  replicas: {{ $api.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  # Never below the current count during a rollout: the new pod must be ready (Flyway done) before an old one goes
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "nuzul.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "nuzul.labels" $ctx | nindent 8 }}
+      annotations:
+        # Restart the pods when their plain settings change
+        checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "nuzul.name" $ctx }}
+      automountServiceAccountToken: false
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.global.podSecurityContext | nindent 8 }}
+        runAsUser: {{ $api.runAsUser }}
+        runAsGroup: {{ $api.runAsGroup }}
+        fsGroup: {{ $api.runAsGroup }}
+      # Spread the replicas over nodes when there is more than one
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "nuzul.selectorLabels" $ctx | nindent 14 }}
+      containers:
+        - name: api
+          image: {{ include "nuzul.image" (dict "root" . "image" $api.image) }}
+          imagePullPolicy: {{ $api.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.global.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $api.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "nuzul.name" $ctx }}
+          {{- with $api.secretEnv }}
+          env:
+            {{- range . }}
+            - name: {{ .name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secret }}
+                  key: {{ .key }}
+                  {{- if .optional }}
+                  optional: true
+                  {{- end }}
+            {{- end }}
+          {{- end }}
+          # Health groups of Spring Boot (management.endpoint.health.probes.enabled). Redis, Elasticsearch and mail
+          # are left out of health on purpose (application.yml): their outages degrade the app, never restart it.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: {{ $api.probes.startup.periodSeconds }}
+            failureThreshold: {{ $api.probes.startup.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: {{ $api.probes.liveness.periodSeconds }}
+            failureThreshold: {{ $api.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: {{ $api.probes.readiness.periodSeconds }}
+            failureThreshold: {{ $api.probes.readiness.failureThreshold }}
+          resources:
+            {{- toYaml $api.resources | nindent 12 }}
+          volumeMounts:
+            # Read-only root filesystem: Tomcat and the JVM write only here
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nuzul.name" $ctx }}
+  labels:
+    {{- include "nuzul.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "nuzul.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+{{- if $api.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "nuzul.name" $ctx }}
+  labels:
+    {{- include "nuzul.labels" $ctx | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "nuzul.name" $ctx }}
+  minReplicas: {{ $api.autoscaling.minReplicas }}
+  maxReplicas: {{ $api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $api.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "nuzul.name" $ctx }}
+  labels:
+    {{- include "nuzul.labels" $ctx | nindent 4 }}
+spec:
+  minAvailable: {{ $api.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "nuzul.selectorLabels" $ctx | nindent 6 }}

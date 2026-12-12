@@ -185,3 +185,12 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-11] [DECISION] — stale E2E hotels: 🟢 Simple (user pick)
 - One-off: retire active "E2E Riad%" hotels via the existing admin API (index follows via events), check search. Rejected: reusable script, hard-delete endpoint (YAGNI).
+
+### [2026-12-12] [BRAINSTORM] — v1.0 release order
+- Options: 🟢 RC video now, tag later · 🟡 build 6.1–6.4 first, then 6.5 · 🔴 rescope v1.0 to Sprints 1–5, tag now.
+- Chosen: 🟡 B (user). Order: 6.1 Helm + Argo CD → 6.2 Terraform → 6.3 observability → 6.4 k6 report → 6.5 video + tag v1.0.0.
+- Rationale: Helm (8/53) and AWS (12/53) are CV gaps the PRD targets; tag should mean production-ready.
+
+### [2026-12-12] [BRAINSTORM] — Story 6.1 Helm scope
+- Options: 🟢 app chart only · 🟡 app chart + deploy/platform operator CRs (CNPG, ECK, Strimzi, Redis/Keycloak values) + Argo app-of-apps, kubeconform with CRD schemas · 🔴 + live OCI deploy, TLS, sealed secrets.
+- Chosen: 🟡 B (user). No live deploy; cluster reachability unconfirmed (not needed for B).
