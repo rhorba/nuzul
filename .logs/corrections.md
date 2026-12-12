@@ -54,3 +54,6 @@
 - Planned: nginx web image on :4200 calling the API at http://localhost:8080/api.
 - Found: the API has no CORS handling (app.cors-origin / APP_CORS_ORIGIN is configured but not wired in code); the cross-origin call is blocked.
 - Change: e2e-only nginx proxy on :4200 (/api → host :8080, rest → web container, WEB_API_BASE_URL=/api), same origin as the prod ingress. No production code change. CORS gap raised to the user.
+
+### [2026-12-11] [CORRECTION] — tzdata VERIFY run in three foreground chunks
+- Full `mvn verify` (≈16 min) crashed Docker / was killed for low host memory (stray hdra Testcontainers, then idle-time reaping). Re-ran as 3 foreground chunks sharing target/jacoco.exec: unit + seed ITs; search/shared/notification/payment/OpenApi/Cities ITs (haltOnFailure=false); reservation/inventory/catalog ITs with the real JaCoCo gate. Same tests, same combined coverage.

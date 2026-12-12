@@ -39,3 +39,7 @@
 ### [2026-12-08] [RISK] — Africa/Casablanca offset depends on the JDK's tzdata
 - JDK 21 (CI, runtime image eclipse-temurin:21-jre) and JDK 25 disagree on Casablanca's offset in Dec 2026 (UTC+0 vs UTC+1). "Today" (list split, policy dates) can differ by one hour around midnight depending on the runtime's tzdata.
 - Impact: low (an hour's window at midnight). Mitigation later: pin a tzdata update (tzupdater) or move the runtime to a JDK with the current rules; tests avoid tzdata by using fixed offsets.
+
+### [2026-12-11] [RISK RESOLVED] — Africa/Casablanca offset depends on the JDK's tzdata
+- Real cause: Morocco is on permanent GMT since 2026-09-20 (IANA tzdata 2026c). CI and the runtime image (floating eclipse-temurin:21-jre) are correct; the stale one was the local JDK 25.0.3 (tzdata 2026a, still UTC+1).
+- Mitigation shipped: api startup logs its tzdata version and WARNs (never fails) when Casablanca is not +00:00 in Dec 2026 (TzdataCheck); docs/devops-nuzul.md "Time-zone data". Owner action: update the local JDK.

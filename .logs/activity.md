@@ -828,3 +828,17 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-11 02:45] [SHIP] — push chore/web-dev-advisories
 - Summary: dev tooling advisories cleared (lockfile + typescript-eslint 8.75.0); PR to main, watch CI.
 - Status: complete
+
+### [2026-12-11] [CI] — PR #27 (chore/web-dev-advisories) run 48691285598
+- api verify + SonarCloud, web, images build + Trivy: pass; e2e skipped (main only). Status: GREEN. Awaiting merge, then watch main incl. e2e.
+
+### [2026-12-11] [PLAN] — tzdata guard (Balanced) — confirmed ("start")
+- B1: TzdataCheck (startup INFO version + WARN if Casablanca != +00:00 on 2026-12-01), unit tests, risks/devops docs, spec comment; verify; ship (stacked on PR #27 for linear logs).
+
+### [2026-12-11] [EXECUTE] — tzdata guard done
+- api: shared/time/TzdataCheck (@EventListener ApplicationReadyEvent; probes rules, not version names; only probes when app.time-zone is Casablanca; lookup errors → WARN, never fails). TzdataCheckTest 5 tests (current, stale, other zone, lookup failure, real JVM). Local run shows the WARN on JDK 25.0.3 (tzdata 2026a).
+- docs: devops "Time-zone data (tzdata ≥ 2026c)"; risks.md resolved; web spec comment corrected.
+
+### [2026-12-11 05:35] [SHIP] — push chore/tzdata-guard
+- Summary: TzdataCheck startup WARN + docs (devops time-zone data, risk resolved); stacked on PR #27 (base chore/web-dev-advisories → retarget main after #27 merges).
+- Status: complete

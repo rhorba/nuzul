@@ -40,6 +40,15 @@ indexed before have no max prices and stay unfiltered by minPrice until rebuilt 
 | Observability | kube-prometheus-stack (slim) + Loki + Tempo | ~1.2 GB |
 Total is about 5.5 GB, inside the 24 GB free-tier Ampere allowance shared with existing workloads.
 
+### Time-zone data (tzdata ≥ 2026c)
+"Today" for business rules is computed in `app.time-zone` (Africa/Casablanca) from the JVM's own tzdata. Morocco has
+been on GMT all year since 2026-09-20 (IANA tzdata 2026c); a JVM with older data still applies UTC+1, so dates
+computed between 23:00 and midnight would be one day ahead. The api image uses the floating `eclipse-temurin:21-jre`
+tag, so every build picks up the current JDK patch and its tzdata; CI's Temurin 21 is current too. At startup the
+api logs its tzdata version, and `TzdataCheck` logs a WARN (it never fails startup) when Casablanca is not +00:00 in
+December 2026: on a developer machine, update the JDK; on an image, rebuild it. Tests never depend on tzdata: they
+use fixed offsets.
+
 ### Measured in Sprint 0 (2026-11-17, `docker stats`, compose, idle after warm-up, no seed data)
 | Component | Measured | Budget | Verdict |
 |---|---|---|---|

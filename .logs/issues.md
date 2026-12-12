@@ -275,3 +275,8 @@
 - Tests: web 605 passed / 0 failed (29 files); lint clean; e2e tsc OK; production build OK
 - Security: npm audit 0 (all deps) and --omit=dev 0 (was 9: 1 critical cross-spawn, 8 moderate css-what/minimatch)
 - Status: pass
+
+### [2026-12-11 05:30] [VERIFY] — tzdata guard (TzdataCheck)
+- Tests: api 588 unit + 387 IT passed / 0 failed (3 chunked runs, see corrections.md); JaCoCo check met; TzdataCheck 22/22 lines
+- Security: pass — no new endpoints, inputs or dependencies; startup check is read-only and never fails startup; logs only zone id + tzdata version
+- Status: pass
