@@ -7,6 +7,10 @@ Owner: DevOps · Status: DRAFT
 2. `web`: `npm ci && npm run lint && npm test && npm run build`.
 3. Build images (Jib for api, multi-stage nginx for web, `deploy/postgres` for Postgres 16 + pg_partman) → **Trivy** scan (fail on CRITICAL) → push to GHCR on `main`.
 4. `helm lint` + `helm template | kubeconform`.
+   *As built (story 6.1):* job `deploy` runs `deploy/validate.sh` (helm 3.22.1 and kubeconform 0.8.0, downloaded with
+   pinned SHA-256): `helm lint --strict` and `helm template | kubeconform -strict` (Kubernetes 1.31) for the default
+   and prod values, then `deploy/platform` and `deploy/argocd` against the operators' CRD schemas (datreeio catalog);
+   then Trivy `config` on `deploy/` (HIGH+ fails; accepted LOW/MEDIUM listed in `deploy/README.md`).
 5. `terraform fmt -check && terraform validate` for `infra/terraform/aws`.
 6. E2E job (on `main` only): compose up → Playwright → upload trace and video.
    *As built (story 4.6):* job `e2e`, after `api` and `web`, pushes to `main` only, 30-minute limit:
@@ -22,6 +26,9 @@ reset the volume once: `docker compose down -v && docker compose up -d`.
 ## CD
 On `main` with green CI: bump the image tag in `deploy/helm/nuzul/values-prod.yaml`. Argo CD (already on the owner's k3s)
 syncs the release. A manual approval environment is required for prod.
+*As built (story 6.1):* `deploy/argocd/root.yaml` (app of apps) → operators (wave -2, automated, no prune) →
+`nuzul-platform` (wave -1, manual, no prune) → `nuzul` (wave 0, chart + `values-prod.yaml`, manual sync = the prod
+approval). Not applied to a cluster yet; first-sync steps in `deploy/README.md`.
 
 **Post-deploy steps.** After the first deploy that adds `maxPriceByMonth` (search minPrice fix), run
 `POST /api/v1/admin/search/reindex` once (PLATFORM_ADMIN): the app upgrades the live mapping itself, but documents
@@ -39,6 +46,14 @@ indexed before have no max prices and stay unfiltered by minPrice until rebuilt 
 | Keycloak | Helm, `start --optimized` | 768 MB |
 | Observability | kube-prometheus-stack (slim) + Loki + Tempo | ~1.2 GB |
 Total is about 5.5 GB, inside the 24 GB free-tier Ampere allowance shared with existing workloads.
+
+*As built (story 6.1), changes from the table:* Redis is a plain Deployment (`deploy/platform/redis.yaml`, no
+persistence) and Keycloak runs from the official Keycloak Operator 26.8.2: Bitnami withdrew its free public images
+in 2025. Keycloak runs `start` (stock image), not `start --optimized` (needs a custom image). Elasticsearch is 9.4.8,
+as in compose. Kafka is 4.3.2, the newest Strimzi 1.3.1 supports (compose: 4.4.0). CloudNativePG runs the
+`nuzul-postgres` image as uid 999 with the pg_partman bgw settings in the Cluster spec, and holds Keycloak's database
+too. The nightly S3 backup waits for the bucket of story 6.2. Operator versions: CloudNativePG 0.29.2 (1.30.2), ECK
+3.5.0, Strimzi 1.3.1.
 
 ### Time-zone data (tzdata ≥ 2026c)
 "Today" for business rules is computed in `app.time-zone` (Africa/Casablanca) from the JVM's own tzdata. Morocco has

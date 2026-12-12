@@ -842,3 +842,34 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 ### [2026-12-11 05:35] [SHIP] — push chore/tzdata-guard
 - Summary: TzdataCheck startup WARN + docs (devops time-zone data, risk resolved); stacked on PR #27 (base chore/web-dev-advisories → retarget main after #27 merges).
 - Status: complete
+
+### [2026-12-11] [CI] — PR #28 (chore/tzdata-guard, stacked on #27)
+- web pass; api RED: InventoryIntegrityIT context failed — CI runner's apache/kafka:4.4.0 container exited 126 / startup timeout (infra, not code; passed locally). Failed job re-run requested; result not yet checked. Status: RED pending re-run.
+
+### [2026-12-12] [CI] — PR #28 re-run GREEN; retargeted to main
+- gh pr checks 28: api verify+SonarCloud pass, web pass, images+Trivy pass, e2e skipped (main only). Earlier red was runner Kafka flake (exit 126).
+- PR #27 merged 2026-12-11; PR #28 base changed chore/web-dev-advisories → main (user-approved). mergeable=MERGEABLE, state=CLEAN, 1 commit.
+
+### [2026-12-12] [EXECUTE+VERIFY] — Stale "E2E Riad" hotels retired in the local DB
+- Specialist: tester (ops chore, Simple track; plan confirmed last session)
+- Approach: compose up + stack-up.sh (E2E_SKIP_WEB_BUILD=1); throwaway Playwright spec: adminToken → GET /api/v1/admin/hotels (all pages, 170 listed) → retireHotel() each ACTIVE /^E2E Riad \d+$/ (11). Through the API so outbox → Kafka → indexer updates ES.
+- Verify: Postgres E2E Riad = 110 INACTIVE / 0 ACTIVE (was 99/11); ES hotels index: 0 "E2E Riad" docs, 60 seed hotels remain.
+- Spec deleted; no code change (Coverage: n/a). Note: Keycloak cold start > stack-up's 60 s wait on first try; retry after healthy worked.
+
+### [2026-12-12] [PLAN] — Story 6.1 Helm chart + platform + Argo CD (proposed, awaiting confirmation)
+- B1 app chart deploy/helm/nuzul (api, web, ingress same-origin /api, HPA 2–4, PDB, hardened pods, secrets by reference, values-prod.yaml).
+- B2 deploy/platform (CNPG Cluster + Keycloak DB, ECK ES 9.4.8, Strimzi KRaft Kafka 4.4.0, Redis Deployment, Keycloak Operator CR) + deploy/argocd app-of-apps with sync waves, prod sync manual.
+- B3 CI helm job (lint + kubeconform strict w/ CRD schemas) + trivy config scan + docs. Coverage n/a (manifests only).
+- Proposed deviations: Redis plain manifest and Keycloak Operator instead of Bitnami charts (Bitnami public images withdrawn 2025); CNPG backup to S3 deferred to 6.2.
+
+### [2026-12-12] [EXECUTE] — 6.1 Batch 1: app chart deploy/helm/nuzul
+- Chart: api (Deployment, Service, HPA 2–4 cpu 70%, PDB minAvailable 1, startup/liveness/readiness on Spring probe groups, maxUnavailable 0), web (Deployment ×2, Service, PDB, probes on /config.json), Ingress (one host: /api/ → api, / → web; /actuator not routed), NetworkPolicy (ingress from ingress-controller namespace only), ServiceAccount per workload (no token), ConfigMaps (+checksum restart). Restricted PSS: runAsNonRoot, seccomp RuntimeDefault, drop ALL, read-only root + emptyDir /tmp (and web runtime-config dir). Secrets by reference only (CNPG nuzul-pg-app, ECK nuzul-es-elastic-user, optional nuzul-smtp). APP_SEED_ENABLED=false.
+- values-prod.yaml: both images pinned to main 5e2814ab… (verified on GHCR: amd64+arm64, public), placeholder host nuzul.example, cert-manager annotation.
+- Checks: helm lint (default + prod) OK; helm template --kube-version 1.31.0 | kubeconform 0.7.0 -strict: 14/14 valid (both value sets).
+- Findings: GHCR images are public (anonymous token pull 200) — no pull secret; local Docker daemon gets "denied" from ghcr.io even anonymously (machine issue; use curl/binaries). Local helm 3.13 defaults kube 1.28 → always pass --kube-version.
+
+### [2026-12-12] [EXECUTE] — 6.1 Batch 2: deploy/platform + deploy/argocd
+- platform: CNPG Cluster nuzul-pg (nuzul-postgres:5e2814a, postgresUID/GID 999, shared_preload pg_partman_bgw + bgw params, initdb nuzul/nuzul + postInitApplicationSQL partman schema/extension/grants, managed role keycloak, 10Gi, 512Mi) + Database keycloak (retain); ECK Elasticsearch nuzul 9.4.8 (http TLS off, auth on, allow_mmap false, heap 512m, 1280Mi); Strimzi v1 Kafka nuzul 4.3.2 KRaft dual-role pool (384m heap, 768Mi, no entity operator); Redis Deployment (no persistence, LRU 96mb, hardened, NetworkPolicy api-only); Keycloak CR (operator 26.8.2, db keycloak, http behind Traefik, xforwarded, hostname auth.nuzul.example, ingress + cert-manager).
+- argocd: root app-of-apps → apps/operators.yaml (cnpg 0.29.2, eck 3.5.0, strimzi 1.3.1 watchAnyNamespace, keycloak-operator 26.8.2 cluster-wide; wave -2, automated no prune, SSA), apps/platform.yaml (wave -1, manual, no prune, SkipDryRunOnMissingResource), apps/nuzul.yaml (wave 0, manual = prod approval).
+- Versions: newest ≥ 2 weeks old (skipped cnpg 0.30.0, eck 3.6.0). Strimzi 1.3.1 max Kafka 4.3.2 (compose 4.4.0) — deviation. Keycloak runs "start" not "--optimized" (needs custom image) — deviation. Chart KAFKA_BOOTSTRAP fixed to nuzul-kafka-bootstrap:9092.
+- Checks: kubeconform 0.7.0 -strict + datreeio CRDs-catalog: 17/17 valid.

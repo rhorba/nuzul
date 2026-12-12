@@ -1,0 +1,24 @@
+{{- $api := dict "root" . "component" "api" }}
+{{- $web := dict "root" . "component" "web" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nuzul.name" $api }}
+  labels:
+    {{- include "nuzul.labels" $api | nindent 4 }}
+data:
+  JAVA_TOOL_OPTIONS: {{ .Values.api.javaToolOptions | quote }}
+  {{- range $name, $value := .Values.api.env }}
+  {{ $name }}: {{ $value | toString | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nuzul.name" $web }}
+  labels:
+    {{- include "nuzul.labels" $web | nindent 4 }}
+data:
+  {{- range $name, $value := .Values.web.env }}
+  {{ $name }}: {{ $value | toString | quote }}
+  {{- end }}

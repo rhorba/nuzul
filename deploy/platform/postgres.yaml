@@ -1,0 +1,73 @@
+# Postgres 16 + pg_partman for the API, and a second database for Keycloak, on one CloudNativePG instance
+# (devops doc "Runtime": 1 instance, 512 MB). Operator: deploy/argocd/apps/operators.yaml (cloudnative-pg chart).
+#
+# Creates the Secret nuzul-pg-app (username/password of the owner role nuzul): the chart reads DB_USER/DB_PASSWORD
+# from it. The Secret keycloak-db (basic-auth, username keycloak) is created by hand before the first sync: README.md.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: nuzul-pg
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  instances: 1
+  # deploy/postgres/Dockerfile (Postgres 16 bookworm + postgresql-16-partman), multi-arch on GHCR. Same commit as the
+  # app in values-prod.yaml; the image changes rarely, bump it with the app when it does.
+  imageName: ghcr.io/rhorba/nuzul-postgres:5e2814ab236261019b9d518a446e8215bdea6728
+  # The image is built on the official postgres image, whose postgres user is 999 (CNPG's default is 26)
+  postgresUID: 999
+  postgresGID: 999
+  postgresql:
+    # CNPG writes postgresql.conf itself (the image's postgresql.conf.sample is not read): repeat the bgw settings.
+    # Database doc §2.1: hourly maintenance premakes future room_inventory months.
+    shared_preload_libraries:
+      - pg_partman_bgw
+    parameters:
+      pg_partman_bgw.interval: "3600"
+      pg_partman_bgw.dbname: nuzul
+      pg_partman_bgw.role: nuzul
+      timezone: UTC
+  bootstrap:
+    initdb:
+      database: nuzul
+      owner: nuzul
+      # pg_partman is not a trusted extension: the app role cannot create it, so the superuser does it here, once.
+      # V1__schema.sql uses IF NOT EXISTS and skips both. The grants let the owner role call create_parent and the
+      # bgw (running as nuzul) maintain partitions.
+      postInitApplicationSQL:
+        - CREATE SCHEMA IF NOT EXISTS partman
+        - CREATE EXTENSION IF NOT EXISTS pg_partman SCHEMA partman
+        - GRANT ALL ON SCHEMA partman TO nuzul
+        - GRANT ALL ON ALL TABLES IN SCHEMA partman TO nuzul
+        - GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA partman TO nuzul
+        - GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA partman TO nuzul
+  managed:
+    roles:
+      - name: keycloak
+        ensure: present
+        login: true
+        passwordSecret:
+          name: keycloak-db
+  storage:
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  # Nightly backup to S3 (devops doc) needs the bucket from story 6.2: added there, with the Barman Cloud plugin.
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  cluster:
+    name: nuzul-pg
+  name: keycloak
+  owner: keycloak
+  # Deleting this object must never drop Keycloak's users and sessions
+  databaseReclaimPolicy: retain

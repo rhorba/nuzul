@@ -1,0 +1,25 @@
+# The API and the web app (deploy/helm/nuzul with values-prod.yaml). CD bumps the image tags in values-prod.yaml on
+# main; Argo CD shows the release OutOfSync and an operator syncs it by hand (the devops doc's prod approval).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nuzul
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhorba/nuzul.git
+    targetRevision: main
+    path: deploy/helm/nuzul
+    helm:
+      releaseName: nuzul
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nuzul
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

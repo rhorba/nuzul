@@ -83,6 +83,41 @@ jobs:
       - name: nginx runtime config (CSP, config.json, refused inputs)
         run: sh nginx/test-config.sh
 
+  # Story 6.1: the Helm chart, the operator resources and the Argo CD apps, checked offline (no cluster). Tools are
+  # downloaded from their releases and checked against pinned SHA-256 sums, like the actions' pinned commits.
+  deploy:
+    name: deploy — helm lint + kubeconform + Trivy config
+    runs-on: ubuntu-latest
+    env:
+      HELM_VERSION: v3.22.1
+      HELM_SHA256: 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea
+      KUBECONFORM_VERSION: v0.8.0
+      KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install helm and kubeconform (checksums verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSLo helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm.tgz" | sha256sum -c -
+          tar -xzf helm.tgz --strip-components=1 -C bin linux-amd64/helm
+          curl -fsSLo kubeconform.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform.tgz" | sha256sum -c -
+          tar -xzf kubeconform.tgz -C bin kubeconform
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: helm lint + kubeconform (chart, platform, Argo CD)
+        run: bash deploy/validate.sh
+      # Kubernetes/Helm misconfigurations, HIGH and up. The accepted LOW/MEDIUM findings are listed in
+      # deploy/README.md. deploy/postgres (image Dockerfile) is outside this scan: see the same README.
+      - name: Trivy — config (helm, platform, argocd)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: deploy
+          skip-dirs: deploy/postgres
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
   # Story 4.6: browser journeys (book, sold out, expired) on the production web image, after every merge to main.
   # Not on PRs: it needs the whole compose stack and takes ~10 minutes. Report, videos and traces are uploaded.
   e2e:

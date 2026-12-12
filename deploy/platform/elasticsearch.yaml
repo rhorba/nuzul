@@ -1,0 +1,44 @@
+# Search projection (never authoritative: rebuilt from Postgres by reindex). One ECK node, heap 512 MB, 1.25 GB
+# budget (devops doc). Same version as compose and the tests. Operator: deploy/argocd/apps/operators.yaml (eck-operator).
+#
+# ECK creates the Secret nuzul-es-elastic-user (key elastic): the chart reads ES_PASSWORD from it, user elastic.
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: nuzul
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  version: 9.4.8
+  http:
+    tls:
+      # In-cluster plain HTTP, like compose (ES_URL http://nuzul-es-http:9200); authentication stays on
+      selfSignedCertificate:
+        disabled: true
+  nodeSets:
+    - name: default
+      count: 1
+      config:
+        # One node holds every role; no mmap, so the nodes need no vm.max_map_count change
+        node.store.allow_mmap: false
+      podTemplate:
+        spec:
+          containers:
+            - name: elasticsearch
+              env:
+                - name: ES_JAVA_OPTS
+                  value: -Xms512m -Xmx512m
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 1280Mi
+                limits:
+                  memory: 1280Mi
+      volumeClaimTemplates:
+        - metadata:
+            name: elasticsearch-data
+          spec:
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 5Gi

@@ -1,0 +1,119 @@
+# Fail-open cache (idempotency replays, hotel page 30 s, rate-limit buckets): the API works without it, so one pod,
+# no persistence, 128 MB budget (devops doc). A plain Deployment instead of the Bitnami chart, whose free public
+# images were withdrawn in 2025. Same image as compose.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nuzul-redis
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: nuzul
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nuzul-redis
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: nuzul
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+      app.kubernetes.io/instance: nuzul
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+        app.kubernetes.io/instance: nuzul
+        app.kubernetes.io/part-of: nuzul
+    spec:
+      serviceAccountName: nuzul-redis
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # redis user of the alpine image
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.4.12-alpine
+          # Pure cache: no RDB snapshots, no AOF; evict least-recently-used keys at the memory cap
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nuzul-redis
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: nuzul
+spec:
+  selector:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/instance: nuzul
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+      protocol: TCP
+---
+# No password (like compose): only the API pods may connect
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nuzul-redis
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: nuzul
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+      app.kubernetes.io/instance: nuzul
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+              app.kubernetes.io/instance: nuzul
+      ports:
+        - port: redis
+          protocol: TCP

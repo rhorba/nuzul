@@ -1,0 +1,25 @@
+# Production release on the k3s cluster (namespace nuzul), synced by Argo CD (deploy/argocd/apps/nuzul.yaml).
+# CD bumps both image tags to the commit SHA that CI built and pushed to GHCR (devops doc, "CD").
+# Hosts are placeholders until the domain is chosen: replace nuzul.example everywhere, here and in deploy/platform.
+
+api:
+  image:
+    tag: "5e2814ab236261019b9d518a446e8215bdea6728"
+  env:
+    OIDC_ISSUER_URI: https://auth.nuzul.example/realms/nuzul
+    SMTP_HOST: smtp.example.com
+    MAIL_FROM: no-reply@nuzul.example
+
+web:
+  image:
+    tag: "5e2814ab236261019b9d518a446e8215bdea6728"
+  env:
+    WEB_OIDC_ISSUER: https://auth.nuzul.example/realms/nuzul
+
+ingress:
+  host: nuzul.example
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  tls:
+    enabled: true
+    secretName: nuzul-tls

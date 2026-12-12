@@ -224,3 +224,11 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-11] SESSION_START — resume PrimeUI license badge (option A)
 - Context: plan B1/B2 presented 2026-12-10, not yet confirmed; waiting on PRIMEUI_LICENSE key. User said "continue".
+
+### [2026-12-11] SESSION_END — dev npm advisories + tzdata guard shipped as PRs; PrimeUI skipped
+- Done: PrimeUI license skipped (user). PR #27 chore/web-dev-advisories: npm audit 0 (was 1 critical + 8 moderate, dev-only), CI GREEN, awaiting merge. PR #28 chore/tzdata-guard (stacked on #27): TzdataCheck startup WARN when JVM tzdata < 2026c (Morocco permanent GMT since 2026-09-20), docs, risk resolved; local verify 588 unit + 387 IT (3 foreground chunks), 98.40% lines.
+- CI: PR #28 api job RED from a Kafka container failure on the runner (exit 126); failed job re-run requested, NOT yet checked → first thing next session: `gh pr checks 28`; if red again, diagnose (rule 11).
+- After #27 merges: retarget PR #28 to main.
+- Next: stale "E2E Riad" hotels cleanup (Simple, plan confirmed; throwaway spec deleted — recreate: list GET /api/v1/admin/hotels, retireHotel each ACTIVE "E2E Riad*"); then story 6.5 (v1.0 video + tag).
+- Machine notes: host RAM tight (15.7 GB); "hdra" containers stopped (start again with `docker start hdra-seaweedfs-1 hdra-kafka-1 hdra-redis-1 hdra-mongo-1 hdra-app-2`); something spawned repeated hdra Testcontainers earlier; long Maven runs must be foreground chunks or user-run. Local JDK 25.0.3 has stale tzdata — update it.
+- Uncommitted: this CI entry + SESSION_END on chore/tzdata-guard; carry into the next branch.

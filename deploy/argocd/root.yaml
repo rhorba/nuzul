@@ -1,0 +1,25 @@
+# App of apps: the only object applied by hand (kubectl apply -n argocd -f deploy/argocd/root.yaml). It syncs the
+# Applications in deploy/argocd/apps, which install, in sync-wave order:
+#   -2 operators (CloudNativePG, ECK, Strimzi, Keycloak)   automated: they hold no data
+#   -1 platform (deploy/platform: Postgres, Elasticsearch, Kafka, Redis, Keycloak)   manual sync
+#    0 nuzul (deploy/helm/nuzul + values-prod.yaml)   manual sync: the prod approval step of the devops doc
+# Waves order Applications only when Argo CD assesses Application health (argocd-cm resource.customizations
+# health for argoproj.io/Application, see README.md); without it, sync the three in order by hand.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nuzul-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhorba/nuzul.git
+    targetRevision: main
+    path: deploy/argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

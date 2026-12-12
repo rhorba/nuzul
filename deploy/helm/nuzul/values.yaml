@@ -1,0 +1,133 @@
+# Defaults for any cluster. values-prod.yaml overrides hosts and image tags for the k3s production release.
+# No secret values live here or anywhere in the chart: secretEnv names Kubernetes Secrets that exist before install
+# (created by the operators in deploy/platform, or by hand: see README.md).
+
+global:
+  # The GHCR images are public: nothing to set. A registry Secret's name goes here if they ever become private.
+  imagePullSecrets: []
+  # Pod-level hardening shared by both workloads (Pod Security Standard "restricted")
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+
+api:
+  image:
+    repository: ghcr.io/rhorba/nuzul-api
+    # Empty: Chart.appVersion. Pin a commit SHA in production (CD bumps it in values-prod.yaml).
+    tag: ""
+    pullPolicy: IfNotPresent
+  # Used only when autoscaling is off; with it on, the HPA owns the replica count
+  replicas: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  # Two replicas must keep serving through node drains
+  podDisruptionBudget:
+    minAvailable: 1
+  # Jib image: uid/gid 1000 (api/pom.xml)
+  runAsUser: 1000
+  runAsGroup: 1000
+  port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  # Heap sized from the container limit, leaving room for metaspace, threads and direct buffers
+  javaToolOptions: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+  # Plain settings (ConfigMap). Names are the env vars of api/src/main/resources/application.yml.
+  env:
+    DB_URL: jdbc:postgresql://nuzul-pg-rw:5432/nuzul
+    REDIS_URL: redis://nuzul-redis:6379
+    ES_URL: http://nuzul-es-http:9200
+    ES_USER: elastic
+    KAFKA_BOOTSTRAP: nuzul-kafka-bootstrap:9092
+    OIDC_ISSUER_URI: https://auth.nuzul.example/realms/nuzul
+    OIDC_AUDIENCE: nuzul-api
+    SMTP_HOST: smtp.example.com
+    SMTP_PORT: "587"
+    MAIL_FROM: no-reply@nuzul.example
+    APP_HOLD_MINUTES: "10"
+    APP_TIME_ZONE: Africa/Casablanca
+    # Demo seeding stays off in any cluster (more than one replica would race; see the 6.1 seeder carry)
+    APP_SEED_ENABLED: "false"
+  # Secret settings, by reference only. optional: the pod starts without that Secret (the app default applies).
+  secretEnv:
+    - name: DB_USER
+      secret: nuzul-pg-app        # CloudNativePG creates <cluster>-app for the initdb owner
+      key: username
+    - name: DB_PASSWORD
+      secret: nuzul-pg-app
+      key: password
+    - name: ES_PASSWORD
+      secret: nuzul-es-elastic-user   # ECK creates <cluster>-es-elastic-user
+      key: elastic
+    - name: SMTP_USER
+      secret: nuzul-smtp
+      key: username
+      optional: true
+    - name: SMTP_PASSWORD
+      secret: nuzul-smtp
+      key: password
+      optional: true
+  probes:
+    # Flyway migrations and context start: up to 5 minutes before liveness takes over
+    startup:
+      periodSeconds: 5
+      failureThreshold: 60
+    liveness:
+      periodSeconds: 10
+      failureThreshold: 3
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+
+web:
+  image:
+    repository: ghcr.io/rhorba/nuzul-web
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  podDisruptionBudget:
+    minAvailable: 1
+  # nginx-unprivileged: uid/gid 101
+  runAsUser: 101
+  runAsGroup: 101
+  port: 8080
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 32Mi
+  # Rendered into /config.json and the CSP at container start (web/nginx/40-nuzul-config.sh)
+  env:
+    WEB_OIDC_ISSUER: https://auth.nuzul.example/realms/nuzul
+    WEB_OIDC_CLIENT_ID: nuzul-web
+    # Relative: the SPA calls the API on its own origin (security doc §6, no CORS)
+    WEB_API_BASE_URL: /api
+
+ingress:
+  enabled: true
+  # k3s ships Traefik
+  className: traefik
+  host: nuzul.example
+  annotations: {}
+  tls:
+    enabled: true
+    # Created by cert-manager (annotations) or by hand
+    secretName: nuzul-tls
+
+networkPolicy:
+  enabled: true
+  # Namespace of the ingress controller allowed to reach the pods (Traefik runs in kube-system on k3s)
+  ingressControllerNamespace: kube-system

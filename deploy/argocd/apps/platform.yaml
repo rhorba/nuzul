@@ -1,0 +1,23 @@
+# Postgres, Elasticsearch, Kafka, Redis and Keycloak in namespace nuzul (deploy/platform). Manual sync: these hold
+# the data, and prune is off so a file removed from git never deletes a database.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nuzul-platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhorba/nuzul.git
+    targetRevision: main
+    path: deploy/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nuzul
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      # The CRDs come from the operators' Applications: dry runs before they exist must not fail the sync
+      - SkipDryRunOnMissingResource=true
