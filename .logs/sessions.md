@@ -232,3 +232,15 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Next: stale "E2E Riad" hotels cleanup (Simple, plan confirmed; throwaway spec deleted — recreate: list GET /api/v1/admin/hotels, retireHotel each ACTIVE "E2E Riad*"); then story 6.5 (v1.0 video + tag).
 - Machine notes: host RAM tight (15.7 GB); "hdra" containers stopped (start again with `docker start hdra-seaweedfs-1 hdra-kafka-1 hdra-redis-1 hdra-mongo-1 hdra-app-2`); something spawned repeated hdra Testcontainers earlier; long Maven runs must be foreground chunks or user-run. Local JDK 25.0.3 has stale tzdata — update it.
 - Uncommitted: this CI entry + SESSION_END on chore/tzdata-guard; carry into the next branch.
+
+### [2026-12-12] SESSION_END — PR #28 merged; E2E Riad cleanup; v1.0 order decided; story 6.1 shipped as PR #29
+- Done: PR #28 retargeted + merged (user). 11 stale "E2E Riad" hotels retired via admin API (DB 0 ACTIVE, ES 0 docs). v1.0 decision B: 6.1 → 6.2 → 6.3 → 6.4 → 6.5. Story 6.1 (option B, no live deploy): deploy/helm/nuzul, deploy/platform (CNPG, ECK 9.4.8, Strimzi Kafka 4.3.2, Redis, Keycloak operator), deploy/argocd app-of-apps, deploy/validate.sh, CI job `deploy`, deploy/README.md, devops doc as-built. PR #29 CI GREEN, awaiting merge.
+- Next: user merges #29 → story 6.2 Terraform. Open decision first: story 5.3 (photos presign S3/CloudFront) was never built → either add 5.3 or narrow 6.2 to the CNPG backup bucket (+ IAM). Then 6.3 observability (opens NetworkPolicies to Prometheus), 6.4 k6, 6.5 video + tag v1.0.0.
+- Carries: pre-existing Trivy DS-0002 HIGH on deploy/postgres/Dockerfile (no USER); prod realm import + domain + cert-manager + keycloak-db secret before first sync; Argo Application health customization for waves; SMTP STARTTLS risk unchanged; shared config checksum restarts api+web together (low). Machine: Docker daemon gets "denied" from ghcr.io even anonymously (try `docker logout ghcr.io`); local helm 3.13 (pass --kube-version); Keycloak cold start can exceed stack-up's 60 s wait; host RAM tight — Claude Code reaped a background watch; local stack stopped (restart: docker compose up -d, then web/e2e/stack-up.sh).
+- Uncommitted: these log entries on feature/6.1-helm; carry into the next branch.
+
+### [2026-12-12] SESSION_END — paused at story 6.2 UNDERSTAND (user ended session)
+- Done since previous entry: PR #29 merged (483d0b7), main CI GREEN (all 5 jobs incl. e2e + image push). Branch feature/6.2-terraform created from origin/main.
+- Next: get answers to the two 6.2 questions (communications.md: scope A/B/C, real AWS apply or validate-only), then BRAINSTORM → PLAN for 6.2. Then 6.3, 6.4, 6.5.
+- Local stack stopped (restart: docker compose up -d, then web/e2e/stack-up.sh). Carries as in the previous SESSION_END.
+- Uncommitted: log entries on feature/6.2-terraform; carry into this branch's first commit.

@@ -9,3 +9,11 @@ dist/
 bash.exe.stackdump
 .terraform/
 *.tfstate*
+
+# Terraform (infra/terraform): provider cache, local state and per-environment inputs stay local
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+infra/terraform/**/terraform.tfvars
+infra/terraform/**/backend.hcl

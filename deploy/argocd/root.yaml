@@ -1,6 +1,7 @@
 # App of apps: the only object applied by hand (kubectl apply -n argocd -f deploy/argocd/root.yaml). It syncs the
 # Applications in deploy/argocd/apps, which install, in sync-wave order:
-#   -2 operators (CloudNativePG, ECK, Strimzi, Keycloak)   automated: they hold no data
+#   -3 cert-manager (needed by the Barman Cloud plugin)   automated
+#   -2 operators (CloudNativePG + Barman Cloud plugin, ECK, Strimzi, Keycloak)   automated: they hold no data
 #   -1 platform (deploy/platform: Postgres, Elasticsearch, Kafka, Redis, Keycloak)   manual sync
 #    0 nuzul (deploy/helm/nuzul + values-prod.yaml)   manual sync: the prod approval step of the devops doc
 # Waves order Applications only when Argo CD assesses Application health (argocd-cm resource.customizations

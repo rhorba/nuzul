@@ -194,3 +194,9 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-12] [BRAINSTORM] — Story 6.1 Helm scope
 - Options: 🟢 app chart only · 🟡 app chart + deploy/platform operator CRs (CNPG, ECK, Strimzi, Redis/Keycloak values) + Argo app-of-apps, kubeconform with CRD schemas · 🔴 + live OCI deploy, TLS, sealed secrets.
 - Chosen: 🟡 B (user). No live deploy; cluster reachability unconfirmed (not needed for B).
+
+### [2026-12-13] [BRAINSTORM] — Story 6.2 approach: 🔴 Comprehensive (user pick)
+- Options: 🟢 single root + CI · 🟡 + bootstrap state root, terraform test (mock providers), tflint · 🔴 🟡 + KMS CMK, cross-region replication, GitHub OIDC plan role.
+- Chosen: 🔴 Comprehensive. Constraint kept from UNDERSTAND: validate-only, no AWS account → OIDC role is defined and validated, CI plan step stays gated off until a role ARN variable exists.
+- Deviation from devops doc: native S3 lockfile instead of DynamoDB lock (Terraform ≥1.10); doc to be updated.
+- Exception noted: CNPG on k3s (off-AWS) cannot use IRSA → scoped IAM user + access key in a k8s Secret.

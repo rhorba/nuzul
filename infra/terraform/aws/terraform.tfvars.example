@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here.
+bucket_suffix     = "CHANGE-ME"
+state_bucket      = "nuzul-tfstate-CHANGE-ME"
+state_kms_key_arn = "arn:aws:kms:eu-west-3:000000000000:key/CHANGE-ME"
+
+# Defaults, shown for reference
+# region                      = "eu-west-3"
+# replica_region              = "eu-west-1"
+# backup_prefix               = "nuzul-pg"
+# github_repository           = "rhorba/nuzul"
+# create_github_oidc_provider = true
