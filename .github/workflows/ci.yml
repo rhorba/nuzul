@@ -118,6 +118,75 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
 
+  # Story 6.2: Terraform (backup buckets, KMS, IAM), checked offline: terraform test runs on mock providers, so no
+  # AWS account is needed. The plan step stays off until the repository variable AWS_PLAN_ROLE_ARN exists; it then
+  # signs in through GitHub OIDC (role nuzul-tf-plan, read-only, no stored keys). See infra/terraform/README.md.
+  terraform:
+    name: terraform — fmt + validate + test + tflint + Checkov
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # used only by the gated plan step
+    env:
+      TERRAFORM_VERSION: 1.11.4
+      TFLINT_VERSION: v0.66.0
+      TFLINT_SHA256: 22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e
+      CHECKOV_VERSION: 3.4.11
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+      - name: terraform init + validate + test (bootstrap, aws)
+        run: |
+          for root in bootstrap aws; do
+            echo "::group::$root"
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+            terraform -chdir="$root" test
+            echo "::endgroup::"
+          done
+      - name: Install tflint (checksum verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSLo tflint.zip "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_VERSION}/tflint_linux_amd64.zip"
+          echo "${TFLINT_SHA256}  tflint.zip" | sha256sum -c -
+          unzip -q tflint.zip -d bin
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: tflint (terraform + aws rulesets)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl"
+      # Every skipped check carries its reason next to the resource (checkov:skip=...).
+      - name: Checkov (terraform)
+        run: pipx run --spec "checkov==${CHECKOV_VERSION}" checkov -d . --framework terraform --quiet --compact
+      - name: Configure AWS credentials (OIDC)
+        if: vars.AWS_PLAN_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: eu-west-3
+      - name: terraform plan (aws)
+        if: vars.AWS_PLAN_ROLE_ARN != ''
+        working-directory: infra/terraform/aws
+        env:
+          TF_VAR_bucket_suffix: ${{ vars.TF_BUCKET_SUFFIX }}
+          TF_VAR_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+          TF_VAR_state_kms_key_arn: ${{ vars.TF_STATE_KMS_KEY_ARN }}
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=${TF_VAR_state_bucket}" -backend-config="region=eu-west-3" \
+            -backend-config="kms_key_id=${TF_VAR_state_kms_key_arn}"
+          terraform plan -input=false -no-color
+
   # Story 4.6: browser journeys (book, sold out, expired) on the production web image, after every merge to main.
   # Not on PRs: it needs the whole compose stack and takes ~10 minutes. Report, videos and traces are uploaded.
   e2e:

@@ -125,3 +125,16 @@
 - Story 6.5 = Playwright video (CTS rule 9) + tag v1.0.0. Playwright already records per test (video: 'on'); 6 e2e tests (smoke ×3, book, expired, sold-out); ffmpeg available to join clips; no tags yet; .recordings/ not gitignored.
 - Finding: Sprint 6 stories 6.1 (Helm + Argo CD), 6.2 (Terraform S3/CloudFront/IAM), 6.3 (OTel/Prometheus/Grafana/Loki), 6.4 (k6 spike report) are NOT built (no deploy/helm, no *.tf, no k6 report), and no decision defers them. Tagging v1.0.0 now would mark an incomplete Sprint 6 → raised to user in BRAINSTORM.
 - Env vars: none new.
+
+### [2026-12-12] [UNDERSTAND] — Story 6.2 Terraform (open, paused by user)
+- Track: Standard (cloud infra). Questions put to user, unanswered: (1) scope — 🟢 A backup bucket + IAM + remote state + CNPG backup wiring (recommended) / 🟡 B build story 5.3 photos first, then full 6.2 / 🔴 C full 6.2 without 5.3 (not recommended); (2) apply to a real AWS account (needs account, region e.g. eu-west-3, auth: CLI profile or GitHub OIDC) or CI-validation only like 6.1.
+
+### [2026-12-13] [UNDERSTAND] — Story 6.2 answers (session resumed, "lets cook")
+- Scope: 🟢 A — S3 backup bucket + IAM + remote state + CNPG backup wiring. Photo bucket/CloudFront deferred to story 5.3.
+- Apply: CI validation only (no AWS account, no credentials, no cost) — same posture as 6.1.
+- Local: Terraform 1.11.4 installed; tflint/checkov not installed (CI only). Env vars: none new for the app; CNPG reads AWS keys from a k8s Secret (documented, never committed).
+
+HANDOFF: Orchestrator → DevOps/DevSecOps
+Context: 6.2 scoped to backup bucket + IAM + remote state + CNPG Barman wiring, validate-only in CI.
+Need: BRAINSTORM implementation options.
+Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate; YAGNI; no real apply.

@@ -286,3 +286,9 @@
 - Security: trivy 0.76.2 config deploy/ (skip deploy/postgres) HIGH/CRITICAL: 0 findings, exit 0. LOW/MEDIUM accepted and documented (deploy/README.md). Pre-existing DS-0002 HIGH on deploy/postgres/Dockerfile (no USER; official entrypoint pattern; uid 999 under CNPG) — carried, outside the gated scan. Secret grep of new files: none; secrets only by secretKeyRef/operator-created; images verified public multi-arch on GHCR at 5e2814a.
 - Not verified: no live cluster install (option B, by design).
 - Status: pass
+
+### [2026-12-13 18:00] [VERIFY] — Story 6.2 Terraform + CNPG backup wiring
+- Tests: terraform test bootstrap 2/2 + aws 8/8 pass (mock providers); mutation check (backup user widened to bucket/*) → caught, 7/8. deploy/validate.sh pass: helm lint ×2, chart 14/14 ×2, platform+argocd 21/21 with CRD schemas. terraform fmt -check + validate (both roots) pass; CI YAML parses.
+- Security: Checkov 3.4.11 100 passed / 0 failed / 9 skipped (each justified inline; CKV_AWS_273 IAM user = documented off-AWS exception). tflint 0.66.0 + aws 0.50.0 clean. No secrets in repo/state: access key created outside Terraform; tfvars/backend.hcl/state git-ignored. OIDC trust limited to rhorba/nuzul main + pull_request, aud pinned; plan role cannot read backup objects, writes only .tflock.
+- Not verified: real AWS apply, Barman plugin against a live cluster (validate-only by user decision).
+- Status: pass

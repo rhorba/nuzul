@@ -1,0 +1,59 @@
+# Nightly backup + continuous WAL archiving of nuzul-pg to S3 (story 6.2), through the Barman Cloud plugin
+# (deploy/argocd/apps/operators.yaml). Bucket, KMS key and IAM user: infra/terraform/aws.
+#
+# SHIPPED SWITCHED OFF. Until the bucket exists, archiving would fail and WAL would pile up on the 10Gi volume.
+# To switch on (deploy/README.md "Backups"):
+#   1. terraform apply in infra/terraform/aws; paste its output backup_destination_path below
+#   2. create the Secret pg-backup-s3 (keys ACCESS_KEY_ID, ACCESS_SECRET_KEY) from the nuzul-pg-backup user's access key
+#   3. postgres.yaml: plugins[barman-cloud].enabled: true · here: ScheduledBackup suspend: false
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: nuzul-pg-s3
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  # Barman's recovery window. S3 keeps non-current versions 7 more days; the eu-west-1 replica keeps objects 45 days.
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://nuzul-pg-backups-CHANGE-ME/nuzul-pg
+    s3Credentials:
+      accessKeyId:
+        name: pg-backup-s3
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: pg-backup-s3
+        key: ACCESS_SECRET_KEY
+      region:
+        name: pg-backup-s3
+        key: AWS_REGION
+    # Objects are encrypted at rest by the bucket's default SSE-KMS key; TLS in transit (the bucket refuses plain HTTP)
+    wal:
+      compression: zstd
+    data:
+      compression: zstd
+      jobs: 2
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: nuzul-pg-nightly
+  labels:
+    app.kubernetes.io/part-of: nuzul
+spec:
+  # Six-field cron (seconds first), UTC: 02:00 every night, the quietest hour for Moroccan bookings (Morocco is on GMT)
+  schedule: "0 0 2 * * *"
+  suspend: true
+  backupOwnerReference: self
+  cluster:
+    name: nuzul-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

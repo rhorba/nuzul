@@ -12,7 +12,9 @@ Story 6.1. Everything here is checked offline in CI (job `deploy`); nothing has 
 
 ## Install order
 
-1. **Operators** (wave -2, automated): CloudNativePG 0.29.2, ECK 3.5.0, Strimzi 1.3.1, Keycloak Operator 26.8.2.
+0. **cert-manager** (wave -3, automated): v1.21.3, with its CRDs. Required by the Barman Cloud plugin.
+1. **Operators** (wave -2, automated): CloudNativePG 0.29.2, Barman Cloud plugin 0.9.0 (v0.16.0), ECK 3.5.0,
+   Strimzi 1.3.1, Keycloak Operator 26.8.2.
 2. **Platform** (wave -1, manual sync, no prune: a file removed from git never deletes a database).
 3. **App** (wave 0, manual sync: the prod approval of the devops doc). CD bumps the image tags in
    `helm/nuzul/values-prod.yaml`; the release then shows OutOfSync until someone syncs it.
@@ -38,7 +40,7 @@ Without it, sync the operators, then the platform, then the app, by hand.
 
 - **Domain**: replace `nuzul.example` (SPA) and `auth.nuzul.example` (Keycloak, same site: silent sign-in needs it)
   in `helm/nuzul/values-prod.yaml` and `platform/keycloak.yaml`.
-- **cert-manager** with a ClusterIssuer `letsencrypt-prod` (both Ingresses use it). k3s ships Traefik.
+- **ClusterIssuer** `letsencrypt-prod` (both Ingresses use it); cert-manager itself comes from wave -3. k3s ships Traefik.
 - **Secrets** in namespace `nuzul`, created by hand (never committed):
   ```sh
   kubectl -n nuzul create secret generic keycloak-db --type=kubernetes.io/basic-auth \
@@ -73,8 +75,41 @@ Trivy findings accepted on purpose (LOW/MEDIUM, not gated):
 `deploy/postgres/Dockerfile` has no `USER` (DS-0002, HIGH): the official postgres entrypoint starts as root and
 drops to `postgres`; under CloudNativePG it runs as uid 999 from the start. It is outside the gated scan.
 
+## Backups (story 6.2)
+
+`platform/postgres-backup.yaml`: continuous WAL archiving plus a nightly base backup (02:00 UTC) of `nuzul-pg` to
+S3 through the Barman Cloud plugin. Barman keeps a 30-day recovery window. The bucket, its eu-west-1 replica, the KMS
+keys and the IAM user come from `infra/terraform` (see its README).
+
+**Shipped switched off**: with archiving on and no bucket, WAL would pile up until the 10Gi volume fills. To switch on:
+
+1. `terraform apply` in `infra/terraform/aws`. Paste the output `backup_destination_path` into the ObjectStore's
+   `destinationPath`.
+2. Create the access key outside Terraform (so it never lands in the state) and the Secret:
+   ```sh
+   aws iam create-access-key --user-name nuzul-pg-backup   # once; store the key in your password manager
+   kubectl -n nuzul create secret generic pg-backup-s3 \
+     --from-literal=ACCESS_KEY_ID=... --from-literal=ACCESS_SECRET_KEY=... --from-literal=AWS_REGION=eu-west-3
+   ```
+3. `platform/postgres.yaml`: `plugins[barman-cloud.cloudnative-pg.io].enabled: true`; `postgres-backup.yaml`:
+   `suspend: false`. Commit, sync the platform app.
+4. Check: `kubectl -n nuzul get cluster nuzul-pg -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}'`
+   prints `True`; take a first backup at once with
+   `kubectl cnpg backup -n nuzul nuzul-pg --method=plugin --plugin-name=barman-cloud.cloudnative-pg.io`.
+
+**Restore drill** (system design §"Failure modes": a backup is only real once restored). Quarterly, and after any
+change to this setup:
+
+1. Apply a second Cluster `nuzul-pg-restore` in a scratch namespace with `bootstrap.recovery.source: origin` and an
+   `externalClusters` entry `origin` using `plugin: {name: barman-cloud.cloudnative-pg.io, parameters:
+   {barmanObjectName: nuzul-pg-s3, serverName: nuzul-pg}}`. Add `recoveryTarget.targetTime` for a point in time.
+2. When it is ready, compare `SELECT count(*), max(created_at) FROM reservation` with production, and check that
+   `SELECT count(*) FROM room_inventory WHERE reserved > total` is 0 (database doc §3, `inventory_no_oversell`).
+3. Record the date, backup id, time to ready and row counts in `.logs/activity.md`, then delete the namespace.
+4. Region loss: the same, pointing `destinationPath` at `s3://nuzul-pg-backups-replica-<suffix>/nuzul-pg` with
+   `AWS_REGION=eu-west-1` (the backup user cannot read the replica by design: use an admin's temporary credentials).
+
 ## Not yet (later stories)
 
-- Nightly Postgres backup to S3 (Barman Cloud plugin): needs the bucket of story 6.2.
 - `/actuator/prometheus`, ServiceMonitors, Grafana, Loki: story 6.3 (also opens the NetworkPolicies to Prometheus).
 - Keycloak `start --optimized` needs a custom pre-built image; the stock image runs `start`.

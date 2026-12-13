@@ -873,3 +873,26 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - argocd: root app-of-apps → apps/operators.yaml (cnpg 0.29.2, eck 3.5.0, strimzi 1.3.1 watchAnyNamespace, keycloak-operator 26.8.2 cluster-wide; wave -2, automated no prune, SSA), apps/platform.yaml (wave -1, manual, no prune, SkipDryRunOnMissingResource), apps/nuzul.yaml (wave 0, manual = prod approval).
 - Versions: newest ≥ 2 weeks old (skipped cnpg 0.30.0, eck 3.6.0). Strimzi 1.3.1 max Kafka 4.3.2 (compose 4.4.0) — deviation. Keycloak runs "start" not "--optimized" (needs custom image) — deviation. Chart KAFKA_BOOTSTRAP fixed to nuzul-kafka-bootstrap:9092.
 - Checks: kubeconform 0.7.0 -strict + datreeio CRDs-catalog: 17/17 valid.
+
+### [2026-12-12] [CI] — PR #29 feature/6.1-helm GREEN (8b0844d)
+- run 48954791604: api verify+SonarCloud pass (7m31s), web pass, deploy (new: helm lint + kubeconform + Trivy config) pass (28s), images+Trivy pass (3m43s), e2e skipped (main only).
+- Background `gh run watch` was reaped by Claude Code under host memory pressure (not a CI failure); local stack stopped with user approval (stack-down.sh + docker compose stop, volumes kept).
+
+### [2026-12-12] [SHIP] — Story 6.1 Helm chart + platform + Argo CD
+- Summary: feature/6.1-helm @ 8b0844d pushed; PR #29 → main, CI green. Awaiting user merge. No cluster deploy (option B).
+- Status: complete
+
+### [2026-12-12] [CI] — main GREEN after PR #29 merge (483d0b7)
+- run 48956521257 success (incl. e2e on main and image push). Branch feature/6.2-terraform created from origin/main, logs carried.
+
+### [2026-12-13] [PLAN] — Story 6.2 Terraform (🔴 Comprehensive) — confirmed by user
+- B1 Terraform roots: bootstrap (state bucket + CMK, local state) · aws (S3 backend + use_lockfile, eu-west-3 + eu-west-1 replica, CMKs, backup + replica buckets, replication role, lifecycle, TLS-only) · IAM (pg-backup user via group, GitHub OIDC + nuzul-tf-plan role).
+- B2 terraform test (mock providers) + CI job terraform (fmt/validate/test/tflint/Checkov, gated plan on vars.AWS_PLAN_ROLE_ARN).
+- B3 Argo apps cert-manager + barman-cloud plugin; ObjectStore + cluster plugin + ScheduledBackup.
+- B4 docs (devops §AWS, infra README, restore drill), VERIFY, SHIP (PR + CI watch).
+
+### [2026-12-13] [EXECUTE] — Story 6.2 Terraform + CNPG backup wiring (B1–B4)
+- B1: infra/terraform/bootstrap (state bucket + CMK, prevent_destroy) and infra/terraform/aws (S3 backend use_lockfile; CMKs eu-west-3/eu-west-1; backups + replica buckets: PAB, BucketOwnerEnforced, versioning, SSE-KMS, TLS-only, lifecycle; replication without delete markers; IAM replication role, nuzul-pg-backup user via group scoped to nuzul-pg/ + key, GitHub OIDC + read-only nuzul-tf-plan role). Lock files for linux_amd64 + windows_amd64 (aws provider 6.75.0).
+- B2: terraform test with mock providers (override_during = plan, since prevent_destroy blocks mock teardown): bootstrap 2, aws 8 runs. CI job `terraform` (setup-terraform v4.0.1 pinned SHA, TF 1.11.4, tflint v0.66.0 sha256, Checkov 3.4.11 via pipx, plan gated on vars.AWS_PLAN_ROLE_ARN).
+- B3: Argo apps cert-manager v1.21.3 (wave -3) + plugin-barman-cloud chart 0.9.0 (v0.16.0, cnpg-system, wave -2); deploy/platform/postgres-backup.yaml (ObjectStore 30d, zstd; ScheduledBackup 02:00 UTC); Cluster plugins entry. Shipped OFF (enabled: false, suspend: true): archiving without a bucket would fill the 10Gi volume.
+- B4: devops doc (as-built AWS, lockfile instead of DynamoDB, photos → 5.3), deploy/README (install order, Backups switch-on, restore drill), infra/terraform/README.

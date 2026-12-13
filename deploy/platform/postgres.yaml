@@ -56,7 +56,14 @@ spec:
       memory: 512Mi
     limits:
       memory: 512Mi
-  # Nightly backup to S3 (devops doc) needs the bucket from story 6.2: added there, with the Barman Cloud plugin.
+  # Backups + WAL archiving to S3 (story 6.2): ObjectStore and ScheduledBackup in postgres-backup.yaml.
+  # Switched off until the bucket exists (deploy/README.md "Backups"): enabled: true here, suspend: false there.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      enabled: false
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: nuzul-pg-s3
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database

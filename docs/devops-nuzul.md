@@ -52,8 +52,11 @@ persistence) and Keycloak runs from the official Keycloak Operator 26.8.2: Bitna
 in 2025. Keycloak runs `start` (stock image), not `start --optimized` (needs a custom image). Elasticsearch is 9.4.8,
 as in compose. Kafka is 4.3.2, the newest Strimzi 1.3.1 supports (compose: 4.4.0). CloudNativePG runs the
 `nuzul-postgres` image as uid 999 with the pg_partman bgw settings in the Cluster spec, and holds Keycloak's database
-too. The nightly S3 backup waits for the bucket of story 6.2. Operator versions: CloudNativePG 0.29.2 (1.30.2), ECK
-3.5.0, Strimzi 1.3.1.
+too. Operator versions: CloudNativePG 0.29.2 (1.30.2), ECK 3.5.0, Strimzi 1.3.1.
+
+*As built (story 6.2):* the nightly backup goes through the Barman Cloud plugin 0.9.0 (v0.16.0, needs cert-manager
+v1.21.3, wave -3) with continuous WAL archiving, 30-day recovery window. It ships switched off until the bucket
+exists (`deploy/README.md`, "Backups").
 
 ### Time-zone data (tzdata ≥ 2026c)
 "Today" for business rules is computed in `app.time-zone` (Africa/Casablanca) from the JVM's own tzdata. Morocco has
@@ -79,8 +82,23 @@ Measured app stack: 2 × 389 + 8 + 48 + 4 + 1,044 + 433 + 768 ≈ **3.1 GB**. Wi
 and the revised ES/Keycloak budgets the plan is **≈ 6 GB**, still well inside the 24 GB allowance. **k3s budget confirmed.**
 
 ## AWS (Terraform, `infra/terraform/aws`)
-S3 bucket `nuzul-photos-<suffix>` (private, versioned, lifecycle to IA after 90 days) · CloudFront with OAC ·
-IAM user scoped to `s3:PutObject` on the bucket for presigning · remote state in S3 + DynamoDB lock. About $0 inside the free tier.
+*As built (story 6.2, scope A + comprehensive hardening; applied nowhere yet, CI-validated only):*
+
+- `infra/terraform/bootstrap` (local state): state bucket `nuzul-tfstate-<suffix>` with its own KMS key.
+- `infra/terraform/aws` (S3 backend, **native lockfile `use_lockfile`, no DynamoDB table**: Terraform ≥ 1.10):
+  - Backups bucket `nuzul-pg-backups-<suffix>` (eu-west-3): private, versioned, SSE-KMS with a customer-managed key,
+    TLS-only, non-current versions expire after 7 days. Barman owns the 30-day retention.
+  - Cross-region replica `nuzul-pg-backups-replica-<suffix>` (eu-west-1, own KMS key). Delete markers are not
+    replicated; objects expire after 45 days.
+  - IAM: replication role; user `nuzul-pg-backup` (k3s is off-AWS, so no IRSA), whose group policy allows only the
+    `nuzul-pg/` prefix and the primary key, with the access key created outside Terraform; GitHub OIDC provider and
+    read-only role `nuzul-tf-plan` for `rhorba/nuzul` (main + PRs).
+- CI job `terraform`: fmt, validate, `terraform test` (mock providers, no account), tflint, Checkov; `plan` runs only
+  once `vars.AWS_PLAN_ROLE_ARN` is set.
+- About $1/month: two KMS keys plus a few GB.
+
+*Planned, story 5.3 (hotel photos):* S3 bucket `nuzul-photos-<suffix>` (private, versioned, lifecycle to IA after 90
+days) · CloudFront with OAC · IAM scoped to `s3:PutObject` for presigning. It goes into the same `aws` root.
 
 ## Environment variables (CTS rule 10 — values needed before EXECUTE)
 ```
