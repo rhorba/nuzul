@@ -3,7 +3,7 @@
 Ingress only: each pod accepts traffic from the ingress controller's namespace on its http port, and nothing else.
 The kubelet's probes are not subject to NetworkPolicy. Egress stays open: the API reaches Postgres, Redis,
 Elasticsearch, Kafka, SMTP and Keycloak's public issuer URL (JWKS); in-cluster egress rules come with the
-platform's own policies if ever needed. Story 6.3 adds the Prometheus namespace for /actuator/prometheus.
+platform's own policies if ever needed. Story 6.3: with monitoring on, the API also accepts Prometheus's namespace.
 */}}
 {{- range $component := list "api" "web" }}
 {{- $ctx := dict "root" $ "component" $component }}
@@ -25,6 +25,11 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ $.Values.networkPolicy.ingressControllerNamespace }}
+        {{- if and (eq $component "api") $.Values.monitoring.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.monitoring.namespace }}
+        {{- end }}
       ports:
         - port: http
           protocol: TCP

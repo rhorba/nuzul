@@ -108,5 +108,12 @@ green full runs in a row. Not covered yet: admin bulk edit (no admin UI), cancel
 - `web/nginx/test-config.sh` (CI): every CSP directive, `config.json` content, 12 hostile env values stop the container.
 - Manual browser run (2026-12-01, local Keycloak): sign in (S256, `ui_locales`), reload signs back in silently, FR/EN switch, dark mode, sign out ends the Keycloak session, return path after login; repeated on the nginx image under its CSP with no violations. Playwright follows in story 4.6.
 
+## Observability (story 6.3)
+- `TraceContinuityIT`: one trace from HTTP through SQL, the outbox row (`trace_parent`), the relay, the producer and the consumer; actuator calls make no trace.
+- `MicrometerReservationMetricsTest`, `OversellBlockedMetricTest` and the reservation service tests (`RecordingOutcomes`): each outcome counted once, replays not counted as holds, a refused oversell counted and still rethrown.
+- `ObservationConfigTest`: SQL and security spans under a dropped run or actuator call are dropped (they were root traces before); Redis commands dropped; the relay's Kafka send under the dropped scheduled run is kept.
+- `NuzulApiApplicationTests`: `/actuator/prometheus` is public in-cluster and exposes the booking meters and latency histogram.
+- `deploy/observability/alerts-test.yaml` (promtool, CI job `deploy`): each alert fires on its condition and stays quiet otherwise.
+
 ## Coverage
 JaCoCo ≥ 80 % lines on `api` (CTS rule 6), enforced by the Sonar quality gate, which also requires 0 new bugs or vulnerabilities and ≤ 3 % duplication.

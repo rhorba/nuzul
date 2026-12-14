@@ -1,0 +1,8 @@
+# Local only: provisions the Nuzul dashboard into the Grafana of grafana/otel-lgtm (next to the image's own ones).
+apiVersion: 1
+providers:
+  - name: nuzul
+    folder: Nuzul
+    type: file
+    options:
+      path: /otel-lgtm/nuzul/dashboards

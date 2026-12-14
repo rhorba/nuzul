@@ -269,6 +269,29 @@ bound.
 - **Logs**: JSON with `traceId`; shipped to Loki (cheaper on k3s than a full ELK stack, see trade-offs).
 - **Alerts**: oversell attempts at the DB constraint (should always be 0), outbox lag > 60 s, `notifications.failed` > 0, error rate > 1 %.
 
+*As built (story 6.3):*
+- **Metrics**: `/actuator/prometheus` (in-cluster only, never routed by the Ingress), every series tagged
+  `application="nuzul-api"`. Booking counters through a `ReservationOutcomes` port: `reservations_held_total`,
+  `reservations_confirmed_total`, `reservation_sold_out_total`, `holds_expired_total`,
+  `idempotency_replays_total{source}` (a replay is not counted as a hold). `inventory_oversell_blocked_total{operation}`
+  counts writes the `inventory_no_oversell` CHECK refused, the precise signal for the oversell alert. Request latency
+  as a histogram with SLO buckets for the p95 NFRs and the error rate.
+- **Traces**: Spring Boot's own OpenTelemetry starter, **not the Java agent**: no extra JVM agent in the Jib image, and
+  spans come from Micrometer observations the app already has (HTTP, Kafka template and listener, JDBC through
+  datasource-micrometer, without bind values). The outbox breaks the thread between the request and the relay, so the
+  `traceparent` is stored with the event (`outbox_event.trace_parent`, V8) and the relay continues it: one trace spans
+  HTTP → SQL → outbox → Kafka → consumer (`TraceContinuityIT`). Actuator calls, scheduled runs and the SQL and security
+  spans left under them are dropped, and so are Redis (Lettuce) command spans, which Lettuce never attaches to the
+  calling request (`ObservationConfig`). An expired hold's event has no request behind it: its relay send starts a trace. Export
+  only when `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` is set; prod samples 10 % (`TRACING_SAMPLE`).
+- **Logs**: Boot's plain pattern, not JSON: `logback-spring.xml` masks emails in the pattern appenders only (story
+  3.4), and each line already carries `[traceId-spanId]`. Alloy joins stack traces to their line and labels the level;
+  Grafana links the trace id to Tempo and back. JSON (ECS) would need masking inside the JSON encoder: not needed yet.
+- **Alerts**: the four above as one file, `deploy/helm/nuzul/files/alerts.yaml`, shipped as a PrometheusRule and unit
+  tested with promtool (`deploy/observability/alerts-test.yaml`).
+- **Pipeline**: API → Prometheus (ServiceMonitor) · API → Alloy (OTLP) → Tempo · pod logs → Alloy → Loki · Grafana
+  over all three. Locally: `docker compose --profile observability up lgtm` (grafana/otel-lgtm), same dashboard and rules.
+
 ### Scaling further (designed, not built)
 Shard by `hotel_id`, since a reservation never spans hotels so shards never need to talk to each other. Add read replicas for hotel pages. Run active-passive in a second region with geo-routing (video chapter 1:45:19).
 

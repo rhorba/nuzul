@@ -8,7 +8,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import ma.nuzul.catalog.BookableRoomTypes;
+import ma.nuzul.inventory.SoldOutException;
 import ma.nuzul.inventory.domain.BookingWindow;
+import ma.nuzul.reservation.application.ReservationOutcomes.ReplaySource;
 import ma.nuzul.reservation.domain.Guest;
 import ma.nuzul.reservation.domain.HoldRequest;
 import ma.nuzul.reservation.domain.Reservation;
@@ -43,6 +45,7 @@ class HoldService implements HoldReservationUseCase {
     private final BookableRoomTypes bookable;
     private final IdempotencyCache cache;
     private final Clock clock;
+    private final ReservationOutcomes outcomes;
     private final RetryTemplate retry;
 
     @Autowired
@@ -51,8 +54,9 @@ class HoldService implements HoldReservationUseCase {
             ReservationRepositoryPort reservations,
             BookableRoomTypes bookable,
             IdempotencyCache cache,
-            Clock clock) {
-        this(holdTransaction, reservations, bookable, cache, clock, Duration.ofMillis(20));
+            Clock clock,
+            ReservationOutcomes outcomes) {
+        this(holdTransaction, reservations, bookable, cache, clock, outcomes, Duration.ofMillis(20));
     }
 
     HoldService(
@@ -61,12 +65,14 @@ class HoldService implements HoldReservationUseCase {
             BookableRoomTypes bookable,
             IdempotencyCache cache,
             Clock clock,
+            ReservationOutcomes outcomes,
             Duration retryDelay) {
         this.holdTransaction = holdTransaction;
         this.reservations = reservations;
         this.bookable = bookable;
         this.cache = cache;
         this.clock = clock;
+        this.outcomes = outcomes;
         this.retry = new RetryTemplate(RetryPolicy.builder()
                 .includes(PessimisticLockingFailureException.class)
                 .maxRetries(MAX_RETRIES)
@@ -84,11 +90,14 @@ class HoldService implements HoldReservationUseCase {
         Optional<IdempotencyCache.Entry> cached = cache.get(guest.sub(), idempotencyKey);
         if (cached.isPresent()) {
             requireSameRequest(cached.get().request().equals(request));
+            outcomes.replayed(ReplaySource.CACHE);
             return cached.get().response();
         }
         Optional<Reservation> known = reservations.findByIdempotencyKey(guest.sub(), idempotencyKey);
         if (known.isPresent()) {
-            return answer(guest, idempotencyKey, request, known.get());
+            HeldReservation replay = answer(guest, idempotencyKey, request, known.get());
+            outcomes.replayed(ReplaySource.DATABASE);
+            return replay;
         }
 
         new BookingWindow(LocalDate.now(clock))
@@ -97,8 +106,20 @@ class HoldService implements HoldReservationUseCase {
                 .orElseThrow(() ->
                         new NotFoundException(ROOM_TYPE_NOT_FOUND, "Room type " + request.roomTypeId() + " not found"));
 
-        Reservation held = retry.invoke(() -> holdTransaction.hold(guest, idempotencyKey, request, hotelId));
-        return answer(guest, idempotencyKey, request, held);
+        HoldTransaction.Result result;
+        try {
+            result = retry.invoke(() -> holdTransaction.hold(guest, idempotencyKey, request, hotelId));
+        } catch (SoldOutException e) {
+            outcomes.soldOut();
+            throw e;
+        }
+        HeldReservation response = answer(guest, idempotencyKey, request, result.reservation());
+        if (result.replay()) {
+            outcomes.replayed(ReplaySource.DATABASE); // found under the guest lock, or by the insert-conflict net
+        } else {
+            outcomes.held();
+        }
+        return response;
     }
 
     /** The response for a committed reservation of this key; cached so the next replay skips Postgres. */

@@ -42,6 +42,11 @@ spring:
       # Commit each record's offset once it is handled (or dead-lettered), so a retry or DLT decision applies to that
       # record alone and a restart never replays records that already succeeded behind a failed one.
       ack-mode: record
+      # Story 6.3: a consumer span continues the producer's trace (traceparent header)
+      observation-enabled: true
+    template:
+      # Story 6.3: the relay's send is a producer span and carries the traceparent header to consumers
+      observation-enabled: true
   elasticsearch:
     # Story 3.2: hotel search projection (never authoritative). Short timeouts: an ES outage must cost a search request
     # or an indexer retry a few seconds at most, never block bookings.
@@ -86,11 +91,34 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,modulith
+        # prometheus: story 6.3, scraped in-cluster only (never routed by the Ingress)
+        include: health,info,modulith,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+  otlp:
+    metrics:
+      export:
+        # Metrics are scraped by Prometheus (/actuator/prometheus); the OTLP push registry that comes with the
+        # OpenTelemetry starter would only retry localhost:4318 every minute.
+        enabled: false
+  tracing:
+    # Story 6.3: traces go out over OTLP only when an endpoint is set, through the environment:
+    # MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT (e.g. http://alloy.monitoring:4318/v1/traces). Unset, spans
+    # still carry traceId/spanId into the logs but are exported nowhere.
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  metrics:
+    tags:
+      # Every series says which service it is (Grafana, alerts); the pod and namespace come from the scrape target
+      application: nuzul-api
+    distribution:
+      # Story 6.3: histogram buckets for the request latency p95 (system design NFRs) and the error-rate alert
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,250ms,300ms,500ms,1s
 
 app:
   hold-minutes: ${APP_HOLD_MINUTES:10}
@@ -176,3 +204,10 @@ app:
     # Demo data (story 1.5). Off by default; the owner is the realm-pinned admin@nuzul.local user id.
     enabled: ${APP_SEED_ENABLED:false}
     owner-sub: ${APP_SEED_OWNER_SUB:5f0c3a1e-7b2d-4c8e-9a41-2d6e8b7a1f35}
+
+# Story 6.3: one span per SQL statement (datasource-micrometer). Statements only, no connection or result-set spans;
+# the SQL text has ? placeholders and bind values are never recorded (guest names and emails stay out of traces).
+jdbc:
+  includes: QUERY
+  datasource-proxy:
+    include-parameter-values: false

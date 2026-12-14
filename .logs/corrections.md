@@ -57,3 +57,7 @@
 
 ### [2026-12-11] [CORRECTION] — tzdata VERIFY run in three foreground chunks
 - Full `mvn verify` (≈16 min) crashed Docker / was killed for low host memory (stray hdra Testcontainers, then idle-time reaping). Re-ran as 3 foreground chunks sharing target/jacoco.exec: unit + seed ITs; search/shared/notification/payment/OpenApi/Cities ITs (haltOnFailure=false); reservation/inventory/catalog ITs with the real JaCoCo gate. Same tests, same combined coverage.
+
+### [2026-12-14] [CORRECTION] — 6.3 logs: plain pattern instead of ECS JSON
+- Planned (B1): JSON (ECS) logs via LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs. Found in VERIFY: logback-spring.xml (3.4 email masking) wires only the plain appenders, so the setting never took effect; B1 had no test for it.
+- User chose plain text: Alloy joins stack traces (multiline) and labels the level by regex; Grafana's trace link matches [traceId-spanId]. ECS env removed from values-prod, docs and .env.example. Masking untouched.

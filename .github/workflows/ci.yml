@@ -93,9 +93,12 @@ jobs:
       HELM_SHA256: 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea
       KUBECONFORM_VERSION: v0.8.0
       KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+      # promtool (story 6.3 alert rules) comes in the Prometheus release archive
+      PROMETHEUS_VERSION: 3.16.0
+      PROMETHEUS_SHA256: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install helm and kubeconform (checksums verified)
+      - name: Install helm, kubeconform and promtool (checksums verified)
         run: |
           mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
           curl -fsSLo helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
@@ -104,8 +107,11 @@ jobs:
           curl -fsSLo kubeconform.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
           echo "${KUBECONFORM_SHA256}  kubeconform.tgz" | sha256sum -c -
           tar -xzf kubeconform.tgz -C bin kubeconform
+          curl -fsSLo prometheus.tgz "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prometheus.tgz" | sha256sum -c -
+          tar -xzf prometheus.tgz --strip-components=1 -C bin "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: helm lint + kubeconform (chart, platform, Argo CD)
+      - name: helm lint + kubeconform (chart, platform, Argo CD) + promtool (alerts)
         run: bash deploy/validate.sh
       # Kubernetes/Helm misconfigurations, HIGH and up. The accepted LOW/MEDIUM findings are listed in
       # deploy/README.md. deploy/postgres (image Dockerfile) is outside this scan: see the same README.

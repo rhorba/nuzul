@@ -1,5 +1,7 @@
 package ma.nuzul.inventory.adapter.out.persistence;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -7,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import ma.nuzul.inventory.application.InventoryRepositoryPort;
 import ma.nuzul.inventory.domain.InventoryChange;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -100,10 +103,39 @@ class JdbcInventoryRepository implements InventoryRepositoryPort {
                AND l.reserved >= :rooms
             """;
 
-    private final JdbcClient jdbc;
+    /**
+     * Story 6.3: times the {@code inventory_no_oversell} CHECK stopped a reserve or release
+     * ({@code inventory_oversell_blocked_total}, tag {@code operation}). The guarded UPDATE should make this
+     * impossible, so any count is a bug in the guard: the NuzulOversellAttempt alert fires on the first one. The
+     * violation itself is still never caught (the transaction rolls back, the request fails).
+     */
+    static final String OVERSELL_BLOCKED = "inventory.oversell.blocked";
 
-    JdbcInventoryRepository(JdbcClient jdbc) {
+    static final String CONSTRAINT = "inventory_no_oversell";
+
+    private final JdbcClient jdbc;
+    private final Counter reserveBlocked;
+    private final Counter releaseBlocked;
+
+    JdbcInventoryRepository(JdbcClient jdbc, MeterRegistry meters) {
         this.jdbc = jdbc;
+        this.reserveBlocked = blockedCounter(meters, "reserve");
+        this.releaseBlocked = blockedCounter(meters, "release");
+    }
+
+    private static Counter blockedCounter(MeterRegistry meters, String operation) {
+        return Counter.builder(OVERSELL_BLOCKED)
+                .description("Writes refused by the inventory_no_oversell CHECK (should always be 0)")
+                .tag("operation", operation)
+                .register(meters);
+    }
+
+    private static DataIntegrityViolationException counted(DataIntegrityViolationException e, Counter blocked) {
+        Throwable cause = e.getMostSpecificCause();
+        if (cause.getMessage() != null && cause.getMessage().contains(CONSTRAINT)) {
+            blocked.increment();
+        }
+        return e;
     }
 
     @Override
@@ -120,22 +152,30 @@ class JdbcInventoryRepository implements InventoryRepositoryPort {
 
     @Override
     public int reserve(UUID roomTypeId, LocalDate checkIn, LocalDate checkOut, int rooms) {
-        return jdbc.sql(RESERVE)
-                .param("roomTypeId", roomTypeId)
-                .param("checkIn", checkIn)
-                .param("checkOut", checkOut)
-                .param("rooms", rooms)
-                .update();
+        try {
+            return jdbc.sql(RESERVE)
+                    .param("roomTypeId", roomTypeId)
+                    .param("checkIn", checkIn)
+                    .param("checkOut", checkOut)
+                    .param("rooms", rooms)
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw counted(e, reserveBlocked);
+        }
     }
 
     @Override
     public int release(UUID roomTypeId, LocalDate checkIn, LocalDate checkOut, int rooms) {
-        return jdbc.sql(RELEASE)
-                .param("roomTypeId", roomTypeId)
-                .param("checkIn", checkIn)
-                .param("checkOut", checkOut)
-                .param("rooms", rooms)
-                .update();
+        try {
+            return jdbc.sql(RELEASE)
+                    .param("roomTypeId", roomTypeId)
+                    .param("checkIn", checkIn)
+                    .param("checkOut", checkOut)
+                    .param("rooms", rooms)
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw counted(e, releaseBlocked);
+        }
     }
 
     @Override

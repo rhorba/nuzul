@@ -54,6 +54,14 @@ as in compose. Kafka is 4.3.2, the newest Strimzi 1.3.1 supports (compose: 4.4.0
 `nuzul-postgres` image as uid 999 with the pg_partman bgw settings in the Cluster spec, and holds Keycloak's database
 too. Operator versions: CloudNativePG 0.29.2 (1.30.2), ECK 3.5.0, Strimzi 1.3.1.
 
+*As built (story 6.3):* observability is four Argo CD apps in namespace `monitoring` (`deploy/argocd/apps/monitoring.yaml`,
+wave -2): kube-prometheus-stack 94.2.0 (k3s control-plane targets off, 7 d / 4 GB retention, Grafana login from the
+Secret `grafana-admin`, not on the Ingress), Loki 7.7.0 single binary (7 d), Tempo 3.2.1 (grafana-community, 72 h) and
+Alloy 1.16.0 as one Deployment (pod logs of namespace `nuzul` through the Kubernetes API, no hostPath; OTLP/HTTP
+receiver for the API's traces). Memory requests ≈ 1.2 GB, as budgeted. The chart adds a ServiceMonitor, the
+PrometheusRule and the dashboard ConfigMap behind `monitoring.enabled` (on in prod), and opens the API's NetworkPolicy
+to `monitoring`. CI's `deploy` job runs `promtool check rules` and `promtool test rules` (Prometheus 3.16.0, pinned sha256).
+
 *As built (story 6.2):* the nightly backup goes through the Barman Cloud plugin 0.9.0 (v0.16.0, needs cert-manager
 v1.21.3, wave -3) with continuous WAL archiving, 30-day recovery window. It ships switched off until the bucket
 exists (`deploy/README.md`, "Backups").

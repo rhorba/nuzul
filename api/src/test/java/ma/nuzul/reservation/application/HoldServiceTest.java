@@ -78,12 +78,15 @@ class HoldServiceTest {
     });
     private final BookableRoomTypes bookable = id -> id.equals(roomTypeId) ? Optional.of(hotelId) : Optional.empty();
 
+    private final RecordingOutcomes outcomes = new RecordingOutcomes();
+
     private final HoldService service = new HoldService(
             new HoldTransaction(reservations, pricing, inventory, outbox, CLOCK, 10, MAX_HOLDS),
             reservations,
             bookable,
             cache,
             CLOCK,
+            outcomes,
             Duration.ofMillis(1));
 
     /** The hold only reserves; release belongs to cancel and expiry. */
@@ -165,6 +168,7 @@ class HoldServiceTest {
         service.hold(GUEST, key, request(5, 3, 2));
 
         assertThat(outbox.types()).containsExactly(ReservationEvent.HELD);
+        assertThat(outcomes.events).containsExactly("held", "replayed:DATABASE"); // found under the guest lock
     }
 
     @Test
@@ -177,6 +181,7 @@ class HoldServiceTest {
         service.hold(GUEST, key, request(5, 3, 2));
 
         assertThat(outbox.types()).containsExactly(ReservationEvent.HELD);
+        assertThat(outcomes.events).containsExactly("held", "replayed:DATABASE");
     }
 
     @Test
@@ -186,6 +191,7 @@ class HoldServiceTest {
         catchThrowable(() -> service.hold(GUEST, UUID.randomUUID(), request(5, 3, 2)));
 
         assertThat(outbox.events).isEmpty();
+        assertThat(outcomes.events).containsExactly("soldOut");
     }
 
     @Test
@@ -285,11 +291,13 @@ class HoldServiceTest {
                 bookable,
                 cache,
                 CLOCK,
+                outcomes,
                 Duration.ofMillis(1));
 
         assertThat(catchThrowable(() -> failing.hold(GUEST, UUID.randomUUID(), request(5, 1, 1))))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(reserveCalls).hasSize(1);
+        assertThat(outcomes.events).isEmpty(); // a failed hold is neither held nor sold out
     }
 
     @Test
@@ -337,6 +345,7 @@ class HoldServiceTest {
 
         assertThat(service.hold(GUEST, key, request(5, 3, 2))).isEqualTo(first);
         assertThat(reserveCalls).hasSize(1);
+        assertThat(outcomes.events).containsExactly("held", "replayed:CACHE");
     }
 
     @Test
@@ -346,6 +355,7 @@ class HoldServiceTest {
 
         assertThat(thrown(() -> service.hold(GUEST, key, request(5, 3, 1))).code())
                 .isEqualTo(HoldService.IDEMPOTENCY_KEY_REUSED);
+        assertThat(outcomes.events).containsExactly("held"); // a reused key is refused, not replayed
     }
 
     @Test
@@ -356,6 +366,7 @@ class HoldServiceTest {
 
         assertThat(service.hold(GUEST, key, request(5, 3, 2))).isEqualTo(first);
         assertThat(cache.entries).containsKey(GUEST.sub() + "|" + key);
+        assertThat(outcomes.events).containsExactly("held", "replayed:DATABASE");
     }
 
     @Test
@@ -369,6 +380,7 @@ class HoldServiceTest {
                 bookable,
                 cache,
                 Clock.offset(CLOCK, Duration.ofDays(2)),
+                outcomes,
                 Duration.ofMillis(1));
 
         assertThat(tomorrow.hold(GUEST, key, request(0, 1, 1))).isEqualTo(first);

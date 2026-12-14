@@ -19,6 +19,7 @@
 		<archunit.version>1.5.1</archunit.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.11.0</spotless.version>
+		<datasource-micrometer.version>2.3.1</datasource-micrometer.version>
 		<jib.version>3.5.2</jib.version>
 		<shedlock.version>7.10.1</shedlock.version>
 		<bucket4j.version>8.14.0</bucket4j.version>
@@ -32,6 +33,22 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- Story 6.3: /actuator/prometheus, scraped by kube-prometheus-stack (version managed by Spring Boot) -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
+		<!-- Story 6.3: traces (Micrometer Tracing -> OpenTelemetry SDK -> OTLP), off unless an endpoint is set -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<!-- Story 6.3: one span per JDBC statement (SQL text with ? placeholders; bind values are never recorded) -->
+		<dependency>
+			<groupId>net.ttddyy.observation</groupId>
+			<artifactId>datasource-micrometer-spring-boot</artifactId>
+			<version>${datasource-micrometer.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -141,6 +158,18 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Story 6.3: @AutoConfigureTracing (tracing is off in tests unless a test asks for it) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Story 6.3: in-memory span exporter for the trace-continuity test -->
+		<dependency>
+			<groupId>io.opentelemetry</groupId>
+			<artifactId>opentelemetry-sdk-testing</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

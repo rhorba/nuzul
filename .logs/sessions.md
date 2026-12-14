@@ -244,3 +244,14 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Next: get answers to the two 6.2 questions (communications.md: scope A/B/C, real AWS apply or validate-only), then BRAINSTORM → PLAN for 6.2. Then 6.3, 6.4, 6.5.
 - Local stack stopped (restart: docker compose up -d, then web/e2e/stack-up.sh). Carries as in the previous SESSION_END.
 - Uncommitted: log entries on feature/6.2-terraform; carry into this branch's first commit.
+
+### [2026-12-13] SESSION_END — story 6.2 shipped to PR #30 (CI green)
+- Done: 6.2 scope A + comprehensive hardening (bootstrap + aws roots, KMS, replica, IAM, GitHub OIDC plan role, terraform test 10 runs, CI job terraform, cert-manager + Barman plugin Argo apps, backup manifests shipped OFF, docs + restore drill). Validate-only, no AWS account.
+- Next: user merges PR #30 → check main CI → story 6.3 (OTel/Prometheus/Grafana/Loki), 6.4 (k6 spike), 6.5 (video + v1.0.0).
+- Uncommitted: this SHIP/SESSION_END log entry (carry into the next branch).
+
+### [2026-12-13] SESSION_END — paused in story 6.3 EXECUTE after Batch 3 (user ended session)
+- Done this session: 6.2 shipped (PR #30 merged, main CI green incl. e2e). 6.3 🟡 Balanced: B1 (Prometheus endpoint, booking counters, http histogram, ECS logs via env), B2 (Boot OTel traces, Kafka + JDBC spans, V8 outbox_event.trace_parent + OutboxTracing, ObservationConfig noise filter), B3 (compose lgtm profile "observability", dashboard JSON, alerts.yaml + promtool tests, inventory_oversell_blocked_total).
+- Tests: full mvn verify exit 0 (before the oversell counter); OversellBlockedMetricTest 4/4; TraceContinuityIT 2/2; promtool 4 rules / 6 tests pass.
+- Next: B4 k8s — Argo apps kube-prometheus-stack 94.2.0, loki 7.7.0, tempo 3.2.1 (grafana-community), alloy 1.16.0; chart ServiceMonitor, PrometheusRule (.Files.Get files/alerts.yaml), dashboard ConfigMap (grafana_dashboard label), NetworkPolicy from monitoring ns, values-prod env (LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs, MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT, TRACING_SAMPLE); promtool in validate.sh/CI. Then B5: docs (system design: Boot OTel instead of agent; devops; deploy README; .env.example), VERIFY (full mvn verify + JaCoCo ≥80, validate.sh, local lgtm screenshot), SHIP.
+- Uncommitted on feature/6.3-observability: all 6.3 work so far + these logs (nothing pushed).

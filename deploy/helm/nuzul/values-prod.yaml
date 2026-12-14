@@ -9,12 +9,18 @@ api:
     OIDC_ISSUER_URI: https://auth.nuzul.example/realms/nuzul
     SMTP_HOST: smtp.example.com
     MAIL_FROM: no-reply@nuzul.example
+    # Story 6.3: traces to Alloy (→ Tempo), one request in ten sampled. Logs stay Boot's plain, masked pattern.
+    MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://alloy.monitoring.svc:4318/v1/traces
+    TRACING_SAMPLE: "0.1"
 
 web:
   image:
     tag: "5e2814ab236261019b9d518a446e8215bdea6728"
   env:
     WEB_OIDC_ISSUER: https://auth.nuzul.example/realms/nuzul
+
+monitoring:
+  enabled: true
 
 ingress:
   host: nuzul.example

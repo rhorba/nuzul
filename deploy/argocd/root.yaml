@@ -2,6 +2,7 @@
 # Applications in deploy/argocd/apps, which install, in sync-wave order:
 #   -3 cert-manager (needed by the Barman Cloud plugin)   automated
 #   -2 operators (CloudNativePG + Barman Cloud plugin, ECK, Strimzi, Keycloak)   automated: they hold no data
+#   -2 monitoring (kube-prometheus-stack, Loki, Tempo, Alloy; story 6.3)   automated, no prune
 #   -1 platform (deploy/platform: Postgres, Elasticsearch, Kafka, Redis, Keycloak)   manual sync
 #    0 nuzul (deploy/helm/nuzul + values-prod.yaml)   manual sync: the prod approval step of the devops doc
 # Waves order Applications only when Argo CD assesses Application health (argocd-cm resource.customizations

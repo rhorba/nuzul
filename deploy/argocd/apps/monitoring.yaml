@@ -1,0 +1,376 @@
+# Story 6.3: the monitoring stack in namespace monitoring, sized for the devops doc's ~1.2 GB budget.
+#   kube-prometheus-stack  Prometheus (scrapes the API's ServiceMonitor, loads its PrometheusRule), Alertmanager,
+#                          Grafana (dashboards from ConfigMaps labelled grafana_dashboard, in any namespace)
+#   loki                   logs, single binary on a filesystem PVC
+#   tempo                  traces, single binary on a filesystem PVC
+#   alloy                  one collector: tails the nuzul pods' logs through the Kubernetes API (no hostPath) into
+#                          Loki, and receives the API's OTLP traces on :4318 for Tempo
+# Versions: newest releases at least two weeks old on 2026-12-13. Wave -2 like the operators: the ServiceMonitor and
+# PrometheusRule CRDs must exist before the nuzul release (wave 0). Automated without prune, like the operators.
+# Grafana is not on the Ingress: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80.
+# Its admin login comes from the Secret grafana-admin, created by hand before the first sync (deploy/README.md).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 94.2.0
+    helm:
+      valuesObject:
+        # k3s runs the control plane inside the k3s binary: these targets do not exist and would only alert
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        prometheus:
+          prometheusSpec:
+            # Pick up every ServiceMonitor and PrometheusRule, not only those labelled with this release
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            retention: 7d
+            retentionSize: 4GB
+            resources:
+              requests:
+                cpu: 100m
+                memory: 384Mi
+              limits:
+                memory: 768Mi
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  accessModes: [ReadWriteOnce]
+                  resources:
+                    requests:
+                      storage: 5Gi
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests:
+                cpu: 10m
+                memory: 48Mi
+              limits:
+                memory: 96Mi
+        prometheusOperator:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 192Mi
+        kube-state-metrics:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 96Mi
+        prometheus-node-exporter:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+        grafana:
+          # Never the chart's default password
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              memory: 320Mi
+          sidecar:
+            dashboards:
+              enabled: true
+              label: grafana_dashboard
+              labelValue: "1"
+              # The nuzul chart ships its dashboard in namespace nuzul
+              searchNamespace: ALL
+          additionalDataSources:
+            - name: Loki
+              uid: loki
+              type: loki
+              url: http://loki.monitoring.svc:3100
+              jsonData:
+                # Log line → trace: Boot's correlation field [traceId-spanId]
+                derivedFields:
+                  - name: TraceID
+                    matcherType: regex
+                    matcherRegex: '\[([0-9a-f]{32})-[0-9a-f]{16}\]'
+                    url: "$${__value.raw}"
+                    datasourceUid: tempo
+            - name: Tempo
+              uid: tempo
+              type: tempo
+              url: http://tempo.monitoring.svc:3200
+              jsonData:
+                # Trace → its log lines
+                tracesToLogsV2:
+                  datasourceUid: loki
+                  filterByTraceID: true
+                serviceMap:
+                  datasourceUid: prometheus
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The CRDs are larger than the last-applied annotation allows
+      - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: loki
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: loki
+    targetRevision: 7.7.0
+    helm:
+      valuesObject:
+        deploymentMode: SingleBinary
+        loki:
+          auth_enabled: false
+          commonConfig:
+            replication_factor: 1
+          storage:
+            type: filesystem
+          schemaConfig:
+            configs:
+              - from: "2026-01-01"
+                store: tsdb
+                object_store: filesystem
+                schema: v13
+                index:
+                  prefix: index_
+                  period: 24h
+          limits_config:
+            retention_period: 168h
+          compactor:
+            retention_enabled: true
+            delete_request_store: filesystem
+        singleBinary:
+          replicas: 1
+          persistence:
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+        # Single binary: the scalable targets, caches, gateway, canary and self-test are off
+        read:
+          replicas: 0
+        write:
+          replicas: 0
+        backend:
+          replicas: 0
+        gateway:
+          enabled: false
+        chunksCache:
+          enabled: false
+        resultsCache:
+          enabled: false
+        lokiCanary:
+          enabled: false
+        test:
+          enabled: false
+        # Alerts live in Prometheus (PrometheusRule), not in the Loki ruler
+        sidecar:
+          rules:
+            enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tempo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    # The single-binary tempo chart moved to the grafana-community repository
+    repoURL: https://grafana-community.github.io/helm-charts
+    chart: tempo
+    targetRevision: 3.2.1
+    helm:
+      valuesObject:
+        tempo:
+          retention: 72h
+          receivers:
+            otlp:
+              protocols:
+                http:
+                  endpoint: 0.0.0.0:4318
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+        persistence:
+          enabled: true
+          size: 5Gi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: alloy
+    targetRevision: 1.16.0
+    helm:
+      valuesObject:
+        # One replica reading logs through the API server: no DaemonSet, no hostPath mounts
+        controller:
+          type: deployment
+          replicas: 1
+        alloy:
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              memory: 192Mi
+          extraPorts:
+            - name: otlp-http
+              port: 4318
+              targetPort: 4318
+              protocol: TCP
+          configMap:
+            content: |-
+              // Logs: every container of namespace nuzul → Loki. The API logs Boot's plain pattern (emails masked,
+              // logback-spring.xml): <time>  <LEVEL> <pid> --- [app] [thread] [traceId-spanId] logger : message.
+              // A stack trace is joined to its line; the level becomes a label, the rest stays in the line.
+              discovery.kubernetes "pods" {
+                role = "pod"
+                namespaces {
+                  names = ["nuzul"]
+                }
+              }
+
+              discovery.relabel "pods" {
+                targets = discovery.kubernetes.pods.targets
+                rule {
+                  source_labels = ["__meta_kubernetes_namespace"]
+                  target_label  = "namespace"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_name"]
+                  target_label  = "pod"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_container_name"]
+                  target_label  = "container"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+                  target_label  = "app"
+                }
+              }
+
+              loki.source.kubernetes "pods" {
+                targets    = discovery.relabel.pods.output
+                forward_to = [loki.process.boot.receiver]
+              }
+
+              loki.process "boot" {
+                stage.multiline {
+                  firstline     = "^\\d{4}-\\d{2}-\\d{2}T"
+                  max_wait_time = "3s"
+                }
+                stage.regex {
+                  expression = "^\\S+\\s+(?P<level>TRACE|DEBUG|INFO|WARN|ERROR)\\s"
+                }
+                stage.labels {
+                  values = { level = "" }
+                }
+                forward_to = [loki.write.default.receiver]
+              }
+
+              loki.write "default" {
+                endpoint {
+                  url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+                }
+              }
+
+              // Traces: the API's OTLP/HTTP export → Tempo
+              otelcol.receiver.otlp "default" {
+                http {
+                  endpoint = "0.0.0.0:4318"
+                }
+                output {
+                  traces = [otelcol.processor.batch.default.input]
+                }
+              }
+
+              otelcol.processor.batch "default" {
+                output {
+                  traces = [otelcol.exporter.otlphttp.tempo.input]
+                }
+              }
+
+              otelcol.exporter.otlphttp "tempo" {
+                client {
+                  endpoint = "http://tempo.monitoring.svc:4318"
+                  tls {
+                    insecure = true
+                  }
+                }
+              }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

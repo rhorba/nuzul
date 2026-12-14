@@ -16,7 +16,7 @@ class JdbcOutboxRelayStore implements OutboxRelayStore {
 
     /** {@code id} breaks created_at ties (same-transaction appends share now()), so the order is total and stable. */
     static final String LOCK_BATCH = """
-            SELECT id, aggregate, aggregate_id, type, payload::text AS payload
+            SELECT id, aggregate, aggregate_id, type, payload::text AS payload, trace_parent
             FROM outbox_event
             WHERE published_at IS NULL AND attempts < :maxAttempts
             ORDER BY created_at, id
@@ -60,7 +60,8 @@ class JdbcOutboxRelayStore implements OutboxRelayStore {
                         rs.getString("aggregate"),
                         rs.getObject("aggregate_id", UUID.class),
                         rs.getString("type"),
-                        rs.getString("payload")))
+                        rs.getString("payload"),
+                        rs.getString("trace_parent")))
                 .list();
     }
 

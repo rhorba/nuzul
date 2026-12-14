@@ -40,3 +40,4 @@
 - [2026-12-11] Coverage: 98.40% (api lines, unit + IT combined, tzdata guard)
 - [2026-12-12] Coverage: n/a — story 6.1 is Kubernetes manifests, Helm templates, CI config and docs only; no executable app code changed (api/web coverage unchanged, re-checked by CI)
 - [2026-12-13] Coverage: n/a — story 6.2 is IaC + manifests (no app code); properties asserted by terraform test 10/10 and kubeconform
+- [2026-12-14] Coverage: 98.37% (api lines, unit + IT combined, story 6.3 observability)

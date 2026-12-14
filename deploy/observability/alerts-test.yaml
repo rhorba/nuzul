@@ -1,0 +1,93 @@
+# promtool test rules deploy/observability/alerts-test.yaml (run by deploy/validate.sh): the alerts of
+# deploy/helm/nuzul/files/alerts.yaml fire on the conditions the system design names, and stay quiet otherwise.
+rule_files:
+  - ../helm/nuzul/files/alerts.yaml
+evaluation_interval: 1m
+tests:
+  - name: one oversell attempt fires at once; none stays quiet
+    interval: 1m
+    input_series:
+      - series: 'inventory_oversell_blocked_total{application="nuzul-api",operation="reserve"}'
+        values: "0 0 0 1 1 1"
+      - series: 'inventory_oversell_blocked_total{application="nuzul-api",operation="release"}'
+        values: "0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NuzulOversellAttempt
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: NuzulOversellAttempt
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "The inventory_no_oversell CHECK refused a write"
+              description: "1 write(s) refused in the last 10 minutes. The constraint held (no room was sold twice), but the guard in JdbcInventoryRepository let a write through that it should have stopped."
+  - name: outbox lag over 60 s for 2 minutes fires; a short spike does not
+    interval: 1m
+    input_series:
+      - series: 'outbox_lag_seconds{application="nuzul-api"}'
+        values: "5 90 5 70 80 90 100"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NuzulOutboxLagging
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: NuzulOutboxLagging
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Events wait more than 60 s for Kafka"
+              description: "The oldest unpublished outbox event is 1m 40s old. Emails and search updates are delayed; bookings are not. Check Kafka and the \"Outbox relay\" log lines."
+  - name: a parked email fires after 5 minutes
+    interval: 1m
+    input_series:
+      - series: 'notifications_failed{application="nuzul-api"}'
+        values: "0 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NuzulEmailsFailed
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: NuzulEmailsFailed
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Guest emails parked as FAILED"
+              description: "1 email(s) gave up after max attempts and need a person (email_outbox, status FAILED)."
+  - name: 2 % errors at real traffic fires
+    interval: 1m
+    input_series:
+      # ~60 requests/min, 2 % of them 5xx
+      - series: 'http_server_requests_seconds_count{application="nuzul-api",status="200"}'
+        values: "0+59x15"
+      - series: 'http_server_requests_seconds_count{application="nuzul-api",status="500"}'
+        values: "0+1.2x15"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: NuzulHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "More than 1 % of API requests fail with 5xx"
+              description: "1.993% of requests failed over 5 minutes. Search a failing request's traceId in Loki, then open the trace in Tempo."
+  - name: low error share stays quiet
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="nuzul-api",status="200"}'
+        values: "0+60x15"
+      - series: 'http_server_requests_seconds_count{application="nuzul-api",status="503"}'
+        values: "0+0.3x15"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: NuzulHighErrorRate
+        exp_alerts: []
+  - name: errors at near-zero traffic stay quiet
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="nuzul-api",status="500"}'
+        values: "0+1x15"
+    alert_rule_test:
+      # 100 % errors, but 1 request a minute is below the 0.05 req/s floor: no page for a lone failed call
+      - eval_time: 12m
+        alertname: NuzulHighErrorRate
+        exp_alerts: []
