@@ -138,3 +138,15 @@ HANDOFF: Orchestrator → DevOps/DevSecOps
 Context: 6.2 scoped to backup bucket + IAM + remote state + CNPG Barman wiring, validate-only in CI.
 Need: BRAINSTORM implementation options.
 Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate; YAGNI; no real apply.
+
+### [2026-12-13] [UNDERSTAND] — Story 6.3 OTel, Prometheus, Grafana, Loki
+- PR #30 merged by user ("merged"); main CI watched. Track: Standard (API runtime deps + k8s platform + chart; more than one approach).
+- Story: OTel agent, Prometheus metrics, Grafana dashboard JSON, Loki. Design (system-design §Observability): metrics reservations_held/confirmed/sold_out/holds_expired, idempotency replays, search latency, notifications; traces HTTP → SQL → Kafka → consumer; JSON logs with traceId to Loki; alerts oversell=0, outbox lag > 60 s, notifications.failed > 0, error rate > 1 %. Devops budget: kube-prometheus-stack (slim) + Loki + Tempo ≈ 1.2 GB.
+- As built: actuator exposes health,info,modulith only; no Prometheus registry, no tracing, plain-text logs. Existing meters: search latency timer, search breaker, outbox lag/failed gauges, rate-limit rejected, notifications sent/failed. Missing: the reservation business counters. Chart NetworkPolicy has a note reserving the Prometheus namespace for 6.3.
+- Spring Boot 4.1.2.
+
+### [2026-12-13] [UNDERSTAND] — Story 6.3 OTel, Prometheus, Grafana, Loki
+- PR #30 merged by user ("merged"); main CI watched. Track: Standard (API runtime deps + k8s platform + chart; more than one approach).
+- Story: OTel agent, Prometheus metrics, Grafana dashboard JSON, Loki. Design (system-design §Observability): metrics reservations_held/confirmed/sold_out/holds_expired, idempotency replays, search latency, notifications; traces HTTP → SQL → Kafka → consumer; JSON logs with traceId to Loki; alerts oversell=0, outbox lag > 60 s, notifications.failed > 0, error rate > 1 %. Devops budget: kube-prometheus-stack (slim) + Loki + Tempo ≈ 1.2 GB.
+- As built: actuator exposes health,info,modulith only; no Prometheus registry, no tracing, plain-text logs. Existing meters: search latency, search breaker, outbox lag/failed, rate-limit rejected, notifications sent/failed. Missing: reservation business counters. Chart NetworkPolicy reserves the Prometheus namespace for 6.3.
+- Spring Boot 4.1.2. Branch feature/6.3-observability from main (e5ef773).

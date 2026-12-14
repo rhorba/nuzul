@@ -8,13 +8,16 @@ Story 6.1. Everything here is checked offline in CI (job `deploy`); nothing has 
 | `platform/` | Postgres (CloudNativePG), Elasticsearch (ECK), Kafka (Strimzi), Redis, Keycloak (operator) | Argo CD app `nuzul-platform` (manual) |
 | `argocd/` | `root.yaml` (app of apps) and the Applications in `apps/`, operators included | applied once by hand |
 | `postgres/`, `keycloak/` | The Postgres image (compose, Testcontainers, GHCR) and the local realm | not in the cluster as is |
-| `validate.sh` | `helm lint` + `helm template \| kubeconform -strict`, CRD schemas for `platform/` and `argocd/` | CI and local |
+| `observability/` | promtool unit tests of the alerts; the local Prometheus and dashboard provisioning (compose `lgtm`) | CI and local |
+| `validate.sh` | `helm lint` + `helm template \| kubeconform -strict` with CRD schemas, `promtool` check + test of the alerts | CI and local |
 
 ## Install order
 
 0. **cert-manager** (wave -3, automated): v1.21.3, with its CRDs. Required by the Barman Cloud plugin.
 1. **Operators** (wave -2, automated): CloudNativePG 0.29.2, Barman Cloud plugin 0.9.0 (v0.16.0), ECK 3.5.0,
-   Strimzi 1.3.1, Keycloak Operator 26.8.2.
+   Strimzi 1.3.1, Keycloak Operator 26.8.2. **Monitoring** in the same wave (story 6.3, namespace `monitoring`):
+   kube-prometheus-stack 94.2.0, Loki 7.7.0, Tempo 3.2.1, Alloy 1.16.0. Their CRDs (ServiceMonitor, PrometheusRule)
+   must exist before the app: `values-prod.yaml` turns `monitoring.enabled` on.
 2. **Platform** (wave -1, manual sync, no prune: a file removed from git never deletes a database).
 3. **App** (wave 0, manual sync: the prod approval of the devops doc). CD bumps the image tags in
    `helm/nuzul/values-prod.yaml`; the release then shows OutOfSync until someone syncs it.
@@ -37,6 +40,19 @@ data:
 Without it, sync the operators, then the platform, then the app, by hand.
 
 ## Before the first sync
+
+**Grafana admin** (story 6.3): Grafana will not start without it, and the chart's default password is never used.
+
+```bash
+kubectl create namespace monitoring
+kubectl -n monitoring create secret generic grafana-admin \
+  --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 24)"
+# Grafana is not on the Ingress:
+kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
+```
+
+Dashboard "Nuzul API" loads by itself (ConfigMap `nuzul-dashboards`); Loki and Tempo are linked both ways by trace id.
+Alertmanager has no receiver yet: alerts show in Grafana and the Alertmanager UI only.
 
 - **Domain**: replace `nuzul.example` (SPA) and `auth.nuzul.example` (Keycloak, same site: silent sign-in needs it)
   in `helm/nuzul/values-prod.yaml` and `platform/keycloak.yaml`.
@@ -111,5 +127,5 @@ change to this setup:
 
 ## Not yet (later stories)
 
-- `/actuator/prometheus`, ServiceMonitors, Grafana, Loki: story 6.3 (also opens the NetworkPolicies to Prometheus).
+- An Alertmanager receiver (email or chat) for the four alerts.
 - Keycloak `start --optimized` needs a custom pre-built image; the stock image runs `start`.

@@ -137,9 +137,11 @@ class ExpireHoldsServiceTest {
         }
     };
 
+    private final RecordingOutcomes outcomes = new RecordingOutcomes();
+
     private ExpireHoldsService service(int batchSize) {
         return new ExpireHoldsService(
-                repository, new ExpiryTransaction(repository, inventory, outbox, CLOCK), CLOCK, batchSize);
+                repository, new ExpiryTransaction(repository, inventory, outbox, CLOCK), CLOCK, outcomes, batchSize);
     }
 
     private static boolean due(Reservation r, Instant now) {
@@ -202,6 +204,7 @@ class ExpireHoldsServiceTest {
         assertThat(rows.get(endedNow.id()).holdExpiresAt()).isEqualTo(NOW); // kept
         assertThat(service(500).expireDueHolds()).isZero(); // a second run finds nothing
         assertThat(released).hasSize(2);
+        assertThat(outcomes.events).containsExactly("expired", "expired");
     }
 
     @Test
@@ -242,6 +245,7 @@ class ExpireHoldsServiceTest {
         assertThat(service(500).expireDueHolds()).isZero();
 
         assertThat(outbox.events).isEmpty();
+        assertThat(outcomes.events).isEmpty();
     }
 
     @Test

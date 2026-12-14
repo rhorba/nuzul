@@ -292,3 +292,19 @@
 - Security: Checkov 3.4.11 100 passed / 0 failed / 9 skipped (each justified inline; CKV_AWS_273 IAM user = documented off-AWS exception). tflint 0.66.0 + aws 0.50.0 clean. No secrets in repo/state: access key created outside Terraform; tfvars/backend.hcl/state git-ignored. OIDC trust limited to rhorba/nuzul main + pull_request, aud pinned; plan role cannot read backup objects, writes only .tflock.
 - Not verified: real AWS apply, Barman plugin against a live cluster (validate-only by user decision).
 - Status: pass
+
+### [2026-12-14 11:20] [VERIFY] — Story 6.3 first pass (local lgtm run with e2e traffic)
+- Tests: mvn verify 1028 passed / 0 failed, JaCoCo lines 98.4 %; validate.sh green (prod 17/17, platform+argocd 25/25, promtool 4 rules + tests); Trivy config deploy/ 0 HIGH/CRITICAL; e2e 6/6 against the API exporting to lgtm. Prometheus: held 3, confirmed 1, sold_out 1, expired 1, no ALERTS.
+- Defect 1 (fixed): orphan root "query" traces in Tempo (ShedLock UPDATE every poll, 200+/h). A dropped scheduled-run observation stays in scope as a no-op, so ObservationConfig saw "a current observation" and kept the SQL. Fix: current != null && !current.isNoop(); ObservationConfigTest 4/4 (red before the fix).
+- Defect 2 (open): LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs has no effect. logback-spring.xml (3.4 email masking) only wires the plain pattern appenders, as its own header says. The B1 claim "ECS JSON logs via env" was never tested; prod values set it.
+- Security: no secret literals in the diff; Grafana login from Secret; /actuator not on Ingress.
+- Status: fail
+
+### [2026-12-14 11:27] [VERIFY] — Story 6.3 observability (second pass, after fixes)
+- Tests: mvn verify exit 0 — 993 passed / 0 failed / 0 errors (137 report classes, stale reports cleared first), JaCoCo lines 98.37 %. ObservationConfigTest 8/8 (red before each fix).
+- Fixes since first pass: no-op parent check for JDBC; security spans under dropped actuator calls dropped; Lettuce spans dropped (never parented); relay Kafka send under the dropped run kept (regression test). Logs: plain pattern (user decision), Alloy multiline + level regex, Grafana derived field on [traceId-spanId] (regexes checked on real lines, 120/120). Dashboard: 5xx panel "or vector(0)".
+- Live (compose lgtm + API from the verified jar + e2e 6/6): Tempo roots in 4 min = 68, all HTTP requests plus 1 expired-hold relay send; 0 orphan query/security/redis roots (was 200+/h). 4 booking traces reach the Kafka consumer. Prometheus counters match the e2e flows; no ALERTS. Dashboard screenshot: all 5 sections populated (sent to user; scratchpad grafana-nuzul-api.png, not committed).
+- Infra: validate.sh green (prod 17/17, platform+argocd 25/25, promtool 4 rules + tests); alloy validate v1.22.0 pass; four upstream charts rendered with our values.
+- Security: Trivy config deploy/ 0 HIGH/CRITICAL; no secret literals in diff; Grafana login from Secret; /actuator not on Ingress; NetworkPolicy admits monitoring ns only to the API; JDBC spans without bind values.
+- Notes: one e2e cold-start flake (Keycloak login timeout right after restart; passed alone). Earlier verify red run was Docker overload (own leftover Testcontainers + compose), not code.
+- Status: pass

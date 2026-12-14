@@ -175,8 +175,10 @@ class ConfirmServiceTest {
         }
     };
 
+    private final RecordingOutcomes outcomes = new RecordingOutcomes();
+
     private final ConfirmService service = new ConfirmService(
-            reservations, new ConfirmTransactions(reservations, payments, outbox, CLOCK), payments, CLOCK);
+            reservations, new ConfirmTransactions(reservations, payments, outbox, CLOCK), payments, CLOCK, outcomes);
 
     private static Reservation withStatus(Reservation r, ReservationStatus status) {
         return new Reservation(
@@ -245,6 +247,7 @@ class ConfirmServiceTest {
         service.confirm(GUEST, id, "tok_4242"); // already CONFIRMED: answered without a transaction
 
         assertThat(outbox.events).hasSize(1);
+        assertThat(outcomes.events).containsExactly("confirmed"); // the replayed confirm is not counted again
         RecordingOutbox.Event e = outbox.events.get(0);
         assertThat(e.aggregate()).isEqualTo(Aggregate.RESERVATION);
         assertThat(e.aggregateId()).isEqualTo(id);
@@ -262,6 +265,7 @@ class ConfirmServiceTest {
         catchThrowable(() -> service.confirm(GUEST, id, "tok"));
 
         assertThat(outbox.events).isEmpty();
+        assertThat(outcomes.events).isEmpty();
     }
 
     @Test
@@ -282,6 +286,7 @@ class ConfirmServiceTest {
         catchThrowable(() -> service.confirm(GUEST, id, "tok"));
 
         assertThat(outbox.events).isEmpty();
+        assertThat(outcomes.events).isEmpty();
     }
 
     @Test

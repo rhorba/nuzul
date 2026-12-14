@@ -38,13 +38,19 @@ class ConfirmService implements ConfirmReservationUseCase {
     private final ConfirmTransactions transactions;
     private final Payments payments;
     private final Clock clock;
+    private final ReservationOutcomes outcomes;
 
     ConfirmService(
-            ReservationRepositoryPort reservations, ConfirmTransactions transactions, Payments payments, Clock clock) {
+            ReservationRepositoryPort reservations,
+            ConfirmTransactions transactions,
+            Payments payments,
+            Clock clock,
+            ReservationOutcomes outcomes) {
         this.reservations = reservations;
         this.transactions = transactions;
         this.payments = payments;
         this.clock = clock;
+        this.outcomes = outcomes;
     }
 
     @Override
@@ -79,6 +85,7 @@ class ConfirmService implements ConfirmReservationUseCase {
             throw new PaymentRequiredException(PAYMENT_FAILED, "The payment was declined; the hold is still yours");
         }
         if (finish(reservation, payment, approved)) {
+            outcomes.confirmed();
             return confirmed(reservation);
         }
         // Not confirmed by this call: refund, unless a concurrent confirm sharing this payment captured it first.

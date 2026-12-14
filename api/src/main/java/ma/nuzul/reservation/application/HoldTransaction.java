@@ -71,13 +71,16 @@ class HoldTransaction {
         this.maxActiveHolds = maxActiveHolds;
     }
 
+    /** What hold() committed: a new reservation, or the one this key already had ({@code replay}). */
+    record Result(Reservation reservation, boolean replay) {}
+
     /** @return the reservation this call created, or the one an earlier call with the same key committed */
     @Transactional
-    Reservation hold(Guest guest, UUID idempotencyKey, HoldRequest request, UUID hotelId) {
+    Result hold(Guest guest, UUID idempotencyKey, HoldRequest request, UUID hotelId) {
         reservations.lockGuestHolds(guest.sub());
         var known = reservations.findByIdempotencyKey(guest.sub(), idempotencyKey);
         if (known.isPresent()) {
-            return known.get();
+            return new Result(known.get(), true);
         }
         Instant now = Instant.now(clock);
         requireBelowCap(guest.sub(), now);
@@ -103,13 +106,16 @@ class HoldTransaction {
 
         if (!reservations.insertIfKeyAbsent(reservation)) {
             // Safety net (step 5). READ COMMITTED: this new statement sees the row the other transaction committed.
-            return reservations
-                    .findByIdempotencyKey(guest.sub(), idempotencyKey)
-                    .orElseThrow(() -> new IllegalStateException("idempotency key row not visible after conflict"));
+            return new Result(
+                    reservations
+                            .findByIdempotencyKey(guest.sub(), idempotencyKey)
+                            .orElseThrow(
+                                    () -> new IllegalStateException("idempotency key row not visible after conflict")),
+                    true);
         }
         inventory.reserve(request.roomTypeId(), request.checkIn(), request.checkOut(), request.rooms());
         ReservationEvents.append(outbox, clock, reservation, ReservationStatus.HELD, ReservationEvent.HELD);
-        return reservation;
+        return new Result(reservation, false);
     }
 
     /** No Retry-After: the cap lifts when the guest pays, cancels or lets a hold expire, not after a set time. */

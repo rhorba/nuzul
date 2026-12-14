@@ -1,0 +1,43 @@
+{{- if .Values.monitoring.enabled }}
+{{- /*
+Story 6.3: what Prometheus and Grafana (deploy/argocd/apps/monitoring.yaml) need from this release. Needs the
+prometheus-operator CRDs, so it is off by default and on in values-prod.yaml.
+  ServiceMonitor   scrapes /actuator/prometheus on the API Service (in-cluster only: the Ingress never routes it)
+  PrometheusRule   the four alerts of files/alerts.yaml, the same file the local stack loads and promtool tests
+  ConfigMap        the Grafana dashboard, found by the Grafana sidecar through its grafana_dashboard label
+*/}}
+{{- $api := dict "root" . "component" "api" }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "nuzul.name" $api }}
+  labels:
+    {{- include "nuzul.labels" $api | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "nuzul.selectorLabels" $api | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: {{ .Values.monitoring.scrapeInterval }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "nuzul.name" $api }}
+  labels:
+    {{- include "nuzul.labels" $api | nindent 4 }}
+spec:
+{{ .Files.Get "files/alerts.yaml" | indent 2 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-dashboards" .Release.Name }}
+  labels:
+    {{- include "nuzul.labels" $api | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+{{ (.Files.Glob "files/dashboards/*.json").AsConfig | indent 2 }}
+{{- end }}

@@ -76,7 +76,8 @@ class OutboxRelayTest {
                 MAX_ATTEMPTS,
                 BUDGET,
                 Duration.ofMillis(200),
-                nanos::get);
+                nanos::get,
+                OutboxTracing.NONE);
     }
 
     private static String header(ProducerRecord<String, String> producerRecord, String name) {

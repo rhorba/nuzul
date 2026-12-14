@@ -1,0 +1,15 @@
+# Local only (compose service "lgtm", grafana/otel-lgtm): the Prometheus inside the image scrapes the API running on
+# the host (./mvnw spring-boot:run). Replaces the image's own prometheus.yaml, so its OTLP receiver keeps working
+# with defaults. In k8s, kube-prometheus-stack scrapes through the chart's ServiceMonitor instead.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /otel-lgtm/nuzul/rules.yaml
+
+scrape_configs:
+  - job_name: nuzul-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8080"]

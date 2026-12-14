@@ -28,6 +28,11 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
                                 "/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**")
                         .permitAll()
+                        // Story 6.3: Prometheus scrapes without a token. /actuator is never routed by the Ingress,
+                        // and the chart's NetworkPolicy admits only the ingress controller and the monitoring
+                        // namespace; the series carry no guest data.
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus")
+                        .permitAll()
                         // Story 3.3: public hotel search, anonymous. GET (and HEAD, which MVC serves from the GET
                         // mapping) only: other methods on the path stay closed.
                         .requestMatchers(HttpMethod.GET, "/api/v1/search")

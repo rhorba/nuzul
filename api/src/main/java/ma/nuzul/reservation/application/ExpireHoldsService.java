@@ -21,12 +21,14 @@ class ExpireHoldsService implements ExpireHoldsUseCase {
     private final ReservationRepositoryPort reservations;
     private final ExpiryTransaction transaction;
     private final Clock clock;
+    private final ReservationOutcomes outcomes;
     private final int batchSize;
 
     ExpireHoldsService(
             ReservationRepositoryPort reservations,
             ExpiryTransaction transaction,
             Clock clock,
+            ReservationOutcomes outcomes,
             @Value("${app.expiry.batch-size:500}") int batchSize) {
         if (batchSize < 1) {
             throw new IllegalArgumentException("app.expiry.batch-size must be at least 1, was " + batchSize);
@@ -34,6 +36,7 @@ class ExpireHoldsService implements ExpireHoldsUseCase {
         this.reservations = reservations;
         this.transaction = transaction;
         this.clock = clock;
+        this.outcomes = outcomes;
         this.batchSize = batchSize;
     }
 
@@ -45,6 +48,7 @@ class ExpireHoldsService implements ExpireHoldsUseCase {
             try {
                 if (transaction.expire(id, now)) {
                     expired++;
+                    outcomes.expired();
                 }
             } catch (RuntimeException e) {
                 log.error("Could not expire hold {}; the next run retries it", id, e);

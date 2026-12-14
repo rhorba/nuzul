@@ -896,3 +896,51 @@ Constraints: actions pinned by SHA; helm/terraform/E2E jobs deferred (folders do
 - B2: terraform test with mock providers (override_during = plan, since prevent_destroy blocks mock teardown): bootstrap 2, aws 8 runs. CI job `terraform` (setup-terraform v4.0.1 pinned SHA, TF 1.11.4, tflint v0.66.0 sha256, Checkov 3.4.11 via pipx, plan gated on vars.AWS_PLAN_ROLE_ARN).
 - B3: Argo apps cert-manager v1.21.3 (wave -3) + plugin-barman-cloud chart 0.9.0 (v0.16.0, cnpg-system, wave -2); deploy/platform/postgres-backup.yaml (ObjectStore 30d, zstd; ScheduledBackup 02:00 UTC); Cluster plugins entry. Shipped OFF (enabled: false, suspend: true): archiving without a bucket would fill the 10Gi volume.
 - B4: devops doc (as-built AWS, lockfile instead of DynamoDB, photos → 5.3), deploy/README (install order, Backups switch-on, restore drill), infra/terraform/README.
+
+### [2026-12-13] [SHIP] — Story 6.2 Terraform + CNPG backup wiring
+- Summary: feature/6.2-terraform @ 5e4f61e pushed; PR #30 opened.
+- CI: green on feature/6.2-terraform (run 49121266150): api, web, deploy, terraform (new), images pass; e2e skipped (main only). Plan step skipped (no AWS_PLAN_ROLE_ARN, by design).
+- Status: complete (merge is the user's call)
+
+### [2026-12-13] [PLAN] — Story 6.3 observability (🟡 Balanced) — awaiting user confirmation
+- B1 API: prometheus registry + http histogram; ReservationMetrics port + Micrometer adapter (held/confirmed/sold_out/expired/idempotency replays) + scrape IT; ECS JSON logs via LOG_FORMAT.
+- B2 traces: spring-boot-starter-opentelemetry (OTLP, TRACING_SAMPLE), Kafka observation, datasource-micrometer; IT with in-memory exporter (HTTP→SQL→Kafka→consumer one trace).
+- B3 compose grafana/otel-lgtm v0.41.2; dashboard JSON provisioned locally + ConfigMap.
+- B4 Argo apps kube-prometheus-stack 94.2.0, loki 7.7.0, tempo 3.2.1 (grafana-community), alloy 1.16.0; chart ServiceMonitor, NetworkPolicy, PrometheusRule (4 alerts), OTel env.
+- B5 docs, VERIFY (mvn verify ≥80 %, promtool, validate.sh, local screenshot), SHIP.
+
+### [2026-12-13] [EXECUTE] — 6.3 plan confirmed by user ("yes"); Batch 1 started
+HANDOFF: Orchestrator → Backend Dev
+Context: 6.3 🟡 Balanced; B1 = prometheus registry + http histogram, ReservationMetrics port + Micrometer adapter, ECS JSON logs.
+Need: implement B1 test-first following MicrometerEmailMetrics / OutboxMetrics patterns.
+Constraints: hexagonal modules (Modulith), no PII in meters/logs, LOG_FORMAT env default plain for dev.
+- [2026-12-13] CI: green on main (e5ef773, run 49123114595) after PR #30 merge — api, web, deploy, terraform, e2e, images all pass.
+
+### [2026-12-13] [EXECUTE] — 6.3 Batches 1–2 (API metrics, logs, traces)
+- B1: ReservationOutcomes port + MicrometerReservationMetrics (reservations_held/confirmed, reservation_sold_out, holds_expired, idempotency_replays{source}); HoldTransaction.Result(replay) so lock/insert-conflict replays are not counted as holds; /actuator/prometheus (GET, permitAll, never on Ingress); http.server.requests histogram + SLO buckets; JSON logs via LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs.
+- B2: spring-boot-starter-opentelemetry (export only when MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT set; TRACING_SAMPLE default 1.0); OTLP metrics push disabled (Prometheus scrapes); Kafka template + listener observation; datasource-micrometer 2.3.1 (QUERY spans, no bind values); V8 outbox_event.trace_parent + OutboxTracing (append stores traceparent, relay continues it); ObservationConfig drops /actuator, scheduled runs, orphan JDBC.
+- Bug caught by TraceContinuityIT before commit: a record inserted between @Transactional and hold() moved the annotation off the method (fixed).
+- Tests: TraceContinuityIT 2/2 (HTTP→SQL→outbox→relay→producer→consumer one trace; actuator untraced), NuzulApiApplicationTests 4/4, reservation unit tests 56. Full mvn verify running.
+HANDOFF: Backend Dev → DevOps/DevSecOps
+Context: API now exposes /actuator/prometheus, exports OTLP traces when MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT is set, logs ECS JSON when LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs.
+Need: B3 local grafana/otel-lgtm in compose + dashboard JSON; B4 k8s monitoring stack.
+Constraints: pinned versions ≥2 weeks old; /actuator never on Ingress; memory budget ≈1.2 GB.
+
+### [2026-12-13] [EXECUTE] — 6.3 Batch 3 (local stack, dashboard, alerts)
+- compose service lgtm (grafana/otel-lgtm:0.41.2, profile observability): scrapes host API, loads alert rules, provisions dashboard.
+- deploy/helm/nuzul/files/dashboards/nuzul-api.json (29 panels, datasource variable); files/alerts.yaml (4 alerts); deploy/observability/alerts-test.yaml (promtool: 4 rules valid, 6 tests pass).
+- Added: inventory_oversell_blocked_total{operation} in JdbcInventoryRepository (precise signal for the oversell alert; violation still rethrown) + OversellBlockedMetricTest (4, to run after full verify).
+
+### [2026-12-14] [EXECUTE] — 6.3 Batch 4 (k8s monitoring stack)
+HANDOFF: Orchestrator → DevOps/DevSecOps (resumed session; B1–B3 done, see entries above)
+- deploy/argocd/apps/monitoring.yaml (wave -2, automated, no prune): kube-prometheus-stack 94.2.0 (k3s control-plane targets off, selectors not release-scoped, 7d/4GB retention, Grafana admin from Secret grafana-admin, sidecar dashboards searchNamespace ALL, Loki + Tempo datasources with trace↔log links), loki 7.7.0 single binary filesystem 7d, tempo 3.2.1 (grafana-community) 72h, alloy 1.16.0 Deployment (loki.source.kubernetes for namespace nuzul, no hostPath; OTLP/HTTP :4318 → Tempo). Requests ≈1.2 GB.
+- Chart: templates/monitoring.yaml (ServiceMonitor /actuator/prometheus, PrometheusRule = files/alerts.yaml, dashboard ConfigMap grafana_dashboard=1) behind monitoring.enabled (false default, true in prod); NetworkPolicy admits monitoring ns to the API; values-prod env LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs, OTLP endpoint http://alloy.monitoring.svc:4318/v1/traces, TRACING_SAMPLE=0.1.
+- validate.sh: CRD schemas on the chart render + promtool check/test rules; CI deploy job installs promtool 3.16.0 (sha256 pinned).
+- Checks: validate.sh green (prod 17/17, platform+argocd 25/25, promtool 4 rules + tests); the four upstream charts rendered with these values (services/ports/RBAC/Grafana secret/resources confirmed).
+
+### [2026-12-14 11:27] [VERIFY] — Story 6.3 observability
+HANDOFF: DevOps/DevSecOps → Tester
+Context: B4 k8s stack + B5 docs done; first VERIFY failed (orphan JDBC traces, ECS logs never wired).
+Need: re-verify after fixes, live check on lgtm, coverage.
+Constraints: plain-text logs (user decision); keep relay trace continuity.
+- Result: pass (issues.md). Coverage 98.37 %. Next: SHIP (commit, push, PR, CI watch).

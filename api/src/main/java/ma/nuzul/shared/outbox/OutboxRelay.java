@@ -87,6 +87,7 @@ class OutboxRelay {
     private final Duration runBudget;
     private final Duration sendTimeout;
     private final LongSupplier nanoTime;
+    private final OutboxTracing tracing;
 
     @Autowired
     OutboxRelay(
@@ -95,8 +96,19 @@ class OutboxRelay {
             TransactionOperations transaction,
             @Value("${app.outbox.batch-size:100}") int batchSize,
             @Value("${app.outbox.max-attempts:10}") int maxAttempts,
-            @Value("${app.outbox.run-budget:PT30S}") Duration runBudget) {
-        this(store, kafka, transaction, batchSize, maxAttempts, runBudget, SEND_TIMEOUT, System::nanoTime);
+            @Value("${app.outbox.run-budget:PT30S}") Duration runBudget,
+            OutboxTracing tracing) {
+        this(store, kafka, transaction, batchSize, maxAttempts, runBudget, SEND_TIMEOUT, System::nanoTime, tracing);
+    }
+
+    OutboxRelay(
+            OutboxRelayStore store,
+            KafkaTemplate<String, String> kafka,
+            TransactionOperations transaction,
+            int batchSize,
+            int maxAttempts,
+            Duration runBudget) {
+        this(store, kafka, transaction, batchSize, maxAttempts, runBudget, OutboxTracing.NONE);
     }
 
     OutboxRelay(
@@ -107,7 +119,8 @@ class OutboxRelay {
             int maxAttempts,
             Duration runBudget,
             Duration sendTimeout,
-            LongSupplier nanoTime) {
+            LongSupplier nanoTime,
+            OutboxTracing tracing) {
         if (batchSize < 1) {
             throw new IllegalArgumentException("app.outbox.batch-size must be at least 1, was " + batchSize);
         }
@@ -131,6 +144,7 @@ class OutboxRelay {
         this.runBudget = runBudget;
         this.sendTimeout = sendTimeout;
         this.nanoTime = nanoTime;
+        this.tracing = tracing;
     }
 
     Result relay() {
@@ -195,7 +209,12 @@ class OutboxRelay {
                 new ProducerRecord<>(topic, row.aggregateId().toString(), row.payload());
         producerRecord.headers().add(EVENT_ID_HEADER, row.id().toString().getBytes(StandardCharsets.UTF_8));
         producerRecord.headers().add(EVENT_TYPE_HEADER, row.type().getBytes(StandardCharsets.UTF_8));
-        kafka.send(producerRecord).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
+        // Story 6.3: the send continues the appending request's trace (OutboxTracing); the producer observation adds
+        // the traceparent header for the consumer.
+        tracing.inTrace(
+                row.traceParent(),
+                row.type(),
+                () -> kafka.send(producerRecord).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS));
     }
 
     private static Result kafkaFailure(int published, int failed, OutboxRow row, String error) {

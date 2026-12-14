@@ -36,11 +36,14 @@ Role checks with `@PreAuthorize` at the controller, plus **data scope in SQL** a
 | `GUEST` | `/api/v1/reservations/**` | own reservations (`guest_sub = jwt.sub`); `GET /reservations/{id}` (story 4.4) returns another guest's id and an unknown id alike as 404, and the app shows a malformed id (400) as not found too; `GET /reservations` (story 4.5) lists only `guest_sub = jwt.sub` rows, with `scope`, `page` and `size` (1–50) validated (400 `VALIDATION_FAILED`); `POST /reservations/{id}/cancel` from the web app keeps the 404 for another guest's id |
 | `HOTEL_ADMIN` | `/api/v1/admin/hotels/**`, `/api/v1/admin/room-types/**` (hotels, room types, inventory, rates) | own hotels (`hotel.owner_sub = jwt.sub`), others 404 |
 | `PLATFORM_ADMIN` | `/api/v1/admin/search/**` (reindex, story 3.2) | platform-wide; no data returned beyond index name and counts |
+| anonymous, in-cluster only | `GET /actuator/prometheus` (story 6.3), `/actuator/health/**` | never routed by the Ingress; the NetworkPolicy admits only the ingress controller's and (prod) `monitoring` namespaces. Metrics carry no PII: tags are outcome, operation, source, URI template, status |
 
 Admin routes are guarded twice: a request matcher in `SecurityConfig` and `@PreAuthorize` on the controller; the two must agree.
 
 ## 5. Data protection
 TLS everywhere (Traefik + Let's Encrypt). PII stays in Postgres only, never in ES or logs (Logback masking for email).
+*As built (story 6.3):* JDBC spans carry the SQL text without bind values; traces and logs (Tempo, Loki) are in-cluster
+only, and Grafana's login comes from a Secret, never the chart default.
 *As built (story 3.4, ADR-9):* guest emails leave Postgres only in the SMTP message itself. Kafka events and
 `email_outbox` hold ids only; the sender reads name and address from `reservation` at send time. `last_error`, DLT
 records and `EmailDeliveryException` keep exception class names only. The records that carry guest data mask them in

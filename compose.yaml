@@ -87,6 +87,26 @@ services:
       timeout: 3s
       retries: 10
 
+  # Story 6.3: local Grafana + Prometheus + Tempo + Loki in one container (http://localhost:3000, no login).
+  # Prometheus scrapes the API on the host; start the API with
+  #   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces
+  # to send traces. Dashboard "Nuzul / Nuzul API"; traces in Explore → Tempo.
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    ports: ["3000:3000", "4317:4317", "4318:4318", "9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./deploy/observability/local/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./deploy/observability/local/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/nuzul.yaml:ro
+      - ./deploy/helm/nuzul/files/dashboards:/otel-lgtm/nuzul/dashboards:ro
+      - ./deploy/helm/nuzul/files/alerts.yaml:/otel-lgtm/nuzul/rules.yaml:ro
+    healthcheck:
+      test: ["CMD", "/otel-lgtm/docker/healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    profiles: ["observability"]
+
 volumes:
   pg-data:
   es-data:

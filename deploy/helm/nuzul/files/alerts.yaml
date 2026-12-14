@@ -1,0 +1,49 @@
+# Story 6.3: the four alerts of the system design ("Observability"). One source: the chart wraps it in a
+# PrometheusRule (templates/monitoring.yaml), and the local Prometheus (compose "lgtm") loads it as is.
+# Check: promtool check rules deploy/helm/nuzul/files/alerts.yaml
+groups:
+  - name: nuzul-api
+    rules:
+      - alert: NuzulOversellAttempt
+        # The guarded UPDATE makes a CHECK violation impossible: one is a bug in the double-booking guard.
+        expr: sum(increase(inventory_oversell_blocked_total{application="nuzul-api"}[10m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: The inventory_no_oversell CHECK refused a write
+          description: >-
+            {{ $value | humanize }} write(s) refused in the last 10 minutes. The constraint held (no room was sold
+            twice), but the guard in JdbcInventoryRepository let a write through that it should have stopped.
+      - alert: NuzulOutboxLagging
+        expr: max(outbox_lag_seconds{application="nuzul-api"}) > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Events wait more than 60 s for Kafka
+          description: >-
+            The oldest unpublished outbox event is {{ $value | humanizeDuration }} old. Emails and search updates are
+            delayed; bookings are not. Check Kafka and the "Outbox relay" log lines.
+      - alert: NuzulEmailsFailed
+        expr: max(notifications_failed{application="nuzul-api"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Guest emails parked as FAILED
+          description: >-
+            {{ $value | humanize }} email(s) gave up after max attempts and need a person (email_outbox, status
+            FAILED).
+      - alert: NuzulHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{application="nuzul-api",status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{application="nuzul-api"}[5m])) > 0.01
+          and sum(rate(http_server_requests_seconds_count{application="nuzul-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 1 % of API requests fail with 5xx
+          description: >-
+            {{ $value | humanizePercentage }} of requests failed over 5 minutes. Search a failing request's traceId
+            in Loki, then open the trace in Tempo.

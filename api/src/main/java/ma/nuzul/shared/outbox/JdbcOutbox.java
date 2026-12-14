@@ -16,16 +16,18 @@ class JdbcOutbox implements OutboxPort {
      * aggregate's row lock must sort after the event it waited for, and the relay publishes in created_at order.
      */
     static final String INSERT = """
-            INSERT INTO outbox_event (id, aggregate, aggregate_id, type, payload, created_at)
-            VALUES (:id, :aggregate, :aggregateId, :type, :payload::jsonb, clock_timestamp())
+            INSERT INTO outbox_event (id, aggregate, aggregate_id, type, payload, trace_parent, created_at)
+            VALUES (:id, :aggregate, :aggregateId, :type, :payload::jsonb, :traceParent, clock_timestamp())
             """;
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final OutboxTracing tracing;
 
-    JdbcOutbox(JdbcClient jdbc, JsonMapper json) {
+    JdbcOutbox(JdbcClient jdbc, JsonMapper json, OutboxTracing tracing) {
         this.jdbc = jdbc;
         this.json = json;
+        this.tracing = tracing;
     }
 
     @Override
@@ -38,6 +40,7 @@ class JdbcOutbox implements OutboxPort {
                 .param("aggregateId", aggregateId)
                 .param("type", type)
                 .param("payload", json.writeValueAsString(payload))
+                .param("traceParent", tracing.currentTraceParent())
                 .update();
         return id;
     }

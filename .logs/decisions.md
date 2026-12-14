@@ -200,3 +200,11 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - Chosen: 🔴 Comprehensive. Constraint kept from UNDERSTAND: validate-only, no AWS account → OIDC role is defined and validated, CI plan step stays gated off until a role ARN variable exists.
 - Deviation from devops doc: native S3 lockfile instead of DynamoDB lock (Terraform ≥1.10); doc to be updated.
 - Exception noted: CNPG on k3s (off-AWS) cannot use IRSA → scoped IAM user + access key in a k8s Secret.
+
+### [2026-12-13] [BRAINSTORM] — Story 6.3 approach: 🟡 Balanced (user pick)
+- Options: 🟢 metrics + JSON logs + Loki, no traces · 🟡 + traces via Spring Boot 4 native OpenTelemetry (OTLP → Tempo), Kafka + JDBC spans, grafana/otel-lgtm in compose · 🔴 OTel Java agent in image + SLO burn-rate alerts + scrape IT.
+- Chosen: 🟡. Deviation from system design ("OpenTelemetry Java agent") → Boot-native OTel; to be recorded in the doc.
+
+### [2026-12-14] [DECISION] — 6.3 logs reach Loki as Boot's plain pattern (user pick, 🟢)
+- Options: plain text + regex (chosen) / wire ECS JSON with masking in the encoder / defer logs.
+- Why: lines already carry [traceId-spanId] and are email-masked; JSON would need masking re-done in the encoder. Revisit if log fields are ever queried beyond level and trace id.
