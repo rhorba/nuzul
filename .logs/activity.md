@@ -990,3 +990,9 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - rate (with pre-check): steady p95 65 ms ✅, flash p95 3.31 s ❌ (187 dropped). rate (without): steady 77 ms ✅, flash 308 ms ✅, 0 dropped, 1000 held, 0 oversell.
 - With pre-check: spike p95 0.94 s, correct; idempotency 1 id / 49 replays ✅; reads search p95 146 ms, hotel 60 ms ✅ but 256 dropped (p99 ~1.5 s), memory peak 838 MiB.
 - Pre-check reverted (corrections.md). Re-running spike/idempotency/reads on the no-pre-check image for the report.
+
+### [2026-12-15 11:50] [SHIP] — story 6.4 k6 load tests (PR #32)
+- Summary: feature/6.4-k6-spike @ 950658f pushed; PR https://github.com/rhorba/nuzul/pull/32. Report docs/load-test-nuzul.md.
+- CI: watching.
+- Status: complete (pending CI green)
+- [2026-12-15] CI check on PR #32 (run 49563585570): terraform pass, deploy (helm + kubeconform + Trivy) pass, web pass, api verify + SonarCloud still pending at session end.

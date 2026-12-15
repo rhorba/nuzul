@@ -270,3 +270,9 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-15] SESSION_START — resume story 6.4 at the reserve-latency blocker
 - Context: last SESSION_END (2026-12-14). User replied "yes" to continue; taken as the recommended option A.
+
+### [2026-12-15] SESSION_END — story 6.4 shipped as PR #32 (CI partly pending)
+- Done: blocker A (lock-free sold-out pre-check) built test-first, spec + quality reviews PASS, then measured and REVERTED (flash p95 3.31 s with vs 308 ms without). Real causes found: virtual-thread pinning on JDK 21 (→ spring.threads.virtual.enabled=false, user pick A) and burst queueing on pool 10. New reserve-rate.js gates reserve p95 at 15/s (77 ms) and 150/s (308 ms); spike gates correctness (10/490/0, p95 1.87 s reported). reads: search 53 ms, hotel 32 ms, 0 dropped, 812 MiB / 1 GiB. idempotency: 1 id. Report docs/load-test-nuzul.md; devops budget, test strategy, system design (rejected option d) updated. VERIFY pass (389 tests; RateLimitIT re-run alone after a Kafka Testcontainer flake), coverage 98.4 %. Commit 950658f, PR #32.
+- CI at end: terraform, deploy, web pass; api verify + SonarCloud pending — check first next session (CTS rule 11: if red, fix before anything else).
+- Local: compose stack stopped (volumes kept), load API container removed. load/results/ holds all runs (ignored).
+- Next: confirm PR #32 CI green → user merges → story 6.5 (Playwright video, tag v1.0.0).
