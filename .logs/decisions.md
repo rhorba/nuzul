@@ -208,3 +208,20 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-14] [DECISION] — 6.3 logs reach Loki as Boot's plain pattern (user pick, 🟢)
 - Options: plain text + regex (chosen) / wire ECS JSON with masking in the encoder / defer logs.
 - Why: lines already carry [traceId-spanId] and are email-masked; JSON would need masking re-done in the encoder. Revisit if log fields are ever queried beyond level and trace id.
+
+### [2026-12-14] [DECISION] — 6.4 k6: 🟡 Balanced (user pick)
+- Spike (500 VUs, 10 rooms → 10 held+confirmed, 490 409, SQL + Prometheus oracle) + read scenario vs p95 NFRs with API memory + idempotency storm (one key, one hold). Local compose + API jar; users and a load-test client created in k6 setup via the local Keycloak admin API (realm file unchanged). Report in docs/ with Grafana evidence. No CI job (🔴, later if needed).
+
+### [2026-12-14] [DECISION] — API pod memory: 1Gi limit, 768Mi request, MaxRAMPercentage=50 (user pick A)
+- Options: A 1Gi/50 % (chosen) · B 768Mi/45 % (no margin) · C keep 512Mi and shrink the JVM (own story if ever).
+- Cost: +1 GiB for 2 replicas, inside the 24 GB allowance. Devops doc budget to update in 6.4 B4.
+
+### [2026-12-15] [DECISION] — 6.4 reserve latency: A, lock-free sold-out pre-check (user "yes" to the recommended option)
+- Options: A pre-check before the hold transaction (chosen) · B bigger pool (still queues on the same lock) · C accept and document.
+- How: HoldService calls the existing StayAvailability.stayTotals (read-only, no locks) after the replay look-ups and before HoldTransaction; absent → SoldOutException. The guarded UPDATE + inventory_no_oversell stay the only guard.
+- Spec delta: a guest at the active-holds cap asking for a sold-out stay now gets 409 SOLD_OUT instead of 429. Recorded in system design §2 (inventory logic).
+
+### [2026-12-15] [DECISION] — 6.4 reserve latency, second pick: A (user)
+- Options: A platform threads + keep pre-check + spike latency report-only + reserve-rate.js gate at designed peak (chosen) · B keep virtual threads via JDK 25 base image · C revert pre-check, document, follow-up story.
+- Applied: spring.threads.virtual.enabled=false (application.yml; Helm sets no override, so prod follows); spike.js keeps correctness thresholds only; new load/k6/reserve-rate.js (15/s × 60 s, then 150/s × 30 s past sell-out, 1000 rooms, both steps p95<500) + `run.sh rate`.
+- Pre-check stays only if the flash step shows it earns its place (else revert).

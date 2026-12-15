@@ -308,3 +308,31 @@
 - Security: Trivy config deploy/ 0 HIGH/CRITICAL; no secret literals in diff; Grafana login from Secret; /actuator not on Ingress; NetworkPolicy admits monitoring ns only to the API; JDBC spans without bind values.
 - Notes: one e2e cold-start flake (Keycloak login timeout right after restart; passed alone). Earlier verify red run was Docker overload (own leftover Testcontainers + compose), not code.
 - Status: pass
+
+### [2026-12-14] [CI] — main run 49277882120 images job RED (transient)
+- Cause: Maven Central answered HTTP 429 to the runner; jib-maven-plugin could not be resolved ("No plugin found for prefix 'jib'"). Same code passed the images job on the PR run 49275802646. Not a code defect.
+- Action: gh run rerun --failed. If 429s recur: cache ~/.m2 for the images job (setup-java cache: maven) — follow-up only if it repeats.
+
+### [2026-12-14] [ISSUE] — Prod API pod OOM-killed at startup with 512 Mi (found by 6.4 harness)
+- Severity: high (prod would crash-loop). Never seen before: CI/e2e run the jar on the host without a limit.
+- Measured (Jib image, 4 CPUs, -Xmx358m, 1 GiB probe): VmRSS 726 MiB at idle — heap committed 346, metaspace+class 186, code cache 45, threads/GC/native ~150; heap used ~233. 512 Mi container: OOMKilled=true ~45 s into startup (Hibernate init).
+- Fix (user pick A): limit 1Gi, request 768Mi, MaxRAMPercentage=50. Validated under the 6.4 load runs.
+
+### [2026-12-15] [BLOCKER] — 6.4 reserve latency: the pre-check (A) did not move the spike p95; root cause is elsewhere
+- Reviews of A: spec PASS (after 3 missing tests were added), quality PASS (3 low: +1 pool checkout per hold; 409 now outranks the >MAX_TOTAL 400; no IT pins pre-check/hold agreement).
+- Spike with A, virtual threads on (as shipped): reserve p95 25.9 s (cold) / 31.8 s / 6.4 s; one run had 2× 401 (JWKS refresh timed out after 15 s) and Redis read timeouts; Hikari pending peak 266, acquire max 17–24 s. Correctness 10/490/0 oversell in every run.
+- Diagnostics: -Djdk.tracePinnedThreads shows carriers pinned by SMTP send (confirm mail), Kafka consumer fetch and ShedLock (synchronized around a pool checkout). JDK 21 + 4 carriers: pinned carriers stall the whole JVM.
+- Virtual threads OFF (same image + A): p95 8.4 s cold / 3.4 s warm, 0 errors, acquire max 4.2 s.
+- Remaining cost is queueing: 500 requests at t=0, ~4 short pool checkouts each, pool 10. System design sizes the peak at ~15 writes/s; the test strategy's spike criterion is correctness only. The p95<500 ms threshold in spike.js was ours (B1) and mixes the NFR with a 33×-peak instantaneous burst.
+- Status: resolved by user pick A (see decisions 2026-12-15).
+
+### [2026-12-15] [VERIFY] — 6.4 first full build attempt (environment)
+- Tests: 388 run, 0 failures, 29 errors — all Testcontainers start-up (Kafka container failed, Postgres pool total=0) while the k6 load stack was still running on the same Docker.
+- Security: diff reviewed (compose-local creds only, results git-ignored); helm lint --strict + render both value sets OK; kubeconform not runnable locally (ghcr pull denied) → CI.
+- Status: fail — load stack stopped, full build re-running.
+
+### [2026-12-15 11:40] [VERIFY] — story 6.4 k6 load tests + platform threads + 1 Gi API pod
+- Tests: 389 passed / 0 failed — full `mvnw verify` on a quiet Docker: 384 pass, RateLimitIT's context hit a Kafka Testcontainer start flake (exit 126); RateLimitIT re-run alone 5/5.
+- Load: spike 10/490/0 oversell; reserve p95 77 ms @15/s, 308 ms @150/s; search 53 ms, hotel 32 ms; idempotency 1 id; memory 812 MiB / 1 GiB (docs/load-test-nuzul.md).
+- Security: diff reviewed — only compose-local dev credentials in load/ (marked LOCAL ONLY), results git-ignored, no new endpoints; helm lint --strict + render both value sets OK; kubeconform left to CI (ghcr pull denied locally).
+- Status: pass

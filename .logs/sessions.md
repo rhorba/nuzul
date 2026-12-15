@@ -255,3 +255,18 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Tests: full mvn verify exit 0 (before the oversell counter); OversellBlockedMetricTest 4/4; TraceContinuityIT 2/2; promtool 4 rules / 6 tests pass.
 - Next: B4 k8s — Argo apps kube-prometheus-stack 94.2.0, loki 7.7.0, tempo 3.2.1 (grafana-community), alloy 1.16.0; chart ServiceMonitor, PrometheusRule (.Files.Get files/alerts.yaml), dashboard ConfigMap (grafana_dashboard label), NetworkPolicy from monitoring ns, values-prod env (LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs, MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT, TRACING_SAMPLE); promtool in validate.sh/CI. Then B5: docs (system design: Boot OTel instead of agent; devops; deploy README; .env.example), VERIFY (full mvn verify + JaCoCo ≥80, validate.sh, local lgtm screenshot), SHIP.
 - Uncommitted on feature/6.3-observability: all 6.3 work so far + these logs (nothing pushed).
+
+### [2026-12-14] SESSION_END — story 6.3 shipped as PR #31 (CI green)
+- Done: B4 k8s monitoring (Argo apps kube-prometheus-stack/Loki/Tempo/Alloy, chart ServiceMonitor/PrometheusRule/dashboard, NetworkPolicy, promtool in CI); B5 docs; VERIFY found 2 defects (orphan traces via no-op parent; ECS logs never wired) → fixed / plain logs by user decision; second VERIFY pass (993 tests, 98.37 %, live lgtm check, screenshot); SHIP.
+- Next: user merges PR #31, then check main CI (incl. e2e). Before first cluster sync: Secret monitoring/grafana-admin. Follow-ups: Alertmanager receiver; e2e cold-Keycloak flake (first login after restart).
+- Uncommitted: these log entries only (SHIP, SESSION_END).
+
+### [2026-12-14] SESSION_END — story 6.4 paused in EXECUTE at a blocker (user ended session)
+- Done this session: 6.3 B4 + B5, two VERIFY passes (fixes: no-op-parent orphan traces, security/Lettuce span noise; plain-text logs by user decision; 5xx panel), shipped PR #31 → merged; main CI green after re-running a Maven Central 429 on images. 6.4 🟡 Balanced: UNDERSTAND, BRAINSTORM (user: Balanced), PLAN (user: start), B1 harness, B2 spike ×3.
+- Findings: (1) prod API pod OOM-killed at 512 Mi (~726 MiB RSS idle) → values.yaml limit 1Gi / request 768Mi / MaxRAMPercentage=50 (user A), validate.sh green. (2) Spike correctness perfect in 3/3 runs (10 held+confirmed, 490 SOLD_OUT, DB reserved == total, oversell 0) but reserve p95 13.2 / 11.9 / 5.7 s vs 500 ms: hold path queues on the hot-row lock while holding a pooled connection (pool 10, acquire wait up to 8.4 s). API at 890 MiB / 1 GiB after spikes.
+- OPEN BLOCKER (awaiting user): A lock-free sold-out pre-check before the insert + guarded UPDATE (recommended; test-first + both reviews, system design §2 note, re-run spikes) / B bigger pool (not recommended) / C accept and document, A as follow-up.
+- Next: user's pick → then B3 reads.js + idempotency.js runs (written, not yet run), B4 report docs/load-test-nuzul.md + devops memory table (1 Gi, measured figures) + test strategy, VERIFY, SHIP.
+- Uncommitted on feature/6.4-k6-spike (nothing committed or pushed): load/ (run.sh, k6/spike|reads|idempotency.js, k6/lib/*), compose.yaml Kafka DOCKER listener, values.yaml memory, .gitignore load/results/, logs. Local results in load/results/ (ignored). Stack stopped (API container removed, compose stopped, volumes kept).
+
+### [2026-12-15] SESSION_START — resume story 6.4 at the reserve-latency blocker
+- Context: last SESSION_END (2026-12-14). User replied "yes" to continue; taken as the recommended option A.

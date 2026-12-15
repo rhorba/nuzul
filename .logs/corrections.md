@@ -61,3 +61,8 @@
 ### [2026-12-14] [CORRECTION] — 6.3 logs: plain pattern instead of ECS JSON
 - Planned (B1): JSON (ECS) logs via LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs. Found in VERIFY: logback-spring.xml (3.4 email masking) wires only the plain appenders, so the setting never took effect; B1 had no test for it.
 - User chose plain text: Alloy joins stack traces (multiline) and labels the level by regex; Grafana's trace link matches [traceId-spanId]. ECS env removed from values-prod, docs and .env.example. Masking untouched.
+
+### [2026-12-15] [CORRECTION] — 6.4: lock-free sold-out pre-check reverted after measurement
+- Planned (blocker pick A, 2026-12-14 SESSION_END): pre-check before the hold transaction would cut the spike's reserve p95.
+- Measured: no gain in the spike (cause was virtual-thread pinning + burst queueing); in reserve-rate.js flash (150/s) p95 3.31 s with it vs 308 ms without (187 vs 0 dropped). Extra pool checkout per request outweighs the lock wait it skips.
+- Action: per the pre-agreed rule ("revert if it doesn't earn its place"), HoldService/HoldServiceTest restored to HEAD; system design §2 lists it as rejected option (d) with the numbers.

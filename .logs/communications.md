@@ -150,3 +150,8 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Story: OTel agent, Prometheus metrics, Grafana dashboard JSON, Loki. Design (system-design §Observability): metrics reservations_held/confirmed/sold_out/holds_expired, idempotency replays, search latency, notifications; traces HTTP → SQL → Kafka → consumer; JSON logs with traceId to Loki; alerts oversell=0, outbox lag > 60 s, notifications.failed > 0, error rate > 1 %. Devops budget: kube-prometheus-stack (slim) + Loki + Tempo ≈ 1.2 GB.
 - As built: actuator exposes health,info,modulith only; no Prometheus registry, no tracing, plain-text logs. Existing meters: search latency, search breaker, outbox lag/failed, rate-limit rejected, notifications sent/failed. Missing: reservation business counters. Chart NetworkPolicy reserves the Prometheus namespace for 6.3.
 - Spring Boot 4.1.2. Branch feature/6.3-observability from main (e5ef773).
+
+### [2026-12-14] [UNDERSTAND] — Story 6.4 k6 spike test (🟡 Standard track)
+- User: "yes, start 6.4" (after PR #31 merged). Recommended order agreed: 6.4 → Sprint 5 → 6.5.
+- Spec: test strategy "500 VUs on one room type with 10 rooms, exactly 10 confirmed, rest 409"; NFR p95 search < 300 ms, hotel page < 250 ms, reserve < 500 ms; devops doc: re-measure API memory under k6 load. Report in docs/.
+- Constraints found: per-guest rate limits (30 POST/min, 5 active holds) → distinct guests needed; local realm has no direct-grant client. Env vars: none new for prod; k6 run vars (base URL, Keycloak admin) local only.
