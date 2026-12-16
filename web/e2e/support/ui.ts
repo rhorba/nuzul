@@ -183,6 +183,17 @@ export function countdown(page: Page): Locator {
   return page.getByRole('region', { name: 'Chambre retenue pour vous encore' }).getByText(/^\d{2}:\d{2}$/);
 }
 
+/**
+ * On the hold page: fills in the approved test card (4242…), pays the stay `total` (the hotel page's room total, as
+ * the pay button repeats it) and waits for the confirmation page.
+ */
+export async function payWithTestCard(page: Page, total: string): Promise<void> {
+  await page.getByRole('button', { name: /^Utiliser la carte 4242 4242 4242 4242/ }).click();
+  await expect(page.getByLabel('Numéro de carte de test')).toHaveValue(/4242 4242 4242 4242/);
+  await page.getByRole('button', { name: new RegExp(`^Payer ${loosePattern(total)} et confirmer$`) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Réservation confirmée' })).toBeVisible();
+}
+
 /** Seconds a "mm:ss" countdown shows. */
 export function secondsOf(text: string): number {
   const [m, s] = text.split(':').map(Number);

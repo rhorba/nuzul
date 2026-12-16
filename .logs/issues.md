@@ -336,3 +336,13 @@
 - Load: spike 10/490/0 oversell; reserve p95 77 ms @15/s, 308 ms @150/s; search 53 ms, hotel 32 ms; idempotency 1 id; memory 812 MiB / 1 GiB (docs/load-test-nuzul.md).
 - Security: diff reviewed — only compose-local dev credentials in load/ (marked LOCAL ONLY), results git-ignored, no new endpoints; helm lint --strict + render both value sets OK; kubeconform left to CI (ghcr pull denied locally).
 - Status: pass
+
+### [2026-12-16 11:25] [VERIFY] — story 6.5 cancel.e2e.ts + payWithTestCard + docs
+- Tests: e2e full suite 3 runs in a row 7/7 green each (2.9 / 2.7 / 2.6 min); web lint clean; web unit 605/605 (Vitest); e2e tsc + eslint clean.
+- Security: no credentials/tokens in diff (env helpers only); no app/API changes.
+- Status: pass
+
+### [2026-12-16 11:25] [ISSUE] — "Invalid PrimeUI License" badge in the production web image
+- Found in the release video frames. PrimeNG 22.1.5 (since skeleton 3c317ca) ships @primeui/license-manager: no license key → console warning + fixed red badge on every page. Pre-existing, also on prod.
+- Downgrade not possible (PrimeNG ≤21 needs Angular 21; also "SEE LICENSE"). Hiding the badge = removing license mechanisms, forbidden by PrimeUI terms → not an option.
+- Status: open, blocks the release recording (user decision).

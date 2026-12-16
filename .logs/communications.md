@@ -155,3 +155,9 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - User: "yes, start 6.4" (after PR #31 merged). Recommended order agreed: 6.4 → Sprint 5 → 6.5.
 - Spec: test strategy "500 VUs on one room type with 10 rooms, exactly 10 confirmed, rest 409"; NFR p95 search < 300 ms, hotel page < 250 ms, reserve < 500 ms; devops doc: re-measure API memory under k6 load. Report in docs/.
 - Constraints found: per-guest rate limits (30 POST/min, 5 active holds) → distinct guests needed; local realm has no direct-grant client. Env vars: none new for prod; k6 run vars (base URL, Keycloak admin) local only.
+
+### [2026-12-16 09:50] [UNDERSTAND] — story 6.5 release video + v1.0.0
+- Track: Standard (release/ship work; tester + devops + deployment touched).
+- Found: Playwright already records `video: 'on'` (5 tests: book, sold-out, expired, 2 smoke + Mailpit). Gap vs critical flows: cancel (only Vitest/manual). No admin UI (out of scope). `.recordings/` absent, not git-ignored. No tags yet.
+- Env vars: none new.
+- Branch: feature/6.5-release-video off main 5078eab. main CI for the merge in progress.

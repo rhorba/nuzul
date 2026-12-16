@@ -5,7 +5,7 @@ import { waitForEmail } from './support/mailpit';
 import {
   countdown,
   filterPrice,
-  loosePattern,
+  payWithTestCard,
   reservationCard,
   reservationsSection,
   revealHotel,
@@ -64,13 +64,8 @@ test('a guest finds a hotel, holds a room, pays with a test card and gets the co
   await expect(summary).toContainText(stayDates);
   await expect(summary).toContainText(total);
 
-  // Pay with the approved test card
-  await page.getByRole('button', { name: /^Utiliser la carte 4242 4242 4242 4242/ }).click();
-  await expect(page.getByLabel('Numéro de carte de test')).toHaveValue(/4242 4242 4242 4242/);
-  await page.getByRole('button', { name: new RegExp(`^Payer ${loosePattern(total)} et confirmer$`) }).click();
-
-  // Confirmation page
-  await expect(page.getByRole('heading', { level: 1, name: 'Réservation confirmée' })).toBeVisible();
+  // Pay with the approved test card; the confirmation page follows
+  await payWithTestCard(page, total);
   await expect(page.getByRole('paragraph').filter({ hasText: 'Numéro de réservation' })).toHaveText(
     /^\s*Numéro de réservation\s+[0-9A-Z]{6,}\s*$/,
   );
