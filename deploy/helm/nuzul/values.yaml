@@ -36,14 +36,17 @@ api:
   runAsUser: 1000
   runAsGroup: 1000
   port: 8080
+  # Story 6.4: measured ~726 MiB resident at idle with a 358 MiB heap (metaspace + classes ~186, code cache ~45,
+  # threads/GC/native ~150): 512 Mi was OOM-killed at startup. 1 Gi with half for the heap leaves ~380 MiB non-heap
+  # plus headroom for the request threads under a spike (docs/load-test-nuzul.md).
   resources:
     requests:
       cpu: 250m
-      memory: 512Mi
+      memory: 768Mi
     limits:
-      memory: 512Mi
-  # Heap sized from the container limit, leaving room for metaspace, threads and direct buffers
-  javaToolOptions: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+      memory: 1Gi
+  # Heap sized from the container limit (512 MiB of 1 Gi), leaving room for metaspace, threads and direct buffers
+  javaToolOptions: "-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
   # Plain settings (ConfigMap). Names are the env vars of api/src/main/resources/application.yml.
   env:
     DB_URL: jdbc:postgresql://nuzul-pg-rw:5432/nuzul

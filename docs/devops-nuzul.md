@@ -37,7 +37,7 @@ indexed before have no max prices and stay unfiltered by minPrice until rebuilt 
 ## Runtime (k3s on OCI free tier, ARM64)
 | Component | How | Memory budget |
 |---|---|---|
-| nuzul-api ×2 | Helm Deployment, HPA 2–4, readiness on `/actuator/health/readiness` | 2 × 512 MB |
+| nuzul-api ×2 | Helm Deployment, HPA 2–4, readiness on `/actuator/health/readiness` | 2 × 1 GiB (request 768 Mi; story 6.4) |
 | nuzul-web | nginx Deployment | 32 MB |
 | Postgres 16 | CloudNativePG, 1 instance, nightly backup to S3. Needs a pg_partman-enabled operand image and `shared_preload_libraries: [pg_partman_bgw]` (see database doc §2.1). | 512 MB |
 | Redis 7 | Bitnami chart, standalone | 128 MB |
@@ -78,13 +78,18 @@ use fixed offsets.
 ### Measured in Sprint 0 (2026-11-17, `docker stats`, compose, idle after warm-up, no seed data)
 | Component | Measured | Budget | Verdict |
 |---|---|---|---|
-| nuzul-api (Jib image, skeleton) | 389 MB | 512 MB | OK — re-measure under k6 load in Sprint 6 |
+| nuzul-api (Jib image, skeleton) | 389 MB | 512 MB | Superseded by the story 6.4 measurement below |
 | nuzul-web (nginx) | 8 MB | 32 MB | OK |
 | Postgres 16 | 48 MB | 512 MB | OK (empty DB) |
 | Redis 7 | 4 MB | 128 MB | OK |
 | Elasticsearch 9 (heap 512 MB) | 1,044 MB | 1 GB | **Tight** → budget 1.25 GB |
 | Kafka 4.4 KRaft (heap ≤ 512 MB) | 433 MB | 768 MB | OK |
 | Keycloak 26 (`start-dev`) | 768 MB | 512 MB | **Over** → budget 768 MB; prod `start --optimized` + `-XX:MaxRAMPercentage` |
+
+*Re-measured in story 6.4 (2026-12-15, full v1 API, production image and JVM flags, `docker stats`):* ~726 MiB
+idle after warm-up and **812 MiB peak** under the k6 read ramp. 512 Mi OOM-killed the pod on the first spike, so the
+budget is now **1 GiB limit, 768 Mi request, `-XX:MaxRAMPercentage=50`** per replica: +1 GiB for 2 replicas, still
+inside the allowance. Details: `docs/load-test-nuzul.md`.
 
 Measured app stack: 2 × 389 + 8 + 48 + 4 + 1,044 + 433 + 768 ≈ **3.1 GB**. With observability (~1.2 GB, unmeasured)
 and the revised ES/Keycloak budgets the plan is **≈ 6 GB**, still well inside the 24 GB allowance. **k3s budget confirmed.**

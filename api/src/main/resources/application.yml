@@ -2,8 +2,12 @@ spring:
   application:
     name: nuzul-api
   threads:
+    # Story 6.4: platform threads. On JDK 21 a virtual thread blocking inside synchronized pins its carrier (one per
+    # CPU); under the k6 spike SMTP sends, the Kafka consumer and ShedLock pinned all 4 and stalled the JVM (JWKS
+    # refresh and Redis timeouts, reserve p95 up to 32 s). Platform threads: 3.4 s warm, no errors. Revisit on JDK 24+
+    # (JEP 491 removes this pinning). docs/load-test-nuzul.md has the runs.
     virtual:
-      enabled: true
+      enabled: false
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5435/nuzul}
     username: ${DB_USER:nuzul}

@@ -11,7 +11,7 @@ Owner: Test Architect · Status: DRAFT
 | API | MockMvc + Spring Security test JWTs | Controllers, `problem+json` codes, IDOR and cross-hotel tests |
 | Frontend unit | Vitest (Angular) | Services, the countdown, problem mapping; auth storage/interceptor/guard, i18n key parity, token contrast |
 | E2E | Playwright against a prod build + compose stack | Search → hold → confirm → email in Mailpit; sold out; hold expired (story 4.6); admin bulk edit (with the admin UI) |
-| Load | k6 | Spike: 500 VUs on one room type with 10 rooms, expecting exactly 10 confirmed and the rest 409 |
+| Load | k6 (`load/`, run locally by `load/run.sh`) | Spike: 500 VUs on one room type with 10 rooms, expecting exactly 10 confirmed and the rest 409 (correctness gate). Reserve p95 < 500 ms at 15/s and 150/s (`reserve-rate.js`); search and hotel-page p95 on a read ramp; idempotency storm. Report: `docs/load-test-nuzul.md` |
 
 ## Release-gate tests (named, must exist before Sprint 2 closes)
 1. `LastRoomConcurrencyIT`: 200 threads, 1 room left, exactly 1 `HELD`, 199 `SOLD_OUT`, and `reserved == total` afterwards.

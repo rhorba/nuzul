@@ -944,3 +944,55 @@ Context: B4 k8s stack + B5 docs done; first VERIFY failed (orphan JDBC traces, E
 Need: re-verify after fixes, live check on lgtm, coverage.
 Constraints: plain-text logs (user decision); keep relay trace continuity.
 - Result: pass (issues.md). Coverage 98.37 %. Next: SHIP (commit, push, PR, CI watch).
+
+### [2026-12-14 11:39] [SHIP] — Story 6.3 observability
+- Summary: feature/6.3-observability @ 2bd941c pushed; PR #31 opened.
+- CI: green on feature/6.3-observability (run 49275802646): api verify + SonarCloud, web, deploy (helm + kubeconform + promtool + Trivy), terraform, images pass; e2e skipped (main only).
+- Status: complete (merge is the user's call)
+
+### [2026-12-14] [PLAN] — Story 6.4 k6 (🟡 Balanced) — confirmed by user ("start")
+- B1 harness: load/k6 (grafana/k6 pinned, Docker), load/run.sh; API = Jib image, 512 Mi, prod JAVA_TOOL_OPTIONS, OTLP → lgtm, seed on; lib/keycloak.js (temp client + N guests + admin via local admin API, teardown); lib/hotel.js (port of e2e createStayHotel).
+- B2 spike.js 500 VUs / 10 rooms → 10 held + confirmed, 490 409, 0 5xx; SQL + Prometheus oracle; 3 runs.
+- B3 reads.js (search + hotel page vs p95 NFRs, docker stats memory) + idempotency.js (50 VUs one key → one row).
+- B4 docs/load-test-nuzul.md, test strategy, devops memory, VERIFY, SHIP. Inline (scripts/docs, no Java expected).
+- Branch feature/6.4-k6-spike from main 21a3552 (main CI: code jobs green; e2e + images still running).
+HANDOFF: Scrum Master → Tester (k6 harness)
+Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, realm file unchanged, prod-like API container.
+
+### [2026-12-14] [PLAN] — Story 6.4 k6 (🟡 Balanced) — confirmed by user ("start")
+- B1 harness: load/k6 (grafana/k6 pinned, Docker), load/run.sh; API = Jib image, 512 Mi, prod JAVA_TOOL_OPTIONS, OTLP → lgtm, seed on; lib/keycloak.js (temp client + N guests + admin via local admin API, teardown); lib/hotel.js (port of e2e createStayHotel).
+- B2 spike.js 500 VUs / 10 rooms → 10 held + confirmed, 490 409, 0 5xx; SQL + Prometheus oracle; 3 runs.
+- B3 reads.js (search + hotel page vs p95 NFRs, docker stats memory) + idempotency.js (50 VUs one key → one row).
+- B4 docs/load-test-nuzul.md, test strategy, devops memory, VERIFY, SHIP. Inline (scripts/docs, no Java expected).
+- Branch feature/6.4-k6-spike from origin/main 21a3552 (main CI: code jobs green; e2e + images still running).
+HANDOFF: Scrum Master → Tester (k6 harness)
+Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, realm file unchanged, prod-like API container.
+- [2026-12-14] CI: RED on main (21a3552, run 49277882120) after PR #31 merge — api, web, deploy, terraform, e2e pass; images FAILED. 6.4 paused to diagnose (rule 11).
+- [2026-12-14] CI: green on main (21a3552, run 49277882120, attempt 2): images re-run after the 429 passed; all jobs pass. 6.4 resumed.
+
+### [2026-12-14] [EXECUTE] — 6.4 B1 harness + B2 spike (3 runs)
+- B1: load/run.sh (Jib image as container, 1 Gi, 4 CPUs, prod JVM flags, OTLP → lgtm, seed on), lib/config|keycloak|hotel.js, compose Kafka DOCKER listener (kafka:29092), load/results/ ignored. Harness found the 512 Mi OOM (issues.md) → limit 1 Gi (user A).
+- B2 spike.js: 3 runs, every run 10 × 201 → 10 CONFIRMED, 490 × 409 SOLD_OUT, 0 other, oversell_blocked 0, DB reserved == total == 10 both nights. Reserve p95 13.19 s / 11.85 s / 5.66 s (target 500 ms): FAIL.
+- Cause (Tempo + Hikari): every hold, SOLD_OUT ones included, inserts its row then queues on the guarded UPDATE's row lock while holding a pooled connection (pool 10); acquire wait up to 8.4 s; ~25 ms per serialized tx. API memory 890 MiB / 1 GiB after the spikes, no restart.
+- Blocker raised to user (fix options).
+
+### [2026-12-15] [EXECUTE] — 6.4 blocker fix A: sold-out pre-check (test-first)
+- Red: 4 new HoldServiceTest cases (pre-check refuses before the tx; exact stay asked; guarded UPDATE still decides; known key replayed past a sold-out pre-check) failed to compile against the old constructor.
+- Green: HoldService + StayAvailability dependency; HoldServiceTest 29/29, ModularityTest 2/2, ITs HoldIT 7, LastRoomConcurrencyIT 2, ReserveLastRoomIT 2, OutboxEventsIT 5 — all pass.
+- Docs: system design §2 inventory logic note. Next: spec + quality review, then re-run spike ×3.
+
+### [2026-12-15] [EXECUTE] — 6.4 blocker A applied; B3 runs started
+- Pre-check reviews: spec PASS (round 2), quality PASS (3 low). Diagnostics logged in issues.md (virtual-thread pinning).
+- Changes: application.yml virtual threads off; spike.js latency report-only; reserve-rate.js + run.sh `rate`.
+- Running: rate, spike, idempotency, reads on the rebuilt image.
+
+### [2026-12-15] [EXECUTE] — 6.4 B3 runs (platform threads)
+- rate (with pre-check): steady p95 65 ms ✅, flash p95 3.31 s ❌ (187 dropped). rate (without): steady 77 ms ✅, flash 308 ms ✅, 0 dropped, 1000 held, 0 oversell.
+- With pre-check: spike p95 0.94 s, correct; idempotency 1 id / 49 replays ✅; reads search p95 146 ms, hotel 60 ms ✅ but 256 dropped (p99 ~1.5 s), memory peak 838 MiB.
+- Pre-check reverted (corrections.md). Re-running spike/idempotency/reads on the no-pre-check image for the report.
+
+### [2026-12-15 11:50] [SHIP] — story 6.4 k6 load tests (PR #32)
+- Summary: feature/6.4-k6-spike @ 950658f pushed; PR https://github.com/rhorba/nuzul/pull/32. Report docs/load-test-nuzul.md.
+- CI: watching.
+- Status: complete (pending CI green)
+- [2026-12-15] CI check on PR #32 (run 49563585570): terraform pass, deploy (helm + kubeconform + Trivy) pass, web pass, api verify + SonarCloud still pending at session end.
