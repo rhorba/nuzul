@@ -278,3 +278,9 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Next: confirm PR #32 CI green → user merges → story 6.5 (Playwright video, tag v1.0.0).
 
 ### [2026-12-16 09:50] SESSION_START — resume: PR #32 merged (08:44), CI green on PR; story 6.5 next
+
+### [2026-12-16] SESSION_END — story 6.5 shipped as pre-release v0.9.0
+- Done: cancel.e2e.ts + payWithTestCard (spec + quality PASS), 3×7/7 green e2e runs, web 605/605, PR #33 merged, main CI green incl. e2e. Tag v0.9.0 + GitHub pre-release with videos. Found: PrimeNG 22 "Invalid PrimeUI License" badge (no key) — user deferred.
+- Versioning: v1.0.0 moved after Sprint 5 (story 6.6: license key, re-record, tag).
+- Local: compose + e2e stack still running (stop: bash web/e2e/stack-down.sh; docker compose stop). .recordings/ ignored.
+- Next: Sprint 5 (5.1 admin hotels/room types, 5.2 availability grid bulk edit, 5.3 S3 presigned photos) → 6.6.

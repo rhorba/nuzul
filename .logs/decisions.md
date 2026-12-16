@@ -232,3 +232,6 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-16 11:35] [DECISION] — PrimeUI license badge: ship v1.0.0 as is (option B)
 - User: "forget the key just continue". Badge listed as a known issue in the release notes; fix (Community key via WEB_PRIMEUI_LICENSE) deferred to a later patch release.
+
+### [2026-12-16 12:10] [DECISION] — release versioning
+- Sprint 5 (admin UI, bulk edit, photos) not built, but PRD puts it in v1.0 and 2026-12-14 order was 6.4 → S5 → 6.5. User picked: tag v0.9.0 pre-release now, v1.0.0 after Sprint 5.
