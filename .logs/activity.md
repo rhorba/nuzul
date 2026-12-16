@@ -1004,3 +1004,15 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - Implementer: cancel passed 2x on live stack, book still passes; tsc + eslint clean.
 - Spec review PASS. Quality review PASS, 3 low: (1) comment on reload loop overstated → fixed; (2) email lookup by subject 'Réservation annulée' + body hotel kept on purpose — subject-by-hotel would also match this test's own confirmation email and could return it first; (3) "À venir" grows across local runs — accepted, no action.
 - .recordings/ added to .gitignore.
+
+### [2026-12-16 11:40] [EXECUTE] — B3.1 recording + B3.2 push
+- VIDEO_RECORDED: .recordings/v1.0.0-2026-12-16/ (01 sign-in, 02 search-book-pay, 03 cancel-refund, 04 sold-out, 05 hold-expires, 06 admin-hotel-visible) + merged .recordings/v1.0.0-2026-12-16.webm (152 s, ffmpeg concat) from run 3 of 3. Known issue: PrimeUI license badge visible.
+- Commit 8a8c07f pushed to feature/6.5-release-video; PR opened. CI: watching.
+- [2026-12-16] CI check on PR #33 (run 49765866829): images, api verify + SonarCloud, deploy, terraform, web all pass; e2e skipped (main only). GREEN.
+- [2026-12-16] CI check on main after PR #33 merge (run 49775668350): all jobs pass incl. e2e Playwright. GREEN.
+
+### [2026-12-16 12:20] [SHIP] — story 6.5 → pre-release v0.9.0
+- Summary: PR #33 merged (a9186e1), main CI green incl. e2e. Tag v0.9.0 on a9186e1, GitHub pre-release https://github.com/rhorba/nuzul/releases/tag/v0.9.0 with 7 videos (merged 152 s + 6 flows).
+- Versioning (user pick): v0.9.0 now; v1.0.0 after Sprint 5 (PRD scope) + PrimeUI license key + fresh recording → story 6.6 added.
+- VIDEO_RECORDED: .recordings/v0.9.0-2026-12-16.webm + .recordings/v0.9.0-2026-12-16/ (renamed from v1.0.0-*).
+- Status: complete

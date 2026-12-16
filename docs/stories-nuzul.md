@@ -38,4 +38,5 @@ Owner: Scrum Master · Status: DRAFT · each sprint ≈ 2–3 sessions, closed w
 
 ## Sprint 6 — Production and v1.0
 - 6.1 Helm chart + values-prod; Argo CD app. 6.2 Terraform: S3 + CloudFront + IAM. 6.3 OTel agent, Prometheus metrics,
-  Grafana dashboard JSON, Loki. 6.4 k6 spike test report in `docs/`. 6.5 Playwright video (CTS rule 9), tag v1.0.0.
+  Grafana dashboard JSON, Loki. 6.4 k6 spike test report in `docs/`. 6.5 Playwright video (CTS rule 9): shipped as pre-release v0.9.0 (2026-12-16; Sprint 5 not built yet).
+- 6.6 After Sprint 5: PrimeUI Community license key, fresh recording, tag v1.0.0.
