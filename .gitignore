@@ -20,3 +20,6 @@ infra/terraform/**/backend.hcl
 
 # Story 6.4: k6 run output (summaries, oracle, memory samples)
 load/results/
+
+# Release videos (CTS rule 9): attached to the GitHub release, not versioned
+.recordings/

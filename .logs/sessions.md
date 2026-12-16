@@ -276,3 +276,5 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - CI at end: terraform, deploy, web pass; api verify + SonarCloud pending — check first next session (CTS rule 11: if red, fix before anything else).
 - Local: compose stack stopped (volumes kept), load API container removed. load/results/ holds all runs (ignored).
 - Next: confirm PR #32 CI green → user merges → story 6.5 (Playwright video, tag v1.0.0).
+
+### [2026-12-16 09:50] SESSION_START — resume: PR #32 merged (08:44), CI green on PR; story 6.5 next

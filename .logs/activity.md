@@ -996,3 +996,11 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - CI: watching.
 - Status: complete (pending CI green)
 - [2026-12-15] CI check on PR #32 (run 49563585570): terraform pass, deploy (helm + kubeconform + Trivy) pass, web pass, api verify + SonarCloud still pending at session end.
+
+### [2026-12-16 10:05] [PLAN] — story 6.5 (confirmed)
+- B1: cancel.e2e.ts (subagent + 2 reviews), test-strategy table. B2: 3 green full e2e runs, web lint/test, VERIFY. B3: record to .recordings/ (ignored), PR + CI, then (user confirms) tag v1.0.0 + GitHub release with video.
+
+### [2026-12-16 10:40] [EXECUTE] — B1 cancel.e2e.ts + payWithTestCard helper + docs
+- Implementer: cancel passed 2x on live stack, book still passes; tsc + eslint clean.
+- Spec review PASS. Quality review PASS, 3 low: (1) comment on reload loop overstated → fixed; (2) email lookup by subject 'Réservation annulée' + body hotel kept on purpose — subject-by-hotel would also match this test's own confirmation email and could return it first; (3) "À venir" grows across local runs — accepted, no action.
+- .recordings/ added to .gitignore.

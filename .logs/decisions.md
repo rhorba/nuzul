@@ -225,3 +225,10 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - Options: A platform threads + keep pre-check + spike latency report-only + reserve-rate.js gate at designed peak (chosen) · B keep virtual threads via JDK 25 base image · C revert pre-check, document, follow-up story.
 - Applied: spring.threads.virtual.enabled=false (application.yml; Helm sets no override, so prod follows); spike.js keeps correctness thresholds only; new load/k6/reserve-rate.js (15/s × 60 s, then 150/s × 30 s past sell-out, 1000 rooms, both steps p95<500) + `run.sh rate`.
 - Pre-check stays only if the flash step shows it earns its place (else revert).
+
+### [2026-12-16 09:55] [BRAINSTORM] — story 6.5 approach
+- Picked: 🟡 BALANCED — add cancel.e2e.ts, 3 green runs, record all flows, tag v1.0.0, GitHub release with video.
+- Storage: .recordings/ git-ignored, video attached to the GitHub release (default, user did not object).
+
+### [2026-12-16 11:35] [DECISION] — PrimeUI license badge: ship v1.0.0 as is (option B)
+- User: "forget the key just continue". Badge listed as a known issue in the release notes; fix (Community key via WEB_PRIMEUI_LICENSE) deferred to a later patch release.

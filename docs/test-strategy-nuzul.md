@@ -88,13 +88,14 @@ Each test creates its own one-room Marrakech hotel through the admin API and ret
 | `book.e2e.ts` | Sign in, search from the home form, the run's hotel in results, Reserve → hold summary (hotel, room, nights and dates, total), test card → confirmation with the same summary, "Confirmée" under "À venir", confirmation email in Mailpit |
 | `sold-out.e2e.ts` | A second guest holds the only room; the first guest's Reserve gets 409 → "just taken" notice and "Complet pour ces dates", still complete after reload; second guest has one hold, first guest none (fully loaded lists only) |
 | `expired.e2e.ts` | Countdown from ≤ 01:01 runs out → expired heading with focus, form gone; reload → server says EXPIRED; "Expirée" under past; expiry email; the room is bookable again |
+| `cancel.e2e.ts` | Hotel page → Reserve → test card → confirmation; "Annuler la réservation" → dialog with the free-cancellation line (whole total) and both buttons; confirm → cancelled heading and refund line (refunded or pending); "Annulée" under past, absent from "À venir" (fully loaded); cancellation email; the room is bookable again (new hold, left to expire) |
 | `smoke.e2e.ts` | Sign-in, admin setup and Mailpit reachable |
 
 ```bash
 docker compose up -d && bash web/e2e/stack-up.sh && (cd web && npm run e2e); bash web/e2e/stack-down.sh
 ```
 CI: job `e2e` on `main` only, report, videos and traces uploaded as `e2e-report`. Local run before merge: three
-green full runs in a row. Not covered yet: admin bulk edit (no admin UI), cancel (Vitest + manual run, story 4.5).
+green full runs in a row. Not covered yet: admin bulk edit (no admin UI).
 
 ## Guest emails (story 3.4)
 - `NotificationOutboxIT`: Kafka → `email_outbox` through the real `notification` listener: Confirmed gives one PENDING row; Held and unknown types are claimed with no row; a duplicate gives one row.

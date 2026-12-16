@@ -63,10 +63,12 @@ typed password and the Bearer tokens; both end up in `e2e/results/`, the HTML re
 | `book.e2e.ts` | guest signs in, searches Marrakech from the home form, finds the run's hotel (min and max price filter), reserves, pays with test card 4242…, sees the confirmation, the reservation under "À venir" and the confirmation email | ~20 s |
 | `sold-out.e2e.ts` | guest A has the hotel page open; guest B (admin account, also GUEST) holds the only room; A's Reserve shows the "just taken" notice and "Complet pour ces dates", no hold; B has one hold, A none | ~40 s |
 | `expired.e2e.ts` | guest holds the room, the countdown (≤ 01:01: the app reads server time from the whole-second Date header) runs out, the expired heading takes focus, the server says EXPIRED, the reservation is under "Passées et annulées", the expiry email arrives, the room is bookable again | ~80 s |
+| `cancel.e2e.ts` | guest opens the run's hotel page, reserves, pays with test card 4242…, cancels from the confirmation page (dialog: free cancellation of the whole total), sees the cancelled heading and the refund (refunded or pending), the reservation as "Annulée" under "Passées et annulées" and not under "À venir", the cancellation email; the room is bookable again (the new hold is left to expire) | ~20 s |
 | `smoke.e2e.ts` | sign-in, admin setup and Mailpit reachable | ~15 s |
 
-Guest limits: each run leaves no live hold behind for the guest (book confirms its hold; expired waits its hold
-out). The admin account's hold from `sold-out` expires a minute later, after the test.
+Guest limits: each run leaves at most one live hold behind for the guest (book confirms its hold; expired waits its
+hold out; cancel leaves its last hold to expire a minute later). The admin account's hold from `sold-out` expires a
+minute later, after the test.
 
 ## Helpers (`support/`)
 
@@ -95,7 +97,8 @@ out). The admin account's hold from `sold-out` expires a minute later, after the
 - `ui.ts`: `searchFromHome` (city select + PrimeNG range date picker), `filterPrice`, `revealHotel` /
   `revealReservation` (click "load more" until a card shows, waiting for each page), `reservationsSection` /
   `reservationCard` / `loadWholeSection` (My reservations; a section only counts as loaded on a count or its empty
-  text, never on a failure), `countdown` (hold page), `loosePattern` (text with Intl no-break spaces).
+  text, never on a failure), `countdown` and `payWithTestCard` (hold page), `loosePattern` (text with Intl
+  no-break spaces).
 
 ## Timing and app behaviour the specs allow for
 
