@@ -284,3 +284,6 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Versioning: v1.0.0 moved after Sprint 5 (story 6.6: license key, re-record, tag).
 - Local: compose + e2e stack still running (stop: bash web/e2e/stack-down.sh; docker compose stop). .recordings/ ignored.
 - Next: Sprint 5 (5.1 admin hotels/room types, 5.2 availability grid bulk edit, 5.3 S3 presigned photos) → 6.6.
+
+### [2026-12-17] SESSION_START — Sprint 5, story 5.1
+- Resumed from 2026-12-16 SESSION_END. Branch feature/5.1-admin-hotels off main b99bab4.

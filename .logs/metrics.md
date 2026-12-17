@@ -43,3 +43,4 @@
 - [2026-12-14] Coverage: 98.37% (api lines, unit + IT combined, story 6.3 observability)
 - [2026-12-15] Coverage: 98.4% (api lines, unit + IT combined, branch 93.1%; story 6.4 — only config changed in api)
 - [2026-12-16] Coverage: n/a — story 6.5 changes are e2e test code + docs only; API coverage unchanged at 98.4 % (story 6.4), web unit 605/605
+- [2026-12-17] Coverage: 99.73% (web lines, Vitest v8, story 5.1; branch 97.0%; app/pages/admin 99.8%). API unchanged at 98.4% (story 6.4)

@@ -66,3 +66,7 @@
 - Planned (blocker pick A, 2026-12-14 SESSION_END): pre-check before the hold transaction would cut the spike's reserve p95.
 - Measured: no gain in the spike (cause was virtual-thread pinning + burst queueing); in reserve-rate.js flash (150/s) p95 3.31 s with it vs 308 ms without (187 vs 0 dropped). Extra pool checkout per request outweighs the lock wait it skips.
 - Action: per the pre-agreed rule ("revert if it doesn't earn its place"), HoldService/HoldServiceTest restored to HEAD; system design §2 lists it as rejected option (d) with the numbers.
+
+### [2026-12-17] — story 5.1 Batch 2 review corrections
+- Save-time 404 kept the brief's behaviour (general error, keep edits) instead of implementer's "not found" screen.
+- Accepted extras beyond brief: focus first invalid field, live-region announcements, "(optional)" label markers, badInput "Enter a number" check.
