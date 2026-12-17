@@ -38,6 +38,11 @@
           >{{ 'shell.myReservations' | transloco }}</a
         >
       }
+      @if (auth.hasRole('HOTEL_ADMIN')) {
+        <a class="my-hotels" routerLink="/admin/hotels" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          'shell.myHotels' | transloco
+        }}</a>
+      }
       <span class="user-name">{{ auth.displayName() ?? ('shell.account' | transloco) }}</span>
       <p-button styleClass="sign-out" [label]="'shell.signOut' | transloco" [text]="true" (onClick)="auth.logout()" />
     } @else {

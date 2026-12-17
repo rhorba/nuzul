@@ -41,6 +41,32 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/reservation/reservation.page').then((m) => m.ReservationPage),
   },
   {
+    path: 'admin/hotels',
+    pathMatch: 'full',
+    title: 'title.adminHotels',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-hotels.page').then((m) => m.AdminHotelsPage),
+  },
+  {
+    // 'new' before ':id', so the create form is not read as a hotel with the id "new"
+    path: 'admin/hotels/new',
+    title: 'title.adminHotelNew',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-hotel-form.page').then((m) => m.AdminHotelFormPage),
+  },
+  {
+    path: 'admin/hotels/:id/room-types',
+    title: 'title.adminRoomTypes',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-room-types.page').then((m) => m.AdminRoomTypesPage),
+  },
+  {
+    path: 'admin/hotels/:id',
+    title: 'title.adminHotelEdit',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-hotel-form.page').then((m) => m.AdminHotelFormPage),
+  },
+  {
     path: '**',
     title: 'title.notFound',
     loadComponent: () => import('./pages/not-found/not-found.page').then((m) => m.NotFoundPage),

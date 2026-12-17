@@ -12,6 +12,10 @@ export const en: Messages = {
     hold: 'Complete your booking · Nuzul',
     holdNamed: 'Complete your booking, {{name}} · Nuzul',
     reservations: 'My reservations · Nuzul',
+    adminHotels: 'My hotels · Nuzul',
+    adminHotelNew: 'New hotel · Nuzul',
+    adminHotelEdit: 'Edit hotel · Nuzul',
+    adminRoomTypes: 'Room types · Nuzul',
   },
   shell: {
     skipToContent: 'Skip to content',
@@ -20,6 +24,7 @@ export const en: Messages = {
     signIn: 'Sign in',
     signOut: 'Sign out',
     myReservations: 'My reservations',
+    myHotels: 'My hotels',
     account: 'My account',
     switchLanguage: 'Français',
     switchLanguageLabel: 'Passer en français',
@@ -246,6 +251,18 @@ export const en: Messages = {
       expired: 'Expired',
       cancelled: 'Cancelled',
       completed: 'Stay completed',
+    },
+  },
+  admin: {
+    hotels: {
+      heading: 'My hotels',
+    },
+    hotelForm: {
+      createHeading: 'New hotel',
+      editHeading: 'Edit hotel',
+    },
+    roomTypes: {
+      heading: 'Room types',
     },
   },
   notFound: {

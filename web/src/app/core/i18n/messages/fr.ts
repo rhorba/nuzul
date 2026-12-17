@@ -11,6 +11,10 @@ export const fr = {
     hold: 'Finaliser la réservation · Nuzul',
     holdNamed: 'Finaliser la réservation, {{name}} · Nuzul',
     reservations: 'Mes réservations · Nuzul',
+    adminHotels: 'Mes hôtels · Nuzul',
+    adminHotelNew: 'Nouvel hôtel · Nuzul',
+    adminHotelEdit: "Modifier l'hôtel · Nuzul",
+    adminRoomTypes: 'Types de chambre · Nuzul',
   },
   shell: {
     skipToContent: 'Aller au contenu',
@@ -19,6 +23,7 @@ export const fr = {
     signIn: 'Se connecter',
     signOut: 'Se déconnecter',
     myReservations: 'Mes réservations',
+    myHotels: 'Mes hôtels',
     account: 'Mon compte',
     switchLanguage: 'English',
     switchLanguageLabel: 'Switch to English',
@@ -251,6 +256,18 @@ export const fr = {
       expired: 'Expirée',
       cancelled: 'Annulée',
       completed: 'Séjour terminé',
+    },
+  },
+  admin: {
+    hotels: {
+      heading: 'Mes hôtels',
+    },
+    hotelForm: {
+      createHeading: 'Nouvel hôtel',
+      editHeading: "Modifier l'hôtel",
+    },
+    roomTypes: {
+      heading: 'Types de chambre',
     },
   },
   notFound: {
