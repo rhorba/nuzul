@@ -1,0 +1,56 @@
+.admin-hotels-page {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.hotels-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.state,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+// Same as the other pages: our own tokens, the coloured edge marks it, the words say it.
+.notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-nuzul-muted);
+  border-left: 4px solid var(--p-nuzul-danger);
+  border-radius: 6px;
+  color: var(--p-nuzul-text);
+  background: var(--p-nuzul-surface);
+}

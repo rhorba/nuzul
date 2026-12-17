@@ -1,0 +1,119 @@
+.admin-hotel-form-page {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+}
+
+.form-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+// Desktop-first: two columns, the long fields across both.
+.hotel-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .hotel-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .field-wide,
+  .form-errors,
+  .form-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.form-errors:empty {
+  display: none;
+}
+
+.form-errors {
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    padding-inline-start: 1.25rem;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+label,
+legend {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--p-nuzul-muted);
+}
+
+.hint {
+  color: var(--p-nuzul-muted);
+}
+
+.field-error {
+  color: var(--p-nuzul-danger);
+}
+
+.status {
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  .radio {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    label {
+      font-weight: 400;
+    }
+  }
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+// Same as the other pages: our own tokens, the coloured edge marks it, the words say it.
+.notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-nuzul-muted);
+  border-left: 4px solid var(--p-nuzul-danger);
+  border-radius: 6px;
+  color: var(--p-nuzul-text);
+  background: var(--p-nuzul-surface);
+}

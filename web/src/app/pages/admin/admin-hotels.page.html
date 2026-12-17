@@ -1,0 +1,95 @@
+<div class="admin-hotels-page">
+  <div class="page-header">
+    <h1 id="hotels-heading">{{ 'admin.hotels.heading' | transloco }}</h1>
+    <a pButton class="new-hotel" routerLink="/admin/hotels/new">
+      <span pButtonIcon class="pi pi-plus" aria-hidden="true"></span>
+      <span pButtonLabel>{{ 'admin.hotels.new' | transloco }}</span>
+    </a>
+  </div>
+
+  <!-- The page's one status: loads, counts and failures. The visible notices carry no live role. -->
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @let m = message();
+    {{ m.key | transloco: m.params }}
+  </p>
+
+  @let s = state();
+  @switch (s.status) {
+    @case ('loading') {
+      <ul class="hotels-skeleton" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <li><p-skeleton height="3rem" /></li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <div class="state">
+        <p class="notice">{{ 'admin.hotels.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'admin.hotels.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('ready') {
+      @if (s.result.total === 0) {
+        <div class="empty">
+          <p>{{ 'admin.hotels.empty' | transloco }}</p>
+          <a routerLink="/admin/hotels/new">{{ 'admin.hotels.createFirst' | transloco }}</a>
+        </div>
+      } @else {
+        <p-table
+          [value]="$any(s.result.items)"
+          dataKey="id"
+          [lazy]="true"
+          [lazyLoadOnInit]="false"
+          [paginator]="s.result.total > pageSize"
+          [rows]="pageSize"
+          [first]="s.result.page * pageSize"
+          [totalRecords]="s.result.total"
+          [loading]="s.turning"
+          [showLoader]="false"
+          (onLazyLoad)="turn($event)"
+        >
+          <ng-template #header>
+            <tr>
+              <th scope="col">{{ 'admin.hotels.name' | transloco }}</th>
+              <th scope="col">{{ 'admin.hotels.city' | transloco }}</th>
+              <th scope="col">{{ 'admin.hotels.stars' | transloco }}</th>
+              <th scope="col">{{ 'admin.hotels.status' | transloco }}</th>
+              <th scope="col">{{ 'admin.hotels.actions' | transloco }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-hotel>
+            <tr>
+              <td class="name">{{ hotel.name }}</td>
+              <td>{{ hotel.city }}</td>
+              <td>{{ hotel.stars ?? ('admin.hotels.notRated' | transloco) }}</td>
+              <td>
+                @let tag = tagOf(hotel);
+                <p-tag [value]="tag.key | transloco" [severity]="tag.severity" />
+              </td>
+              <td class="actions">
+                <a
+                  class="edit"
+                  [routerLink]="['/admin/hotels', hotel.id]"
+                  [attr.aria-label]="'admin.hotels.editLabel' | transloco: { name: hotel.name }"
+                  >{{ 'admin.hotels.edit' | transloco }}</a
+                >
+                <a
+                  class="room-types"
+                  [routerLink]="['/admin/hotels', hotel.id, 'room-types']"
+                  [attr.aria-label]="'admin.hotels.roomTypesLabel' | transloco: { name: hotel.name }"
+                  >{{ 'admin.hotels.roomTypes' | transloco }}</a
+                >
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    }
+  }
+</div>

@@ -6,7 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
+import { AdminApi } from './core/api/admin.api';
 import { ReservationApi } from './core/api/reservation.api';
 import { SearchApi } from './core/api/search.api';
 import { AuthService } from './core/auth/auth.service';
@@ -84,6 +85,14 @@ async function setUp(lang: 'fr' | 'en') {
                 hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès' },
               },
             }),
+        },
+      },
+      // The admin pages: no hotels yet; an edit form that is still loading
+      {
+        provide: AdminApi,
+        useValue: {
+          listHotels: () => of({ items: [], page: 0, size: 20, total: 0 }),
+          getHotel: () => NEVER,
         },
       },
       provideRouter(routes),
@@ -199,7 +208,8 @@ describe('App shell', () => {
     expect(el.querySelector('a.my-reservations')).toBeNull();
   });
 
-  it('signed in as a hotel admin: links to My hotels before Sign out, marked when on an admin page', async () => {
+  // Navigates to the lazy admin list (PrimeNG table): a cold compile, like the 'routes' block below
+  it('signed in as a hotel admin: links to My hotels before Sign out, marked when on an admin page', { timeout: 30_000 }, async () => {
     auth.user.set({ name: 'Admin' });
     auth.roles.set(['HOTEL_ADMIN']);
     const { fixture, el } = await render();

@@ -1,0 +1,222 @@
+<div class="admin-hotel-form-page">
+  <h1>{{ heading() | transloco }}</h1>
+
+  <!-- The page's one status: loading and saving. Field errors are read with their field, save errors where they show. -->
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @let st = status();
+    @if (st) {
+      {{ st | transloco }}
+    }
+  </p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="form-skeleton" aria-hidden="true">
+        @for (i of [0, 1, 2, 3]; track i) {
+          <p-skeleton height="3.5rem" />
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="state">
+        <p class="notice">{{ 'admin.hotelForm.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'admin.hotelForm.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('notFound') {
+      <div class="state">
+        <p>{{ 'admin.hotelForm.notFoundBody' | transloco }}</p>
+        <a class="back" routerLink="/admin/hotels">{{ 'admin.hotelForm.back' | transloco }}</a>
+      </div>
+    }
+    @case ('ready') {
+      <form class="hotel-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-errors" aria-live="polite">
+          @if (problem(); as p) {
+            <p-message severity="error">
+              @if (p.kind === 'failed') {
+                {{ 'admin.hotelForm.saveFailed' | transloco }}
+              } @else {
+                <p>{{ 'admin.hotelForm.rejected' | transloco }}</p>
+                @if (p.messages.length > 0) {
+                  <ul>
+                    @for (m of p.messages; track $index) {
+                      <li>{{ m }}</li>
+                    }
+                  </ul>
+                }
+              }
+            </p-message>
+          }
+        </div>
+
+        <ng-template #fieldError let-field>
+          @if (errorOf(field); as e) {
+            <small class="field-error" [id]="'hotel-' + field + '-error'">
+              {{ e.server ?? (e.key! | transloco: e.params) }}
+            </small>
+          }
+        </ng-template>
+
+        <div class="field">
+          <label for="hotel-name">{{ 'admin.hotelForm.name' | transloco }}</label>
+          <input
+            pInputText
+            id="hotel-name"
+            type="text"
+            formControlName="name"
+            autocomplete="off"
+            [attr.aria-invalid]="errorOf('name') ? true : null"
+            [attr.aria-describedby]="describedBy('name')"
+          />
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'name' }" />
+        </div>
+
+        <div class="field">
+          <label for="hotel-city">{{ 'admin.hotelForm.city' | transloco }}</label>
+          <input
+            pInputText
+            id="hotel-city"
+            type="text"
+            formControlName="city"
+            [attr.aria-invalid]="errorOf('city') ? true : null"
+            [attr.aria-describedby]="describedBy('city')"
+          />
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'city' }" />
+        </div>
+
+        <div class="field field-wide">
+          <label for="hotel-address">
+            {{ 'admin.hotelForm.address' | transloco }}
+            <span class="optional">{{ 'admin.hotelForm.optional' | transloco }}</span>
+          </label>
+          <input
+            pInputText
+            id="hotel-address"
+            type="text"
+            formControlName="address"
+            [attr.aria-invalid]="errorOf('address') ? true : null"
+            [attr.aria-describedby]="describedBy('address')"
+          />
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'address' }" />
+        </div>
+
+        <div class="field">
+          <label for="hotel-stars">
+            {{ 'admin.hotelForm.stars' | transloco }}
+            <span class="optional">{{ 'admin.hotelForm.optional' | transloco }}</span>
+          </label>
+          <input
+            pInputText
+            id="hotel-stars"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="5"
+            step="1"
+            formControlName="stars"
+            (input)="checkNumber('stars', $event)"
+            [attr.aria-invalid]="errorOf('stars') ? true : null"
+            [attr.aria-describedby]="describedBy('stars', true)"
+          />
+          <small class="hint" id="hotel-stars-hint">{{ 'admin.hotelForm.starsHint' | transloco }}</small>
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'stars' }" />
+        </div>
+
+        <div class="field field-wide field-amenities">
+          <label for="hotel-amenities">
+            {{ 'admin.hotelForm.amenities' | transloco }}
+            <span class="optional">{{ 'admin.hotelForm.optional' | transloco }}</span>
+          </label>
+          <!-- A chips input: no suggestions; Enter, a comma or leaving the field adds what was typed. Enter is kept
+               from submitting the form. Its hint, error and invalid state reach the inner input through pt. -->
+          <p-autocomplete
+            inputId="hotel-amenities"
+            formControlName="amenities"
+            [multiple]="true"
+            [typeahead]="false"
+            separator=","
+            [addOnBlur]="true"
+            [fluid]="true"
+            [invalid]="!!errorOf('amenities')"
+            [pt]="amenitiesPt()"
+            (keydown.enter)="$event.preventDefault()"
+          />
+          <small class="hint" id="hotel-amenities-hint">{{ 'admin.hotelForm.amenitiesHint' | transloco }}</small>
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'amenities' }" />
+        </div>
+
+        <div class="field">
+          <label for="hotel-lat">
+            {{ 'admin.hotelForm.lat' | transloco }}
+            <span class="optional">{{ 'admin.hotelForm.optional' | transloco }}</span>
+          </label>
+          <input
+            pInputText
+            id="hotel-lat"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            formControlName="lat"
+            (input)="checkNumber('lat', $event)"
+            [attr.aria-invalid]="errorOf('lat') ? true : null"
+            [attr.aria-describedby]="describedBy('lat', true)"
+          />
+          <small class="hint" id="hotel-lat-hint">{{ 'admin.hotelForm.latHint' | transloco }}</small>
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'lat' }" />
+        </div>
+
+        <div class="field">
+          <label for="hotel-lon">
+            {{ 'admin.hotelForm.lon' | transloco }}
+            <span class="optional">{{ 'admin.hotelForm.optional' | transloco }}</span>
+          </label>
+          <input
+            pInputText
+            id="hotel-lon"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            formControlName="lon"
+            (input)="checkNumber('lon', $event)"
+            [attr.aria-invalid]="errorOf('lon') ? true : null"
+            [attr.aria-describedby]="describedBy('lon', true)"
+          />
+          <small class="hint" id="hotel-lon-hint">{{ 'admin.hotelForm.lonHint' | transloco }}</small>
+          <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'lon' }" />
+        </div>
+
+        @if (editing) {
+          <fieldset class="field field-wide status">
+            <legend>{{ 'admin.hotelForm.status' | transloco }}</legend>
+            <div class="radio">
+              <p-radiobutton inputId="hotel-status-active" name="status" value="ACTIVE" formControlName="status" />
+              <label for="hotel-status-active">{{ 'admin.hotelForm.statusActive' | transloco }}</label>
+            </div>
+            <div class="radio">
+              <p-radiobutton inputId="hotel-status-inactive" name="status" value="INACTIVE" formControlName="status" />
+              <label for="hotel-status-inactive">{{ 'admin.hotelForm.statusInactive' | transloco }}</label>
+            </div>
+          </fieldset>
+        }
+
+        <div class="form-actions">
+          <p-button
+            type="submit"
+            class="submit"
+            [label]="(saving() ? 'admin.hotelForm.saving' : editing ? 'admin.hotelForm.save' : 'admin.hotelForm.create') | transloco"
+            [loading]="saving()"
+            [disabled]="saving()"
+          />
+          <a class="cancel" routerLink="/admin/hotels">{{ 'admin.hotelForm.cancel' | transloco }}</a>
+        </div>
+      </form>
+    }
+  }
+</div>
