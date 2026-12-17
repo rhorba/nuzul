@@ -29,6 +29,7 @@ import {
   numberIn,
   requiredText,
 } from './hotel-validators';
+import type { SaveProblem } from './admin-form';
 
 export type FormLoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
@@ -48,9 +49,6 @@ const controlOf = (serverField: string): string => serverField.split(/[.[]/)[0];
 
 const blankToUndefined = (value: string): string | undefined => value.trim() || undefined;
 const nullToUndefined = <T>(value: T | null): T | undefined => value ?? undefined;
-
-/** Server problems to show at the top of the form: the rejection itself, or a failure to save at all. */
-export type SaveProblem = { readonly kind: 'rejected'; readonly messages: readonly string[] } | { readonly kind: 'failed' };
 
 /**
  * Creates a hotel (admin/hotels/new) or edits one (admin/hotels/:id) (story 5.1). The two URLs are two routes, so the

@@ -1,0 +1,237 @@
+<div class="admin-room-types-page">
+  @let s = state();
+  <div class="page-header">
+    <a class="back" routerLink="/admin/hotels">
+      <span class="pi pi-arrow-left" aria-hidden="true"></span>
+      {{ 'admin.roomTypes.back' | transloco }}
+    </a>
+    <h1>
+      @switch (s.status) {
+        @case ('ready') {
+          {{ 'admin.roomTypes.headingOf' | transloco: { name: s.hotel.name } }}
+        }
+        @case ('notFound') {
+          {{ 'admin.roomTypes.notFound' | transloco }}
+        }
+        @default {
+          {{ 'admin.roomTypes.heading' | transloco }}
+        }
+      }
+    </h1>
+  </div>
+
+  <!-- The page's one status: loads, failures, saving and saved. The visible notices carry no live role. -->
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @let st = status();
+    @if (st) {
+      {{ st.key | transloco }}
+    }
+  </p>
+
+  @switch (s.status) {
+    @case ('loading') {
+      <ul class="room-types-skeleton" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <li><p-skeleton height="3rem" /></li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <div class="state">
+        <p class="notice">{{ 'admin.roomTypes.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'admin.roomTypes.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('notFound') {
+      <div class="state">
+        <p>{{ 'admin.roomTypes.notFoundBody' | transloco }}</p>
+        <a class="back-to-hotels" routerLink="/admin/hotels">{{ 'admin.roomTypes.backToHotels' | transloco }}</a>
+      </div>
+    }
+    @case ('ready') {
+      @if (s.hotel.status === 'INACTIVE') {
+        <p class="inactive">{{ 'admin.roomTypes.inactive' | transloco }}</p>
+      }
+
+      @if (s.roomTypes.length === 0) {
+        <div class="empty">
+          <p>{{ 'admin.roomTypes.empty' | transloco }}</p>
+          <button pButton type="button" class="add-room-type" [disabled]="saving()" (click)="open(null, $event)">
+            <span pButtonIcon class="pi pi-plus" aria-hidden="true"></span>
+            <span pButtonLabel>{{ 'admin.roomTypes.addFirst' | transloco }}</span>
+          </button>
+        </div>
+      } @else {
+        <div class="toolbar">
+          <button pButton type="button" class="add-room-type" [disabled]="saving()" (click)="open(null, $event)">
+            <span pButtonIcon class="pi pi-plus" aria-hidden="true"></span>
+            <span pButtonLabel>{{ 'admin.roomTypes.add' | transloco }}</span>
+          </button>
+        </div>
+        <p-table [value]="$any(s.roomTypes)" dataKey="id" [rowTrackBy]="trackById">
+          <ng-template #header>
+            <tr>
+              <th scope="col">{{ 'admin.roomTypes.name' | transloco }}</th>
+              <th scope="col">{{ 'admin.roomTypes.capacity' | transloco }}</th>
+              <th scope="col">{{ 'admin.roomTypes.bedConfig' | transloco }}</th>
+              <th scope="col">{{ 'admin.roomTypes.actions' | transloco }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-roomType>
+            <tr>
+              <td class="name">{{ roomType.name }}</td>
+              <td class="capacity">
+                @if (roomType.capacity === 1) {
+                  {{ 'admin.roomTypes.capacityOne' | transloco }}
+                } @else {
+                  {{ 'admin.roomTypes.capacityValue' | transloco: { count: roomType.capacity } }}
+                }
+              </td>
+              <td class="bed-config">
+                @if (roomType.bedConfig) {
+                  {{ roomType.bedConfig }}
+                } @else {
+                  <span class="not-specified">{{ 'admin.roomTypes.notSpecified' | transloco }}</span>
+                }
+              </td>
+              <td class="actions">
+                <button
+                  pButton
+                  type="button"
+                  class="edit"
+                  severity="secondary"
+                  [text]="true"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'admin.roomTypes.editLabel' | transloco: { name: roomType.name }"
+                  (click)="open(roomType, $event)"
+                >
+                  <span pButtonLabel>{{ 'admin.roomTypes.edit' | transloco }}</span>
+                </button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    }
+  }
+
+  <!-- Focus goes to the first field when it opens and back to the button that opened it when it closes. -->
+  <p-dialog
+    [visible]="dialogOpen()"
+    (visibleChange)="$event ? null : close()"
+    (onShow)="shown()"
+    (onHide)="closed()"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="(editing() ? 'admin.roomTypes.dialog.editHeading' : 'admin.roomTypes.dialog.createHeading') | transloco"
+    [closeAriaLabel]="'admin.roomTypes.dialog.close' | transloco"
+    styleClass="room-type-dialog"
+    [style]="{ width: '32rem', maxWidth: '95vw' }"
+  >
+    <form id="room-type-form" class="room-type-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-errors" aria-live="polite">
+        @if (problem(); as p) {
+          <p-message severity="error">
+            @if (p.kind === 'failed') {
+              {{ 'admin.roomTypes.dialog.saveFailed' | transloco }}
+            } @else {
+              <p>{{ 'admin.roomTypes.dialog.rejected' | transloco }}</p>
+              @if (p.messages.length > 0) {
+                <ul>
+                  @for (m of p.messages; track $index) {
+                    <li>{{ m }}</li>
+                  }
+                </ul>
+              }
+            }
+          </p-message>
+        }
+      </div>
+
+      <ng-template #fieldError let-field>
+        @if (errorOf(field); as e) {
+          <small class="field-error" [id]="'room-type-' + field + '-error'">
+            {{ e.server ?? (e.key! | transloco: e.params) }}
+          </small>
+        }
+      </ng-template>
+
+      <div class="field">
+        <label for="room-type-name">{{ 'admin.roomTypes.dialog.name' | transloco }}</label>
+        <input
+          pInputText
+          id="room-type-name"
+          type="text"
+          formControlName="name"
+          autocomplete="off"
+          [attr.aria-invalid]="errorOf('name') ? true : null"
+          [attr.aria-describedby]="describedBy('name')"
+        />
+        <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'name' }" />
+      </div>
+
+      <div class="field">
+        <label for="room-type-capacity">{{ 'admin.roomTypes.dialog.capacity' | transloco }}</label>
+        <input
+          pInputText
+          id="room-type-capacity"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="maxCapacity"
+          step="1"
+          formControlName="capacity"
+          (input)="checkCapacity($event)"
+          [attr.aria-invalid]="errorOf('capacity') ? true : null"
+          [attr.aria-describedby]="describedBy('capacity', true)"
+        />
+        <small class="hint" id="room-type-capacity-hint">
+          {{ 'admin.roomTypes.dialog.capacityHint' | transloco: { max: maxCapacity } }}
+        </small>
+        <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'capacity' }" />
+      </div>
+
+      <div class="field">
+        <label for="room-type-bedConfig">
+          {{ 'admin.roomTypes.dialog.bedConfig' | transloco }}
+          <span class="optional">{{ 'admin.roomTypes.dialog.optional' | transloco }}</span>
+        </label>
+        <input
+          pInputText
+          id="room-type-bedConfig"
+          type="text"
+          formControlName="bedConfig"
+          [attr.aria-invalid]="errorOf('bedConfig') ? true : null"
+          [attr.aria-describedby]="describedBy('bedConfig', true)"
+        />
+        <small class="hint" id="room-type-bedConfig-hint">{{ 'admin.roomTypes.dialog.bedConfigHint' | transloco }}</small>
+        <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'bedConfig' }" />
+      </div>
+
+      <div class="form-actions">
+        <p-button
+          type="button"
+          class="cancel"
+          severity="secondary"
+          [text]="true"
+          [label]="'admin.roomTypes.dialog.cancel' | transloco"
+          (onClick)="close()"
+        />
+        <p-button
+          type="submit"
+          class="submit"
+          [label]="(saving() ? 'admin.roomTypes.dialog.saving' : 'admin.roomTypes.dialog.save') | transloco"
+          [loading]="saving()"
+          [disabled]="saving()"
+        />
+      </div>
+    </form>
+  </p-dialog>
+</div>

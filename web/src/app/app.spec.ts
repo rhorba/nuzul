@@ -87,12 +87,13 @@ async function setUp(lang: 'fr' | 'en') {
             }),
         },
       },
-      // The admin pages: no hotels yet; an edit form that is still loading
+      // The admin pages: no hotels yet; an edit form and a room types page that are still loading
       {
         provide: AdminApi,
         useValue: {
           listHotels: () => of({ items: [], page: 0, size: 20, total: 0 }),
           getHotel: () => NEVER,
+          listRoomTypes: () => NEVER,
         },
       },
       provideRouter(routes),
