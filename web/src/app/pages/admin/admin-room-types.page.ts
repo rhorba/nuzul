@@ -167,6 +167,12 @@ export class AdminRoomTypesPage {
    * says it outright.
    */
   protected shown(): void {
+    // onShow fires at the end of the opening motion, after the dialog already takes input: an admin already typing
+    // in one of its fields stays there (a reopened failed save still moves to its first invalid field)
+    const active = this.host.nativeElement.ownerDocument.activeElement;
+    if (!this.submitted() && active instanceof HTMLElement && active.closest('#room-type-form')) {
+      return;
+    }
     const field = FIELDS.find((name) => this.form.controls[name].invalid && this.submitted()) ?? 'name';
     this.host.nativeElement.ownerDocument.getElementById(`room-type-${field}`)?.focus();
   }

@@ -284,6 +284,17 @@ describe('AdminRoomTypesPage', () => {
       expect(document.activeElement).toBe(input('room-type-name'));
     });
 
+    it('leaves focus where the admin already is when the opening motion ends', async () => {
+      // In a browser the dialog takes input before its onShow fires (end of the motion): a fast typist may already
+      // be in another field, and onShow must not pull them back to the name field mid-word
+      await openWith(hotel(), [roomType()]);
+      await click(addButton());
+      await opened();
+      input('room-type-bedConfig').focus();
+      (harness.routeDebugElement!.componentInstance as { shown(): void }).shown();
+      expect(document.activeElement).toBe(input('room-type-bedConfig'));
+    });
+
     it('creates the room type with trimmed values, closes the dialog and shows the new row', async () => {
       await openWith(hotel(), [roomType()]);
       await click(addButton());
