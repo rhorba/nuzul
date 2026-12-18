@@ -6,7 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { App } from './app';
 import { routes } from './app.routes';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
+import { AdminApi } from './core/api/admin.api';
 import { ReservationApi } from './core/api/reservation.api';
 import { SearchApi } from './core/api/search.api';
 import { AuthService } from './core/auth/auth.service';
@@ -84,6 +85,15 @@ async function setUp(lang: 'fr' | 'en') {
                 hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès' },
               },
             }),
+        },
+      },
+      // The admin pages: no hotels yet; an edit form and a room types page that are still loading
+      {
+        provide: AdminApi,
+        useValue: {
+          listHotels: () => of({ items: [], page: 0, size: 20, total: 0 }),
+          getHotel: () => NEVER,
+          listRoomTypes: () => NEVER,
         },
       },
       provideRouter(routes),
@@ -199,6 +209,34 @@ describe('App shell', () => {
     expect(el.querySelector('a.my-reservations')).toBeNull();
   });
 
+  // Navigates to the lazy admin list (PrimeNG table): a cold compile, like the 'routes' block below
+  it('signed in as a hotel admin: links to My hotels before Sign out, marked when on an admin page', { timeout: 30_000 }, async () => {
+    auth.user.set({ name: 'Admin' });
+    auth.roles.set(['HOTEL_ADMIN']);
+    const { fixture, el } = await render();
+    const link = el.querySelector<HTMLAnchorElement>('a.my-hotels')!;
+    expect(link.textContent?.trim()).toBe('My hotels');
+    expect(link.getAttribute('href')).toBe('/admin/hotels');
+    const order = Array.from(el.querySelectorAll('nav a.my-hotels, nav .sign-out'));
+    expect(order[0]).toBe(link);
+    expect(link.classList).not.toContain('active');
+
+    await TestBed.inject(Router).navigateByUrl('/admin/hotels');
+    await fixture.whenStable();
+    expect(link.classList).toContain('active');
+    expect(link.getAttribute('aria-current')).toBe('page');
+  });
+
+  it.each([
+    ['signed out', null, []],
+    ['signed in as a guest', { name: 'Amina' }, ['GUEST']],
+  ] as const)('%s: no My hotels link', async (_, user, roles) => {
+    auth.user.set(user);
+    auth.roles.set(roles);
+    const { el } = await render();
+    expect(el.querySelector('a.my-hotels')).toBeNull();
+  });
+
   it('signed in without a usable name: shows a generic label, never the e-mail', async () => {
     auth.user.set({ name: null });
     const { el } = await render();
@@ -284,6 +322,46 @@ describe('routes', { timeout: 30_000 }, () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Finalisez votre réservation');
     expect(harness.routeNativeElement?.querySelector('.countdown-time')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('Finaliser la réservation, Riad Yasmine · Nuzul');
+  });
+
+  const adminPaths = ['/admin/hotels', '/admin/hotels/new', '/admin/hotels/h-1', '/admin/hotels/h-1/room-types'];
+
+  it.each(adminPaths)('%s signed out: starts login with that path', async (path) => {
+    await setUp('en');
+    await RouterTestingHarness.create(path);
+    expect(auth.login).toHaveBeenCalledWith(path);
+  });
+
+  it.each(adminPaths)('%s signed in without the hotel admin role: not found', async (path) => {
+    await setUp('en');
+    auth.user.set({ name: 'Amina' });
+    auth.roles.set(['GUEST']);
+    const harness = await RouterTestingHarness.create(path);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Page not found');
+    expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['/admin/hotels', 'My hotels', 'My hotels · Nuzul'],
+    ['/admin/hotels/new', 'New hotel', 'New hotel · Nuzul'],
+    ['/admin/hotels/h-1', 'Edit hotel', 'Edit hotel · Nuzul'],
+    ['/admin/hotels/h-1/room-types', 'Room types', 'Room types · Nuzul'],
+  ])('%s renders its admin page for a hotel admin, with a translated title', async (path, heading, title) => {
+    await setUp('en');
+    auth.user.set({ name: 'Admin' });
+    auth.roles.set(['HOTEL_ADMIN']);
+    const harness = await RouterTestingHarness.create(path);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(heading);
+    expect(TestBed.inject(Title).getTitle()).toBe(title);
+  });
+
+  it('/admin/hotels/new is titled in French for a hotel admin', async () => {
+    await setUp('fr');
+    auth.user.set({ name: 'Admin' });
+    auth.roles.set(['HOTEL_ADMIN']);
+    const harness = await RouterTestingHarness.create('/admin/hotels/new');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Nouvel hôtel');
+    expect(TestBed.inject(Title).getTitle()).toBe('Nouvel hôtel · Nuzul');
   });
 
   it('unknown paths render the not-found page', async () => {

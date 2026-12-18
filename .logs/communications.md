@@ -161,3 +161,8 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Found: Playwright already records `video: 'on'` (5 tests: book, sold-out, expired, 2 smoke + Mailpit). Gap vs critical flows: cancel (only Vitest/manual). No admin UI (out of scope). `.recordings/` absent, not git-ignored. No tags yet.
 - Env vars: none new.
 - Branch: feature/6.5-release-video off main 5078eab. main CI for the merge in progress.
+
+### [2026-12-17] [UNDERSTAND] — story 5.1 admin hotels and room types
+- Track: Standard (frontend feature behind HOTEL_ADMIN role guard; touches auth routing).
+- Found: admin API already built in Sprint 2 (GET/POST/PUT /admin/hotels, GET/POST/PUT /admin/hotels/{id}/room-types; no DELETE, retire via status=INACTIVE). Types already in web schema.d.ts. Keycloak seeds admin@nuzul.local with HOTEL_ADMIN.
+- So 5.1 = Angular admin UI (UX journey 1: My hotels → hotel → Room types). No new env vars.

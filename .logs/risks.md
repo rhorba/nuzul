@@ -43,3 +43,6 @@
 ### [2026-12-11] [RISK RESOLVED] — Africa/Casablanca offset depends on the JDK's tzdata
 - Real cause: Morocco is on permanent GMT since 2026-09-20 (IANA tzdata 2026c). CI and the runtime image (floating eclipse-temurin:21-jre) are correct; the stale one was the local JDK 25.0.3 (tzdata 2026a, still UTC+1).
 - Mitigation shipped: api startup logs its tzdata version and WARNs (never fails) when Casablanca is not +00:00 in Dec 2026 (TzdataCheck); docs/devops-nuzul.md "Time-zone data". Owner action: update the local JDK.
+
+### [2026-12-17] RISK — web unit suite cold-start timeouts
+- First test in some spec files (search.page, hotel.page, admin-hotel-form) occasionally exceeds Vitest's 5s default under full-suite load locally (1 of 3 runs). Could flake CI. Watch the PR's web job; if it recurs, raise testTimeout in the test config as a separate chore.

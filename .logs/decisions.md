@@ -235,3 +235,9 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-16 12:10] [DECISION] — release versioning
 - Sprint 5 (admin UI, bulk edit, photos) not built, but PRD puts it in v1.0 and 2026-12-14 order was 6.4 → S5 → 6.5. User picked: tag v0.9.0 pre-release now, v1.0.0 after Sprint 5.
+
+### [2026-12-17] [BRAINSTORM] — story 5.1 admin UI options presented
+- Options: 🟢 3 routed pages + forms; 🟡 + dialogs inline + status toggle + e2e; 🔴 + admin shell layout + optimistic locking (If-Match). Awaiting user pick.
+
+### [2026-12-17] [DECISION] — story 5.1: 🟡 BALANCED picked by user
+- Routed pages under /admin (HOTEL_ADMIN guard), room types in a PrimeNG dialog, status tag, 400/404 handling, one Playwright e2e (create hotel + room type).

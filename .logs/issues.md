@@ -346,3 +346,8 @@
 - Found in the release video frames. PrimeNG 22.1.5 (since skeleton 3c317ca) ships @primeui/license-manager: no license key → console warning + fixed red badge on every page. Pre-existing, also on prod.
 - Downgrade not possible (PrimeNG ≤21 needs Angular 21; also "SEE LICENSE"). Hiding the badge = removing license mechanisms, forbidden by PrimeUI terms → not an option.
 - Status: open, blocks the release recording (user decision).
+
+### [2026-12-17 13:30] [VERIFY] — story 5.1 admin hotels and room types (web)
+- Tests: web unit 735 passed / 0 failed; e2e 9 passed / 0 failed (incl. new admin.e2e.ts ×2, rebuilt image); lint + tsc (app, e2e) clean
+- Security: pass — npm audit --omit=dev 0 vulns; no innerHTML/bypassSecurityTrust in admin UI; tokens in memory only; HOTEL_ADMIN roleGuard on all /admin routes; server ownership (404 for other admins) unchanged, covered by HotelAdminIT
+- Status: pass

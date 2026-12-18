@@ -1016,3 +1016,28 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - Versioning (user pick): v0.9.0 now; v1.0.0 after Sprint 5 (PRD scope) + PrimeUI license key + fresh recording → story 6.6 added.
 - VIDEO_RECORDED: .recordings/v0.9.0-2026-12-16.webm + .recordings/v0.9.0-2026-12-16/ (renamed from v1.0.0-*).
 - Status: complete
+
+### [2026-12-17] [PLAN] — story 5.1 admin hotels and room types (🟡)
+- HANDOFF Frontend Dev → Scrum Master: API exists, UI only; follow reservation.api.ts / page patterns, Transloco en+fr, roleGuard.
+- Batch 1: admin.api.ts (typed client + 400 field errors), /admin routes + header link.
+- Batch 2: hotels list page (paged table, status tag), hotel form page (create/edit/retire, 400/404).
+- Batch 3: room-types page + dialog form; e2e admin.e2e.ts; VERIFY (unit, coverage, e2e, security) + SHIP.
+- Status: awaiting user confirmation.
+
+### [2026-12-17] [EXECUTE] — story 5.1 plan confirmed by user; Batch 1 started
+
+### [2026-12-17] [EXECUTE] — story 5.1 Batch 1 done: admin API client + routes + header link
+- Implementer → spec-review PASS → quality-review PASS (3 low). Fixed low #1 inline (Object.hasOwn for field-error map). Deferred: request timeout (handled in form UX), schema `satisfies` check (optional).
+- web unit: 667/667, lint + tsc clean. Commit on feature/5.1-admin-hotels.
+
+### [2026-12-17] [EXECUTE] — story 5.1 Batch 2 done: hotels list + hotel form
+- Spec review: FAIL (save-404 wiped edits; amenities aria) → fixed → PASS. Quality review: FAIL (HIGH duplicate create during lazy navigation; MEDIUM no takeUntilDestroyed; 3 LOW) → all fixed → PASS. Inline: held-navigation spec waits in a capped loop (flake guard).
+- web unit 705/705, lint clean. Commit on feature/5.1-admin-hotels.
+
+### [2026-12-17] [EXECUTE] — story 5.1 Batch 3.1 done: room types page + dialog
+- Implementer paused by usage limit mid-task, resumed. Spec review FAIL (cross-session save after Esc; untested reopen; unused keys) → fixed → PASS. Quality review PASS with 1 MEDIUM (focus lost after edit: rowTrackBy) + 4 LOW → all fixed.
+- web unit 734/734 (2 consecutive runs), lint + tsc clean.
+
+### [2026-12-17] [EXECUTE] — story 5.1 Batch 3.2 done: admin.e2e.ts
+- 2 tests (admin create hotel + room type + edit + retire; guest exclusion). 3× repeat green, full e2e 9/9 green (on image built before the focus fix).
+- e2e exposed a focus race (onShow refocus mid-typing); fixed inline test-first (red → green), unit 735/735, lint/tsc/e2e lint clean.
