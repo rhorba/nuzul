@@ -1066,3 +1066,11 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - Implementer (admin.api calendar/setTotals/setRates + AdminConflictError; lazy guarded route; 90-night grid, 2-page pager, skeleton/error/404; Calendar link on room types rows) → spec review PASS → quality review PASS, 1 MEDIUM + 4 LOW.
 - Fixed: MEDIUM today frozen at page open (→ recomputed on every load; 400 gets its own out-of-window message), LOW string-built back links, LOW blank Available cell. Accepted: hotel/room-type mismatch heading (server scopes by owner), schema.d.ts nullability (B1 note).
 - web unit 772/772 (runs 2 and 3; run 1 had 2 search.page 5 s timeouts — known flake, risks.md 2026-12-17, now 1 in 3), lint + tsc clean, lines 99.75%.
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 3 implementer dispatched (bulk edit, calendar.e2e.ts, test-timeout chore)
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 3 done: bulk edit + calendar.e2e.ts + timeout chore
+- Implementer (interrupted once by usage limit, resumed) → spec review PASS (nothing unrelated in diff) → quality review PASS, 1 MEDIUM + 2 LOW.
+- Fixed test-first: MEDIUM 409 INVENTORY_BELOW_RESERVED did not reload → stale reserved counts; now reloads, marks survive, counts from fresh nights. Accepted: rates cancelled if admin leaves mid-save (commented), global 15 s timeout hides slow specs (watch suite duration).
+- web unit 807/807 (one earlier run: app.spec 30 s own-timeout under load, unrelated), lint + tsc clean, lines 99.77%. e2e calendar 3× green, full e2e 10/10 (before the reload fix; e2e file unchanged).
+- Chore committed separately: web/vitest-base.config.mts testTimeout 15 s + angular.json runnerConfig.

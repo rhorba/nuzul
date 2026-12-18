@@ -32,6 +32,152 @@
       </a>
     </div>
   } @else {
+    <section class="bulk-edit" aria-labelledby="calendar-edit-heading">
+      <h2 id="calendar-edit-heading">{{ 'admin.calendar.edit.heading' | transloco }}</h2>
+      <form id="calendar-edit-form" class="calendar-edit-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <!-- What the last save came to: said when it shows, so the reload's own status does not cover it -->
+        <div class="form-result" aria-live="polite">
+          @if (outcome(); as o) {
+            @switch (o.kind) {
+              @case ('saved') {
+                <p-message severity="success" class="saved">
+                  {{ 'admin.calendar.edit.saved' | transloco: { range: savedLabel() } }}
+                </p-message>
+              }
+              @case ('belowReserved') {
+                <p-message severity="error" class="below-reserved-error">
+                  <p>{{ 'admin.calendar.edit.belowReserved' | transloco }}</p>
+                  @if (refusedNights().length > 0) {
+                    <ul>
+                      @for (n of refusedNights(); track n.night) {
+                        <li>
+                          @if (n.reserved === undefined) {
+                            {{ n.label }}
+                          } @else {
+                            {{ 'admin.calendar.edit.refusedNight' | transloco: { night: n.label, reserved: n.reserved } }}
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </p-message>
+              }
+              @default {
+                <p-message severity="error" [class]="o.kind === 'partial' ? 'partial-error' : 'save-error'">
+                  <p>{{ (o.kind === 'partial' ? 'admin.calendar.edit.partial' : 'admin.calendar.edit.notSaved') | transloco }}</p>
+                  <p>{{ 'admin.calendar.edit.reasons.' + o.reason | transloco }}</p>
+                </p-message>
+              }
+            }
+          }
+        </div>
+
+        <ng-template #fieldError let-field>
+          @if (errorOf(field); as e) {
+            <small class="field-error" [id]="'calendar-edit-' + field + '-error'">{{ e.key | transloco: e.params }}</small>
+          }
+        </ng-template>
+
+        @let w = windowLabel();
+        <div class="fields">
+          <div class="field">
+            <label for="calendar-edit-first">{{ 'admin.calendar.edit.first' | transloco }}</label>
+            <input
+              pInputText
+              id="calendar-edit-first"
+              type="date"
+              formControlName="first"
+              [min]="window().first"
+              [max]="window().last"
+              [attr.aria-invalid]="errorOf('first') ? true : null"
+              [attr.aria-describedby]="describedBy('first', true)"
+            />
+            <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'first' }" />
+          </div>
+
+          <div class="field">
+            <label for="calendar-edit-last">{{ 'admin.calendar.edit.last' | transloco }}</label>
+            <input
+              pInputText
+              id="calendar-edit-last"
+              type="date"
+              formControlName="last"
+              [min]="form.controls.first.value || window().first"
+              [max]="window().last"
+              [attr.aria-invalid]="errorOf('last') ? true : null"
+              [attr.aria-describedby]="describedBy('last', true)"
+            />
+            <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'last' }" />
+          </div>
+
+          <div class="field">
+            <label for="calendar-edit-rooms">
+              {{ 'admin.calendar.edit.rooms' | transloco }}
+              <span class="optional">{{ 'admin.calendar.edit.optional' | transloco }}</span>
+            </label>
+            <input
+              pInputText
+              id="calendar-edit-rooms"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [max]="maxTotal"
+              step="1"
+              formControlName="rooms"
+              (input)="checkNumber('rooms', $event)"
+              [attr.aria-invalid]="errorOf('rooms') || nothingToSet() ? true : null"
+              [attr.aria-describedby]="describedBy('rooms')"
+            />
+            <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'rooms' }" />
+          </div>
+
+          <div class="field">
+            <label for="calendar-edit-price">
+              {{ 'admin.calendar.edit.price' | transloco }}
+              <span class="optional">{{ 'admin.calendar.edit.optional' | transloco }}</span>
+            </label>
+            <input
+              pInputText
+              id="calendar-edit-price"
+              type="number"
+              inputmode="decimal"
+              [min]="minPrice"
+              [max]="maxPrice"
+              step="0.01"
+              formControlName="price"
+              (input)="checkNumber('price', $event)"
+              [attr.aria-invalid]="errorOf('price') || nothingToSet() ? true : null"
+              [attr.aria-describedby]="describedBy('price')"
+            />
+            <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'price' }" />
+          </div>
+
+          <div class="field field-check">
+            <input id="calendar-edit-refundable" type="checkbox" formControlName="refundable" />
+            <label for="calendar-edit-refundable">{{ 'admin.calendar.edit.refundable' | transloco }}</label>
+          </div>
+        </div>
+
+        <small class="hint" id="calendar-edit-first-hint">{{ 'admin.calendar.edit.hint' | transloco: w }}</small>
+        <small class="hint" id="calendar-edit-last-hint">{{ 'admin.calendar.edit.lastHint' | transloco }}</small>
+        @if (nothingToSet()) {
+          <small class="field-error" id="calendar-edit-nothing-error">
+            {{ 'admin.calendar.edit.errors.nothingToSet' | transloco }}
+          </small>
+        }
+
+        <div class="form-actions">
+          <p-button
+            type="submit"
+            class="submit"
+            [label]="(saving() ? 'admin.calendar.edit.saving' : 'admin.calendar.edit.save') | transloco"
+            [loading]="saving()"
+            [disabled]="saving()"
+          />
+        </div>
+      </form>
+    </section>
+
     <nav class="pager" [attr.aria-label]="'admin.calendar.pager' | transloco">
       <button
         pButton
@@ -85,7 +231,11 @@
             </tr>
           </ng-template>
           <ng-template #body let-row>
-            <tr [class.not-set]="row.total === null" [class.sold-out]="row.soldOut">
+            <tr
+              [class.not-set]="row.total === null"
+              [class.sold-out]="row.soldOut"
+              [class.below-reserved]="row.belowReserved"
+            >
               <th scope="row" class="night">{{ row.label }}</th>
               <td class="number total">
                 @if (row.total === null) {
@@ -94,7 +244,12 @@
                   {{ row.total }}
                 }
               </td>
-              <td class="number reserved">{{ row.reserved }}</td>
+              <td class="number reserved">
+                {{ row.reserved }}
+                @if (row.belowReserved) {
+                  <span class="below-reserved-tag">{{ 'admin.calendar.belowReserved' | transloco }}</span>
+                }
+              </td>
               <td class="number available">
                 @if (row.available === null) {
                   <span class="muted">—</span>
