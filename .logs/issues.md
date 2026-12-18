@@ -351,3 +351,9 @@
 - Tests: web unit 735 passed / 0 failed; e2e 9 passed / 0 failed (incl. new admin.e2e.ts ×2, rebuilt image); lint + tsc (app, e2e) clean
 - Security: pass — npm audit --omit=dev 0 vulns; no innerHTML/bypassSecurityTrust in admin UI; tokens in memory only; HOTEL_ADMIN roleGuard on all /admin routes; server ownership (404 for other admins) unchanged, covered by HotelAdminIT
 - Status: pass
+
+### [2026-12-18 16:20] [VERIFY] — story 5.2 availability grid with bulk edit
+- Tests: api full `mvnw verify` 617 unit + 401 IT, 0 failures; 7 errors all IdempotentConsumerIT context start (Kafka Testcontainer "Could not start container", known flake, untouched area) → re-run alone 7/7 pass. web unit 807/807; e2e calendar 3× green + full suite 10/10 (rebuilt images); lint + tsc (app, spec, e2e) clean.
+- Coverage: api lines 98.39% / branches 93.21% (JaCoCo unit + IT); web lines 99.77% / branches 97.12%.
+- Security: pass — npm audit --omit=dev 0 vulns; new GET is HOTEL_ADMIN + owner-scoped (404 other admin, IT-covered), ownership checked before any read; SQL bound params only; no innerHTML/bypassSecurityTrust/token storage in new web code; no new env vars or secrets.
+- Status: pass
