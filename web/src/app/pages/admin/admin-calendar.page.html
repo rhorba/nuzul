@@ -1,0 +1,145 @@
+<div class="admin-calendar-page">
+  @let s = state();
+  <div class="page-header">
+    <a class="back" [routerLink]="['/admin/hotels', hotelId, 'room-types']">
+      <span class="pi pi-arrow-left" aria-hidden="true"></span>
+      {{ 'admin.calendar.back' | transloco }}
+    </a>
+    <h1>
+      @if (s.status === 'notFound') {
+        {{ 'admin.calendar.notFound' | transloco }}
+      } @else if (roomTypeName(); as name) {
+        {{ 'admin.calendar.headingOf' | transloco: { name } }}
+      } @else {
+        {{ 'admin.calendar.heading' | transloco }}
+      }
+    </h1>
+  </div>
+
+  <!-- The page's one status: loads and failures. The visible notices carry no live role. -->
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @let st = status();
+    @if (st) {
+      {{ st | transloco }}
+    }
+  </p>
+
+  @if (s.status === 'notFound') {
+    <div class="state">
+      <p>{{ 'admin.calendar.notFoundBody' | transloco }}</p>
+      <a class="back-to-room-types" [routerLink]="['/admin/hotels', hotelId, 'room-types']">
+        {{ 'admin.calendar.backToRoomTypes' | transloco }}
+      </a>
+    </div>
+  } @else {
+    <nav class="pager" [attr.aria-label]="'admin.calendar.pager' | transloco">
+      <button
+        pButton
+        type="button"
+        class="previous"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!hasPrevious()"
+        [attr.aria-label]="'admin.calendar.previous' | transloco"
+        (click)="previous()"
+      >
+        <span pButtonIcon class="pi pi-chevron-left" aria-hidden="true"></span>
+      </button>
+      <span class="page-label">{{ pageLabel() }}</span>
+      <button
+        pButton
+        type="button"
+        class="next"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!hasNext()"
+        [attr.aria-label]="'admin.calendar.next' | transloco"
+        (click)="next()"
+      >
+        <span pButtonIcon class="pi pi-chevron-right" aria-hidden="true"></span>
+      </button>
+    </nav>
+
+    @if (s.status === 'loading') {
+      <ul class="calendar-skeleton" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <li><p-skeleton height="2.25rem" /></li>
+        }
+      </ul>
+    } @else if (s.status === 'ready') {
+      <section class="grid" [attr.aria-label]="'admin.calendar.tableLabel' | transloco: { range: pageLabel() }">
+        <p-table
+          [value]="$any(rows())"
+          dataKey="night"
+          [rowTrackBy]="trackByNight"
+          [tableStyle]="{ 'min-width': '40rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th scope="col">{{ 'admin.calendar.night' | transloco }}</th>
+              <th scope="col" class="number">{{ 'admin.calendar.total' | transloco }}</th>
+              <th scope="col" class="number">{{ 'admin.calendar.reserved' | transloco }}</th>
+              <th scope="col" class="number">{{ 'admin.calendar.available' | transloco }}</th>
+              <th scope="col" class="number">{{ 'admin.calendar.price' | transloco }}</th>
+              <th scope="col">{{ 'admin.calendar.refundable' | transloco }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr [class.not-set]="row.total === null" [class.sold-out]="row.soldOut">
+              <th scope="row" class="night">{{ row.label }}</th>
+              <td class="number total">
+                @if (row.total === null) {
+                  <span class="muted">{{ 'admin.calendar.notSet' | transloco }}</span>
+                } @else {
+                  {{ row.total }}
+                }
+              </td>
+              <td class="number reserved">{{ row.reserved }}</td>
+              <td class="number available">
+                @if (row.available === null) {
+                  <span class="muted">—</span>
+                } @else {
+                  {{ row.available }}
+                  @if (row.soldOut) {
+                    <span class="sold-out-tag">{{ 'admin.calendar.soldOut' | transloco }}</span>
+                  }
+                }
+              </td>
+              <td class="number price">
+                @if (row.price === null) {
+                  <span class="muted">{{ 'admin.calendar.notSet' | transloco }}</span>
+                } @else {
+                  {{ row.price }}
+                }
+              </td>
+              <td class="refundable">
+                @switch (row.refundable) {
+                  @case (true) {
+                    {{ 'admin.calendar.yes' | transloco }}
+                  }
+                  @case (false) {
+                    {{ 'admin.calendar.no' | transloco }}
+                  }
+                  @default {
+                    <span class="muted">—</span>
+                  }
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    } @else {
+      <div class="state">
+        <p class="notice">{{ status()! | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'admin.calendar.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+  }
+</div>

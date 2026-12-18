@@ -1061,3 +1061,8 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - Implementer (13 unit + 12 IT; inventory/modulith/openapi suites 125 + 133 green) → spec review PASS → quality review PASS, 2 low.
 - Low #1 fixed inline: generate_series on integer day offsets (no timestamptz / session time zone); CalendarServiceTest 13/13, CalendarIT 12/12 re-run.
 - Low #2 accepted: springdoc does not publish jspecify @Nullable on record fields (same as existing StayNight), so schema.d.ts shows total/priceMad/refundable as non-null; B2 web code must treat null (`== null`).
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 2 done: read-only calendar grid page
+- Implementer (admin.api calendar/setTotals/setRates + AdminConflictError; lazy guarded route; 90-night grid, 2-page pager, skeleton/error/404; Calendar link on room types rows) → spec review PASS → quality review PASS, 1 MEDIUM + 4 LOW.
+- Fixed: MEDIUM today frozen at page open (→ recomputed on every load; 400 gets its own out-of-window message), LOW string-built back links, LOW blank Available cell. Accepted: hotel/room-type mismatch heading (server scopes by owner), schema.d.ts nullability (B1 note).
+- web unit 772/772 (runs 2 and 3; run 1 had 2 search.page 5 s timeouts — known flake, risks.md 2026-12-17, now 1 in 3), lint + tsc clean, lines 99.75%.
