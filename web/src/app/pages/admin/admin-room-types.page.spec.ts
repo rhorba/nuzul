@@ -41,6 +41,9 @@ class FakeAdminApi {
 @Component({ template: '<h1>other page</h1>' })
 class Blank {}
 
+@Component({ template: '<h1>calendar page</h1>' })
+class CalendarStub {}
+
 function hotel(overrides: Partial<AdminHotel> = {}): AdminHotel {
   return {
     id: 'h-1',
@@ -73,6 +76,7 @@ async function open(lang: 'fr' | 'en' = 'en'): Promise<void> {
       provideRouter([
         { path: 'admin/hotels', component: Blank },
         { path: 'admin/hotels/:id/room-types', component: AdminRoomTypesPage },
+        { path: 'admin/hotels/:hotelId/room-types/:roomTypeId/calendar', component: CalendarStub },
       ]),
       ...provideI18n(),
       providePrimeNG(),
@@ -203,10 +207,24 @@ describe('AdminRoomTypesPage', () => {
         'Bed configuration',
         'Actions',
       ]);
-      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit', 'Single 1 guest Not specified Edit']);
+      expect(rows()).toEqual([
+        'Double 2 guests 1 double bed Edit Calendar',
+        'Single 1 guest Not specified Edit Calendar',
+      ]);
       expect(editButton('Double')).not.toBeNull();
       expect(editButton('Single')).not.toBeNull();
       expect(el().querySelector('.inactive')).toBeNull();
+    });
+
+    it("links each row to its room type's calendar", async () => {
+      await openWith(hotel(), [roomType(), roomType({ id: 'rt-2', name: 'Single' })]);
+      const link = el().querySelector<HTMLAnchorElement>('a.calendar[aria-label="Calendar of Single"]')!;
+      expect(text(link)).toBe('Calendar');
+      expect(link.getAttribute('href')).toBe('/admin/hotels/h-1/room-types/rt-2/calendar');
+
+      link.click();
+      await stable();
+      expect(text(el().querySelector('h1'))).toBe('calendar page');
     });
 
     it('says there are no room types yet, with a button to add one', async () => {
@@ -255,14 +273,14 @@ describe('AdminRoomTypesPage', () => {
       expect(api.getHotel).toHaveBeenCalledTimes(2);
       expect(api.listRoomTypes).toHaveBeenCalledTimes(2);
       await answerLoad(hotel(), [roomType()]);
-      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit']);
+      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit Calendar']);
     });
 
     it('speaks French', async () => {
       await open('fr');
       await answerLoad(hotel(), [roomType()]);
       expect(text(el().querySelector('h1'))).toBe('Types de chambre — Riad Yasmine');
-      expect(rows()).toEqual(['Double 2 personnes 1 double bed Modifier']);
+      expect(rows()).toEqual(['Double 2 personnes 1 double bed Modifier Calendrier']);
     });
   });
 
@@ -310,7 +328,10 @@ describe('AdminRoomTypesPage', () => {
       await closed();
 
       expect(dialog()).toBeNull();
-      expect(rows()).toEqual(['Atlas Suite 4 guests Not specified Edit', 'Double 2 guests 1 double bed Edit']);
+      expect(rows()).toEqual([
+        'Atlas Suite 4 guests Not specified Edit Calendar',
+        'Double 2 guests 1 double bed Edit Calendar',
+      ]);
       expect(status()).toBe('Room type saved.');
       expect(api.listRoomTypes).toHaveBeenCalledTimes(1);
     });
@@ -324,7 +345,7 @@ describe('AdminRoomTypesPage', () => {
       await save();
       expect(api.createRoomType).toHaveBeenCalledWith('h-1', { name: 'Double', capacity: 2, bedConfig: '1 double bed' });
       await answerSave(roomType());
-      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit']);
+      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit Calendar']);
     });
 
     it('returns focus to the button that opened the dialog when it closes', async () => {
@@ -378,7 +399,10 @@ describe('AdminRoomTypesPage', () => {
       await answerSave(roomType({ capacity: 3, bedConfig: '2 single beds' }));
       await closed();
       expect(dialog()).toBeNull();
-      expect(rows()).toEqual(['Double 3 guests 2 single beds Edit', 'Single 1 guest Not specified Edit']);
+      expect(rows()).toEqual([
+        'Double 3 guests 2 single beds Edit Calendar',
+        'Single 1 guest Not specified Edit Calendar',
+      ]);
       expect(status()).toBe('Room type saved.');
     });
 
@@ -391,7 +415,10 @@ describe('AdminRoomTypesPage', () => {
       await save();
       await answerSave(roomType({ name: 'Twin' }));
       await closed();
-      expect(rows()).toEqual(['Single 1 guest Not specified Edit', 'Twin 2 guests 1 double bed Edit']);
+      expect(rows()).toEqual([
+        'Single 1 guest Not specified Edit Calendar',
+        'Twin 2 guests 1 double bed Edit Calendar',
+      ]);
       expect(editButton('Twin')).toBe(before);
       expect(document.activeElement).toBe(editButton('Twin'));
     });
@@ -503,7 +530,7 @@ describe('AdminRoomTypesPage', () => {
       expect(submitButton().disabled).toBe(false);
       expect(input('room-type-name').value).toBe('Triple');
       expect(document.activeElement).toBe(input('room-type-capacity'));
-      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit']);
+      expect(rows()).toEqual(['Double 2 guests 1 double bed Edit Calendar']);
     });
 
     it('lists a 400 on a field the dialog does not show at the top', async () => {
@@ -625,7 +652,10 @@ describe('AdminRoomTypesPage', () => {
       await answerSave(roomType({ name: 'Double deluxe' }));
       await closed();
       expect(dialog()).toBeNull();
-      expect(rows()).toEqual(['Double deluxe 2 guests 1 double bed Edit', 'Single 1 guest Not specified Edit']);
+      expect(rows()).toEqual([
+        'Double deluxe 2 guests 1 double bed Edit Calendar',
+        'Single 1 guest Not specified Edit Calendar',
+      ]);
       expect(status()).toBe('Room type saved.');
     });
   });

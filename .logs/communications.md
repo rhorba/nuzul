@@ -166,3 +166,9 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Track: Standard (frontend feature behind HOTEL_ADMIN role guard; touches auth routing).
 - Found: admin API already built in Sprint 2 (GET/POST/PUT /admin/hotels, GET/POST/PUT /admin/hotels/{id}/room-types; no DELETE, retire via status=INACTIVE). Types already in web schema.d.ts. Keycloak seeds admin@nuzul.local with HOTEL_ADMIN.
 - So 5.1 = Angular admin UI (UX journey 1: My hotels → hotel → Room types). No new env vars.
+
+### [2026-12-18] [UNDERSTAND] — story 5.2 availability grid with bulk edit
+- Scope (ux §Hotel-admin 2): per room type, 90 nights × (total, reserved, price); bulk edit a date range (set total / price); refuse total < reserved inline with the count.
+- Exists: PUT /admin/room-types/{id}/inventory and /rates (all-or-nothing, 409 INVENTORY_BELOW_RESERVED with nights, window 180 days, batch ≤ 180). Missing: any read of total/reserved/price for admins → new GET needed.
+- Track: 🟡 Standard (API read endpoint + web page, Backend + Frontend). No new env vars. No schema change expected.
+- Branch: stacked on feature/5.1-admin-hotels (PR #35 unmerged; grid links from the room types page).

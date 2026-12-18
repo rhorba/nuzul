@@ -87,13 +87,14 @@ async function setUp(lang: 'fr' | 'en') {
             }),
         },
       },
-      // The admin pages: no hotels yet; an edit form and a room types page that are still loading
+      // The admin pages: no hotels yet; an edit form, a room types page and a calendar that are still loading
       {
         provide: AdminApi,
         useValue: {
           listHotels: () => of({ items: [], page: 0, size: 20, total: 0 }),
           getHotel: () => NEVER,
           listRoomTypes: () => NEVER,
+          calendar: () => NEVER,
         },
       },
       provideRouter(routes),
@@ -324,7 +325,13 @@ describe('routes', { timeout: 30_000 }, () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Finaliser la réservation, Riad Yasmine · Nuzul');
   });
 
-  const adminPaths = ['/admin/hotels', '/admin/hotels/new', '/admin/hotels/h-1', '/admin/hotels/h-1/room-types'];
+  const adminPaths = [
+    '/admin/hotels',
+    '/admin/hotels/new',
+    '/admin/hotels/h-1',
+    '/admin/hotels/h-1/room-types',
+    '/admin/hotels/h-1/room-types/rt-1/calendar',
+  ];
 
   it.each(adminPaths)('%s signed out: starts login with that path', async (path) => {
     await setUp('en');
@@ -346,6 +353,7 @@ describe('routes', { timeout: 30_000 }, () => {
     ['/admin/hotels/new', 'New hotel', 'New hotel · Nuzul'],
     ['/admin/hotels/h-1', 'Edit hotel', 'Edit hotel · Nuzul'],
     ['/admin/hotels/h-1/room-types', 'Room types', 'Room types · Nuzul'],
+    ['/admin/hotels/h-1/room-types/rt-1/calendar', 'Calendar', 'Calendar · Nuzul'],
   ])('%s renders its admin page for a hotel admin, with a translated title', async (path, heading, title) => {
     await setUp('en');
     auth.user.set({ name: 'Admin' });

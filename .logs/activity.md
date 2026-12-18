@@ -1041,3 +1041,36 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 ### [2026-12-17] [EXECUTE] — story 5.1 Batch 3.2 done: admin.e2e.ts
 - 2 tests (admin create hotel + room type + edit + retire; guest exclusion). 3× repeat green, full e2e 9/9 green (on image built before the focus fix).
 - e2e exposed a focus race (onShow refocus mid-typing); fixed inline test-first (red → green), unit 735/735, lint/tsc/e2e lint clean.
+
+### [2026-12-18 09:00] [SHIP] — story 5.1 admin hotels and room types (PR #35)
+- Summary: feature/5.1-admin-hotels @ 3ab9ce1 pushed; PR https://github.com/rhorba/nuzul/pull/35.
+- [2026-12-18] CI check on PR #35 (run 50084256373): all jobs pass. GREEN.
+- Status: complete (awaiting user merge; then check main CI incl. e2e)
+
+### [2026-12-18] [PLAN] — story 5.2 availability grid with bulk edit (🟡 Simple)
+- HANDOFF Orchestrator → Scrum Master: user picked Simple; API has PUT inventory/rates only, needs an owner-scoped read; web follows 5.1 admin patterns (admin.api.ts, roleGuard, Transloco en+fr, PrimeNG).
+- B1 API: GET /api/v1/admin/room-types/{id}/calendar?from&to → [{night, total|null, reserved, priceMad|null, refundable|null}] for every night of [from,to); range inside booking window, ≤180 nights, to>from (400), other admin's room type 404. New query port + JDBC adapter (one generate_series LEFT JOIN room_inventory + rate), use case, controller; unit + IT; regenerate web schema.d.ts; system-design API table row.
+- B2 Web: admin.api.ts calendar/setTotals/setRates; route /admin/hotels/:hotelId/room-types/:roomTypeId/calendar + link from room types page; read-only grid, 90 nights, pager (0–89 / 90–179); loading/empty/error states; en+fr.
+- B3 Web: bulk-edit form (from/to, total and/or price+refundable); inventory PUT then rates PUT; 409 INVENTORY_BELOW_RESERVED → nights highlighted with reserved count; partial success message; grid reloads. e2e calendar.e2e.ts. VERIFY (api + web unit, coverage, e2e, security) → SHIP.
+- Each batch: implementer subagent → spec review → quality review.
+- Status: awaiting user confirmation.
+
+### [2026-12-18] [EXECUTE] — story 5.2 plan confirmed by user; branch feature/5.2-availability-grid (off 5.1); Batch 1 implementer dispatched
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 1 done: GET /admin/room-types/{id}/calendar
+- Implementer (13 unit + 12 IT; inventory/modulith/openapi suites 125 + 133 green) → spec review PASS → quality review PASS, 2 low.
+- Low #1 fixed inline: generate_series on integer day offsets (no timestamptz / session time zone); CalendarServiceTest 13/13, CalendarIT 12/12 re-run.
+- Low #2 accepted: springdoc does not publish jspecify @Nullable on record fields (same as existing StayNight), so schema.d.ts shows total/priceMad/refundable as non-null; B2 web code must treat null (`== null`).
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 2 done: read-only calendar grid page
+- Implementer (admin.api calendar/setTotals/setRates + AdminConflictError; lazy guarded route; 90-night grid, 2-page pager, skeleton/error/404; Calendar link on room types rows) → spec review PASS → quality review PASS, 1 MEDIUM + 4 LOW.
+- Fixed: MEDIUM today frozen at page open (→ recomputed on every load; 400 gets its own out-of-window message), LOW string-built back links, LOW blank Available cell. Accepted: hotel/room-type mismatch heading (server scopes by owner), schema.d.ts nullability (B1 note).
+- web unit 772/772 (runs 2 and 3; run 1 had 2 search.page 5 s timeouts — known flake, risks.md 2026-12-17, now 1 in 3), lint + tsc clean, lines 99.75%.
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 3 implementer dispatched (bulk edit, calendar.e2e.ts, test-timeout chore)
+
+### [2026-12-18] [EXECUTE] — story 5.2 Batch 3 done: bulk edit + calendar.e2e.ts + timeout chore
+- Implementer (interrupted once by usage limit, resumed) → spec review PASS (nothing unrelated in diff) → quality review PASS, 1 MEDIUM + 2 LOW.
+- Fixed test-first: MEDIUM 409 INVENTORY_BELOW_RESERVED did not reload → stale reserved counts; now reloads, marks survive, counts from fresh nights. Accepted: rates cancelled if admin leaves mid-save (commented), global 15 s timeout hides slow specs (watch suite duration).
+- web unit 807/807 (one earlier run: app.spec 30 s own-timeout under load, unrelated), lint + tsc clean, lines 99.77%. e2e calendar 3× green, full e2e 10/10 (before the reload fix; e2e file unchanged).
+- Chore committed separately: web/vitest-base.config.mts testTimeout 15 s + angular.json runnerConfig.

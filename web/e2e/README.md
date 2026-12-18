@@ -65,6 +65,7 @@ typed password and the Bearer tokens; both end up in `e2e/results/`, the HTML re
 | `expired.e2e.ts` | guest holds the room, the countdown (≤ 01:01: the app reads server time from the whole-second Date header) runs out, the expired heading takes focus, the server says EXPIRED, the reservation is under "Passées et annulées", the expiry email arrives, the room is bookable again | ~80 s |
 | `cancel.e2e.ts` | guest opens the run's hotel page, reserves, pays with test card 4242…, cancels from the confirmation page (dialog: free cancellation of the whole total), sees the cancelled heading and the refund (refunded or pending), the reservation as "Annulée" under "Passées et annulées" and not under "À venir", the cancellation email; the room is bookable again (the new hold is left to expire) | ~20 s |
 | `smoke.e2e.ts` | sign-in, admin setup and Mailpit reachable | ~15 s |
+| `calendar.e2e.ts` | admin opens the stay fixture's room type calendar from its room types page, bulk-sets 4 rooms at 1 234,50 MAD (not refundable) on 3 nights (last night included), sees the grid reload with rooms, available, price and refund policy; the night before the range is unchanged. The 409 "below reserved" path is left to unit tests (no reservation helper) | ~11 s |
 
 Guest limits: each run leaves at most one live hold behind for the guest (book confirms its hold; expired waits its
 hold out; cancel leaves its last hold to expire a minute later). The admin account's hold from `sold-out` expires a
