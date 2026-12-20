@@ -1080,3 +1080,7 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-20 21:45] [EXECUTE] — Hdra shared infra
 - redis.yaml peer added; README section; CI Trivy env (Trivy's helm defaulted to k8s 1.20, failed kubeVersion >=1.29 and skipped the chart with only a log line).
+
+### [2026-12-20 21:55] [SHIP] — Hdra shared infra
+- Summary: feature/hdra-shared-infra (600dbee) pushed, PR opened; owner merges.
+- Status: complete
