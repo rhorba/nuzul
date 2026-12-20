@@ -249,3 +249,6 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-18] [DECISION] — Vitest cold-start flake: raise global test timeout to 15 s in Batch 3 (separate chore commit)
 - User said "start" without picking; default taken because CI must stay green (CTS rule 11) and the flake rose to 1 in 3 local runs. Reversible one-liner.
+
+### [2026-12-20 21:40] [BRAINSTORM] — Admitting Hdra to the shared platform
+- Picked (owner, Hdra 6.1 "do the recommended"): keep Redis passwordless, add one NetworkPolicy peer (namespace hdra AND its api pods); hdra realm imported by hand like nuzul's, no KeycloakRealmImport. Rejected: Redis ACL users (needs password rollout in Nuzul too).

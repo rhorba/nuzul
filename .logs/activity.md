@@ -1074,3 +1074,9 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - Fixed test-first: MEDIUM 409 INVENTORY_BELOW_RESERVED did not reload → stale reserved counts; now reloads, marks survive, counts from fresh nights. Accepted: rates cancelled if admin leaves mid-save (commented), global 15 s timeout hides slow specs (watch suite duration).
 - web unit 807/807 (one earlier run: app.spec 30 s own-timeout under load, unrelated), lint + tsc clean, lines 99.77%. e2e calendar 3× green, full e2e 10/10 (before the reload fix; e2e file unchanged).
 - Chore committed separately: web/vitest-base.config.mts testTimeout 15 s + angular.json runnerConfig.
+
+### [2026-12-20 21:40] [PLAN] — Hdra shared infra
+- 1) redis.yaml NetworkPolicy peer for hdra API pods 2) README "Shared with Hdra" 3) CI: TRIVY_HELM_KUBE_VERSION so Trivy scans the chart at all. Approved as part of Hdra 6.1 plan.
+
+### [2026-12-20 21:45] [EXECUTE] — Hdra shared infra
+- redis.yaml peer added; README section; CI Trivy env (Trivy's helm defaulted to k8s 1.20, failed kubeVersion >=1.29 and skipped the chart with only a log line).

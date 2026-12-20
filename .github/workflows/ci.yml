@@ -115,8 +115,12 @@ jobs:
         run: bash deploy/validate.sh
       # Kubernetes/Helm misconfigurations, HIGH and up. The accepted LOW/MEDIUM findings are listed in
       # deploy/README.md. deploy/postgres (image Dockerfile) is outside this scan: see the same README.
+      # Trivy's own Helm renders as Kubernetes 1.20 unless told, and then skips the chart (kubeVersion >=1.29) with
+      # only a log line: the chart was never scanned before this setting (found by Hdra story 6.1).
       - name: Trivy — config (helm, platform, argocd)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_HELM_KUBE_VERSION: "1.31.0"
         with:
           scan-type: config
           scan-ref: deploy
