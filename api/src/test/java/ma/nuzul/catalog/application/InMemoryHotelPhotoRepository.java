@@ -22,6 +22,14 @@ class InMemoryHotelPhotoRepository implements HotelPhotoRepositoryPort {
     /** Simulates a database outage: the next insert throws this. */
     RuntimeException nextFailure;
 
+    /** With {@link #nextFailure}: the row is stored before the failure is thrown (COMMIT done, acknowledgement lost). */
+    boolean insertBeforeFailing;
+
+    /** With {@link #nextFailure}: every existsByKey after the failed insert throws this (the outage persists). */
+    RuntimeException existsFailureAfterInsertFailure;
+
+    private RuntimeException existsFailure;
+
     @Override
     public int countByHotel(UUID hotelId) {
         return (int)
@@ -30,6 +38,9 @@ class InMemoryHotelPhotoRepository implements HotelPhotoRepositoryPort {
 
     @Override
     public boolean existsByKey(String objectKey) {
+        if (existsFailure != null) {
+            throw existsFailure;
+        }
         return rows.values().stream().anyMatch(p -> p.objectKey().equals(objectKey));
     }
 
@@ -51,6 +62,10 @@ class InMemoryHotelPhotoRepository implements HotelPhotoRepositoryPort {
         if (nextFailure != null) {
             RuntimeException failure = nextFailure;
             nextFailure = null;
+            if (insertBeforeFailing) {
+                rows.put(photo.id(), photo);
+            }
+            existsFailure = existsFailureAfterInsertFailure;
             throw failure;
         }
         if (nextOutcome != null) {

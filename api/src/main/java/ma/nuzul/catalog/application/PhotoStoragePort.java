@@ -20,8 +20,10 @@ public interface PhotoStoragePort {
     /**
      * Copies the object to {@code targetKey} server-side, keeping its Content-Type and metadata; the target is
      * overwritten when it exists.
+     *
+     * @return false when there is no object under {@code sourceKey} (nothing is copied)
      */
-    void copy(String sourceKey, String targetKey);
+    boolean copy(String sourceKey, String targetKey);
 
     /** Deletes the object; deleting a missing object is not an error. */
     void delete(String key);

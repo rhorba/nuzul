@@ -76,6 +76,7 @@ class HotelPhotoServiceTest {
 
     private void stored(String key, String contentType, long size) {
         when(storage.head(key)).thenReturn(Optional.of(new StoredObject(contentType, size)));
+        when(storage.copy(key, finalOf(key))).thenReturn(true);
     }
 
     private HotelPhoto existingPhoto(UUID hotelId, Instant createdAt) {
@@ -324,6 +325,63 @@ class HotelPhotoServiceTest {
         verify(storage).copy(key, finalOf(key));
         verify(storage).delete(finalOf(key));
         verify(storage, never()).delete(key);
+    }
+
+    /* The upload vanished between HEAD and copy: a concurrent confirm of the same key won and deleted it. */
+    @Test
+    void confirmWhoseUploadVanishesBeforeTheCopyIsAlreadyConfirmedWhenTheWinnersRowExists() {
+        String key = keyOf(hotel, "png");
+        stored(key, "image/png", 1000);
+        when(storage.copy(key, finalOf(key))).thenAnswer(i -> {
+            var winner = new HotelPhoto(UUID.randomUUID(), hotel, finalOf(key), PhotoType.PNG, 1000, NOW);
+            photoRepo.rows.put(winner.id(), winner);
+            return false;
+        });
+
+        assertThatThrownBy(() -> service.confirm("owner-a", hotel, key))
+                .extracting(HotelPhotoServiceTest::codeOf)
+                .isEqualTo("PHOTO_ALREADY_CONFIRMED");
+        verify(storage, never()).delete(any());
+        assertThat(photoRepo.rows).hasSize(1);
+    }
+
+    @Test
+    void confirmWhoseUploadVanishesBeforeTheCopyWithNoRowIsPhotoNotUploaded() {
+        String key = keyOf(hotel, "png");
+        stored(key, "image/png", 1000);
+        when(storage.copy(key, finalOf(key))).thenReturn(false);
+
+        assertThatThrownBy(() -> service.confirm("owner-a", hotel, key))
+                .extracting(HotelPhotoServiceTest::codeOf)
+                .isEqualTo("PHOTO_NOT_UPLOADED");
+        verify(storage, never()).delete(any());
+        assertThat(photoRepo.rows).isEmpty();
+    }
+
+    /* The insert threw but the row exists (COMMIT succeeded, its acknowledgement was lost): the copy is a live photo. */
+    @Test
+    void confirmWhoseInsertFailsKeepsTheFinalCopyWhenItsRowExistsAnyway() {
+        String key = keyOf(hotel, "png");
+        stored(key, "image/png", 1000);
+        var lostAck = new IllegalStateException("connection reset during COMMIT");
+        photoRepo.nextFailure = lostAck;
+        photoRepo.insertBeforeFailing = true;
+
+        assertThatThrownBy(() -> service.confirm("owner-a", hotel, key)).isSameAs(lostAck);
+        verify(storage, never()).delete(any());
+        assertThat(photoRepo.rows).hasSize(1);
+    }
+
+    @Test
+    void confirmWhoseInsertFailsKeepsTheFinalCopyWhenTheRowCannotBeChecked() {
+        String key = keyOf(hotel, "png");
+        stored(key, "image/png", 1000);
+        var outage = new IllegalStateException("database down");
+        photoRepo.nextFailure = outage;
+        photoRepo.existsFailureAfterInsertFailure = new IllegalStateException("still down");
+
+        assertThatThrownBy(() -> service.confirm("owner-a", hotel, key)).isSameAs(outage);
+        verify(storage, never()).delete(any());
     }
 
     @Test

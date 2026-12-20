@@ -64,12 +64,22 @@ class S3PhotoStorage implements PhotoStoragePort {
     }
 
     @Override
-    public void copy(String sourceKey, String targetKey) {
-        s3.copyObject(r -> r.sourceBucket(bucket)
-                .sourceKey(sourceKey)
-                .destinationBucket(bucket)
-                .destinationKey(targetKey)
-                .metadataDirective(MetadataDirective.COPY));
+    public boolean copy(String sourceKey, String targetKey) {
+        try {
+            s3.copyObject(r -> r.sourceBucket(bucket)
+                    .sourceKey(sourceKey)
+                    .destinationBucket(bucket)
+                    .destinationKey(targetKey)
+                    .metadataDirective(MetadataDirective.COPY));
+            return true;
+        } catch (NoSuchKeyException e) {
+            return false;
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404) {
+                return false;
+            }
+            throw e;
+        }
     }
 
     @Override

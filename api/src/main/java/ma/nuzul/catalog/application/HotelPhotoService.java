@@ -107,7 +107,14 @@ class HotelPhotoService implements ManageHotelPhotosUseCase {
                             + properties.maxBytes() + " bytes",
                     Map.of("key", key));
         }
-        storage.copy(key, finalKey);
+        if (!storage.copy(key, finalKey)) {
+            // The upload vanished after the HEAD: a concurrent confirm of the same key won and deleted it.
+            if (photos.existsByKey(finalKey)) {
+                throw alreadyConfirmed(key);
+            }
+            throw new UnprocessableException(
+                    PHOTO_NOT_UPLOADED, "Nothing was uploaded under " + key, Map.of("key", key));
+        }
         // Postgres keeps microseconds; truncating keeps the returned value equal to the stored one.
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         HotelPhoto photo = new HotelPhoto(UUID.randomUUID(), hotelId, finalKey, type, stored.contentLength(), now);
@@ -115,8 +122,12 @@ class HotelPhotoService implements ManageHotelPhotosUseCase {
         try {
             outcome = photos.insertWithinCap(photo, properties.maxPerHotel());
         } catch (RuntimeException e) {
-            // No row points at the copy (the insert failed), and nothing under hotels/ ever expires: delete it.
-            deleteObjectQuietly(finalKey);
+            // Usually no row points at the copy and nothing under hotels/ ever expires, so delete it. But the row can
+            // exist anyway (a concurrent confirm of the same key committed, or this COMMIT succeeded and only its
+            // acknowledgement was lost): then the copy is a live photo and stays.
+            if (!rowExistsQuietly(finalKey)) {
+                deleteObjectQuietly(finalKey);
+            }
             throw e;
         }
         if (outcome == InsertOutcome.DUPLICATE_KEY) {
@@ -160,6 +171,16 @@ class HotelPhotoService implements ManageHotelPhotosUseCase {
             storage.delete(key);
         } catch (RuntimeException e) {
             log.warn("Photo object {} could not be deleted and is left orphaned: {}", key, e.toString());
+        }
+    }
+
+    /** Whether a row points at the key; true when the database cannot tell (keeping an orphan beats losing a photo). */
+    private boolean rowExistsQuietly(String finalKey) {
+        try {
+            return photos.existsByKey(finalKey);
+        } catch (RuntimeException e) {
+            log.warn("Could not check photo {} after a failed insert; keeping its object: {}", finalKey, e.toString());
+            return true;
         }
     }
 

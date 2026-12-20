@@ -13,6 +13,8 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CopyObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
@@ -64,5 +66,25 @@ class S3PhotoStorageTest {
 
         assertThat(storage.head("k")).isEmpty();
         assertThatThrownBy(() -> storage.head("k")).isSameAs(denied);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void copyReportsAMissingSourceAsFalseAndRethrowsOtherFailures() {
+        S3Client s3 = mock(S3Client.class);
+        var storage = new S3PhotoStorage(s3, mock(S3Presigner.class), MINIO);
+        S3Exception notFound =
+                (S3Exception) S3Exception.builder().statusCode(404).build();
+        S3Exception denied = (S3Exception) S3Exception.builder().statusCode(403).build();
+        when(s3.copyObject(any(Consumer.class)))
+                .thenReturn(CopyObjectResponse.builder().build())
+                .thenThrow(NoSuchKeyException.builder().build())
+                .thenThrow(notFound)
+                .thenThrow(denied);
+
+        assertThat(storage.copy("uploads/k", "k")).isTrue();
+        assertThat(storage.copy("uploads/k", "k")).isFalse();
+        assertThat(storage.copy("uploads/k", "k")).isFalse();
+        assertThatThrownBy(() -> storage.copy("uploads/k", "k")).isSameAs(denied);
     }
 }
