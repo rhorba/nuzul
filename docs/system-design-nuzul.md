@@ -167,6 +167,7 @@ Answer: `200 {id, status: CANCELLED, refund: NONE|PENDING|COMPLETED, refundMad}`
 | POST/PUT | `/admin/hotels`, `/admin/hotels/{id}/room-types` | Role `HOTEL_ADMIN`, scoped to the admin's own hotels |
 | PUT | `/admin/room-types/{id}/inventory` | Bulk `[{night, total}]`; refused if `total < reserved` |
 | PUT | `/admin/room-types/{id}/rates` | Bulk `[{night, priceMad, refundable}]` |
+| GET | `/admin/room-types/{id}/calendar?from&to` | Own room type only (story 5.2) → `200 [{night, total, reserved, priceMad, refundable}]`, one entry per night of `[from, to)` ascending, nights with no row included (`total`/`priceMad`/`refundable` null, `reserved` 0); at most 180 nights inside the booking window · `400 VALIDATION_FAILED`/`NIGHT_OUTSIDE_WINDOW` · `404 ROOM_TYPE_NOT_FOUND` |
 | POST | `/admin/hotels/{id}/photos/presign` | Returns an S3 presigned PUT URL |
 
 Errors use RFC 9457 `application/problem+json` with a stable `code`.

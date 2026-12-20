@@ -241,3 +241,11 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-17] [DECISION] — story 5.1: 🟡 BALANCED picked by user
 - Routed pages under /admin (HOTEL_ADMIN guard), room types in a PrimeNG dialog, status tag, 400/404 handling, one Playwright e2e (create hotel + room type).
+
+### [2026-12-18] [DECISION] — story 5.2 approach: 🟢 Simple (user pick)
+- GET /admin/room-types/{id}/calendar?from&to (night, total, reserved, priceMad, refundable; capped range, owner-scoped 404).
+- Web: read-only 90-night grid + one bulk-edit form (range → total and/or price+refundable); 409 nights highlighted with reserved count.
+- Total + price = two PUTs, inventory first; partial success reported. Rejected: per-cell edit, weekday filter, atomic combined endpoint (YAGNI).
+
+### [2026-12-18] [DECISION] — Vitest cold-start flake: raise global test timeout to 15 s in Batch 3 (separate chore commit)
+- User said "start" without picking; default taken because CI must stay green (CTS rule 11) and the flake rose to 1 in 3 local runs. Reversible one-liner.

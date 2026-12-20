@@ -55,6 +55,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/admin-hotel-form.page').then((m) => m.AdminHotelFormPage),
   },
   {
+    path: 'admin/hotels/:hotelId/room-types/:roomTypeId/calendar',
+    title: 'title.adminCalendar',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-calendar.page').then((m) => m.AdminCalendarPage),
+  },
+  {
     path: 'admin/hotels/:id/room-types',
     title: 'title.adminRoomTypes',
     canMatch: [roleGuard('HOTEL_ADMIN')],
