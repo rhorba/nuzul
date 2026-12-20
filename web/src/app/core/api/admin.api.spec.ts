@@ -5,6 +5,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import {
   AdminApi,
+  AdminConflictError,
   AdminNotFoundError,
   AdminValidationError,
   HotelInput,
@@ -14,6 +15,7 @@ import {
   toAdminHotel,
   toAdminHotelPage,
   toAdminRoomType,
+  toCalendarNight,
 } from './admin.api';
 import { ApiContractError } from './search.api';
 
@@ -94,6 +96,29 @@ describe('admin mapping', () => {
   });
 });
 
+describe('calendar mapping', () => {
+  const stocked = { night: '2027-01-02', total: 5, reserved: 2, priceMad: 850.5, refundable: true };
+
+  it('maps a stocked and priced night', () => {
+    expect(toCalendarNight(stocked)).toEqual(stocked);
+  });
+
+  it('maps a night with no inventory and no rate: null and undefined alike become null', () => {
+    const bare = { night: '2027-01-02', reserved: 0, total: null, priceMad: undefined } as never;
+    expect(toCalendarNight(bare)).toEqual({
+      night: '2027-01-02',
+      total: null,
+      reserved: 0,
+      priceMad: null,
+      refundable: null,
+    });
+  });
+
+  it.each(['night', 'reserved'] as const)('refuses a night without %s', (field) => {
+    expect(() => toCalendarNight({ ...stocked, [field]: undefined })).toThrow(ApiContractError);
+  });
+});
+
 describe('admin error mapping', () => {
   it('maps a 400 to field errors, splitting each entry on its first ": "', () => {
     const error = toAdminError(
@@ -138,7 +163,26 @@ describe('admin error mapping', () => {
     expect(error).toBeInstanceOf(AdminNotFoundError);
   });
 
-  it.each([401, 403, 409, 500, 0])('passes a %i on as it is', (status) => {
+  it('maps a 409 to a conflict error with its code and the nights it names', () => {
+    const error = toAdminError(
+      new HttpErrorResponse({
+        status: 409,
+        error: { code: 'INVENTORY_BELOW_RESERVED', nights: ['2027-01-04', 7, '2027-01-02'] },
+      }),
+    );
+    expect(error).toBeInstanceOf(AdminConflictError);
+    expect((error as AdminConflictError).code).toBe('INVENTORY_BELOW_RESERVED');
+    expect((error as AdminConflictError).nights).toEqual(['2027-01-04', '2027-01-02']);
+  });
+
+  it('maps a 409 without a body to a conflict error with no code and no nights', () => {
+    const error = toAdminError(new HttpErrorResponse({ status: 409, error: null }));
+    expect(error).toBeInstanceOf(AdminConflictError);
+    expect((error as AdminConflictError).code).toBeNull();
+    expect((error as AdminConflictError).nights).toEqual([]);
+  });
+
+  it.each([401, 403, 500, 0])('passes a %i on as it is', (status) => {
     const original = new HttpErrorResponse({ status });
     expect(toAdminError(original)).toBe(original);
   });
@@ -235,6 +279,68 @@ describe('AdminApi', () => {
     expect(await result).toEqual({ ...roomType, name: 'Twin', bedConfig: null });
   });
 
+  it('reads the calendar of a room type for [from, to), its id encoded', async () => {
+    const nights = [
+      { night: '2027-01-02', total: 5, reserved: 5, priceMad: 900, refundable: false },
+      { night: '2027-01-03', total: null, reserved: 0, priceMad: null, refundable: null },
+    ];
+    const result = firstValueFrom(api.calendar('rt/1', '2027-01-02', '2027-01-04'));
+    const req = http.expectOne('/api/v1/admin/room-types/rt%2F1/calendar?from=2027-01-02&to=2027-01-04');
+    expect(req.request.method).toBe('GET');
+    req.flush(nights);
+    expect(await result).toEqual(nights);
+  });
+
+  it('refuses a calendar that is not a list', async () => {
+    const result = firstValueFrom(api.calendar('rt-1', '2027-01-02', '2027-01-04'));
+    http.expectOne('/api/v1/admin/room-types/rt-1/calendar?from=2027-01-02&to=2027-01-04').flush({});
+    await expect(result).rejects.toBeInstanceOf(ApiContractError);
+  });
+
+  it('sets the totals of some nights with a PUT (204)', async () => {
+    const totals = [{ night: '2027-01-02', total: 4 }];
+    const result = firstValueFrom(api.setTotals('rt-1', totals), { defaultValue: 'done' });
+    const req = http.expectOne('/api/v1/admin/room-types/rt-1/inventory');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(totals);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(await result).toBeUndefined();
+  });
+
+  it('sets the rates of some nights with a PUT (204)', async () => {
+    const rates = [{ night: '2027-01-02', priceMad: 850.5, refundable: true }];
+    const result = firstValueFrom(api.setRates('rt-1', rates), { defaultValue: 'done' });
+    const req = http.expectOne('/api/v1/admin/room-types/rt-1/rates');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(rates);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(await result).toBeUndefined();
+  });
+
+  it('errors with the refused nights when a total is below the rooms reserved (409)', async () => {
+    const result = firstValueFrom(api.setTotals('rt-1', [{ night: '2027-01-04', total: 1 }]));
+    http
+      .expectOne('/api/v1/admin/room-types/rt-1/inventory')
+      .flush({ code: 'INVENTORY_BELOW_RESERVED', nights: ['2027-01-04'] }, { status: 409, statusText: 'Conflict' });
+    const error = await result.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AdminConflictError);
+    expect((error as AdminConflictError).code).toBe('INVENTORY_BELOW_RESERVED');
+    expect((error as AdminConflictError).nights).toEqual(['2027-01-04']);
+  });
+
+  it('errors with a validation error when a night is outside the booking window (400)', async () => {
+    const result = firstValueFrom(api.setRates('rt-1', [{ night: '2030-01-01', priceMad: 1, refundable: false }]));
+    http
+      .expectOne('/api/v1/admin/room-types/rt-1/rates')
+      .flush(
+        { code: 'NIGHT_OUTSIDE_WINDOW', detail: 'night outside the booking window' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    const error = await result.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AdminValidationError);
+    expect((error as AdminValidationError).generalErrors).toEqual(['night outside the booking window']);
+  });
+
   it('errors with the field errors of a 400', async () => {
     const result = firstValueFrom(api.createHotel(hotelInput));
     http
@@ -259,6 +365,13 @@ describe('AdminApi', () => {
       '/api/v1/admin/hotels/h-9/room-types/rt-1',
       (a: AdminApi) => a.updateRoomType('h-9', 'rt-1', roomTypeInput),
     ],
+    [
+      'calendar',
+      '/api/v1/admin/room-types/rt-9/calendar?from=2027-01-02&to=2027-01-03',
+      (a: AdminApi) => a.calendar('rt-9', '2027-01-02', '2027-01-03'),
+    ],
+    ['setTotals', '/api/v1/admin/room-types/rt-9/inventory', (a: AdminApi) => a.setTotals('rt-9', [])],
+    ['setRates', '/api/v1/admin/room-types/rt-9/rates', (a: AdminApi) => a.setRates('rt-9', [])],
   ] as const)('errors with not-found when %s answers 404 (unknown, or another admin\'s)', async (_, path, call) => {
     const result = firstValueFrom(call(api) as Observable<unknown>);
     http.expectOne(path).flush({ code: 'HOTEL_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });

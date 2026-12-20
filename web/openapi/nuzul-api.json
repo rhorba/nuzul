@@ -1,6 +1,29 @@
 {
   "components" : {
     "schemas" : {
+      "CalendarNightResponse" : {
+        "properties" : {
+          "night" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "priceMad" : {
+            "type" : "number"
+          },
+          "refundable" : {
+            "type" : "boolean"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Cancelled" : {
         "properties" : {
           "id" : {
@@ -886,6 +909,51 @@
           }
         },
         "tags" : [ "hotel-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/room-types/{roomTypeId}/calendar" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "roomTypeId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalendarNightResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-admin-controller" ]
       }
     },
     "/api/v1/admin/room-types/{roomTypeId}/inventory" : {

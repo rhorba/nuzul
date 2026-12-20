@@ -8,6 +8,7 @@ import { ApiContractError } from './search.api';
 type HotelResponse = components['schemas']['HotelResponse'];
 type HotelPageResponse = components['schemas']['PageResponseHotelResponse'];
 type RoomTypeResponse = components['schemas']['RoomTypeResponse'];
+type CalendarNightResponse = components['schemas']['CalendarNightResponse'];
 
 /** INACTIVE retires a hotel (there is no delete): it leaves search but stays in the admin's list. */
 export type HotelStatus = 'ACTIVE' | 'INACTIVE';
@@ -67,6 +68,32 @@ export interface RoomTypeInput {
 }
 
 /**
+ * One night of a room type's calendar. total is null when the night has no inventory yet; priceMad and refundable are
+ * null when it has no rate. reserved counts the rooms held or booked (0 with no inventory).
+ */
+export interface CalendarNight {
+  /** ISO date (YYYY-MM-DD). */
+  readonly night: string;
+  readonly total: number | null;
+  readonly reserved: number;
+  readonly priceMad: number | null;
+  readonly refundable: boolean | null;
+}
+
+/** The number of rooms to sell on one night. */
+export interface NightTotal {
+  readonly night: string;
+  readonly total: number;
+}
+
+/** The price and refund policy of one night. */
+export interface NightRate {
+  readonly night: string;
+  readonly priceMad: number;
+  readonly refundable: boolean;
+}
+
+/**
  * The server refused the input (400 VALIDATION_FAILED). fieldErrors: the first message for each field named in the
  * problem's `errors` ("field: message"); generalErrors: entries naming no field, else the problem detail.
  */
@@ -89,6 +116,21 @@ export class AdminNotFoundError extends Error {
 
   constructor() {
     super('Not found');
+  }
+}
+
+/**
+ * 409: the change conflicts with the current state. code is the problem's code (INVENTORY_BELOW_RESERVED: a total
+ * lower than the rooms already reserved, nothing saved); nights are the ISO dates the problem names, if any.
+ */
+export class AdminConflictError extends Error {
+  override readonly name = 'AdminConflictError';
+
+  constructor(
+    readonly code: string | null,
+    readonly nights: readonly string[],
+  ) {
+    super('Conflict');
   }
 }
 
@@ -160,6 +202,26 @@ export function toAdminRoomType(response: RoomTypeResponse): AdminRoomType {
   };
 }
 
+export function toCalendarNight(response: CalendarNightResponse): CalendarNight {
+  const where = 'admin calendar night';
+  // The schema says non-null, but the API sends null for a night with no inventory or no rate
+  const { refundable } = response as { refundable?: boolean | null };
+  return {
+    night: requireString(response.night, 'night', where),
+    total: optionalNumber(response.total),
+    reserved: requireNumber(response.reserved, 'reserved', where),
+    priceMad: optionalNumber(response.priceMad),
+    refundable: typeof refundable === 'boolean' ? refundable : null,
+  };
+}
+
+function toConflictError(body: unknown): AdminConflictError {
+  const problem = body && typeof body === 'object' ? (body as { code?: unknown; nights?: unknown }) : {};
+  const code = typeof problem.code === 'string' && problem.code !== '' ? problem.code : null;
+  const nights = Array.isArray(problem.nights) ? problem.nights.filter((n) => typeof n === 'string') : [];
+  return new AdminConflictError(code, nights);
+}
+
 function toValidationError(body: unknown): AdminValidationError {
   const fieldErrors: Record<string, string> = {};
   const generalErrors: string[] = [];
@@ -180,7 +242,9 @@ function toValidationError(body: unknown): AdminValidationError {
   return new AdminValidationError(fieldErrors, generalErrors);
 }
 
-/** 400 → AdminValidationError, 404 → AdminNotFoundError; anything else is returned as it is. */
+/**
+ * 400 → AdminValidationError, 404 → AdminNotFoundError, 409 → AdminConflictError; anything else is returned as is.
+ */
 export function toAdminError(error: unknown): unknown {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 400) {
@@ -188,6 +252,9 @@ export function toAdminError(error: unknown): unknown {
     }
     if (error.status === 404) {
       return new AdminNotFoundError();
+    }
+    if (error.status === 409) {
+      return toConflictError(error.error);
     }
   }
   return error;
@@ -206,9 +273,9 @@ function definedOnly<T extends object>(input: T): T {
 }
 
 /**
- * A hotel admin's own hotels and their room types (HOTEL_ADMIN token, attached by the auth interceptor). Calls error
- * with AdminValidationError on a 400, AdminNotFoundError on a 404, ApiContractError on a malformed success and the
- * HttpErrorResponse otherwise.
+ * A hotel admin's own hotels, their room types and each room type's calendar (HOTEL_ADMIN token, attached by the auth
+ * interceptor). Calls error with AdminValidationError on a 400, AdminNotFoundError on a 404, AdminConflictError on a
+ * 409, ApiContractError on a malformed success and the HttpErrorResponse otherwise.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -223,6 +290,10 @@ export class AdminApi {
   private roomTypesUrl(hotelId: string, id?: string): string {
     const root = `${this.hotelsUrl(hotelId)}/room-types`;
     return id === undefined ? root : `${root}/${encodeURIComponent(id)}`;
+  }
+
+  private roomTypeUrl(roomTypeId: string, part: 'calendar' | 'inventory' | 'rates'): string {
+    return `${this.base}/v1/admin/room-types/${encodeURIComponent(roomTypeId)}/${part}`;
   }
 
   /** The API accepts a size of 1 to 100. */
@@ -263,5 +334,32 @@ export class AdminApi {
   updateRoomType(hotelId: string, id: string, input: RoomTypeInput): Observable<AdminRoomType> {
     const body = definedOnly(input) as components['schemas']['RoomTypeRequest'];
     return settle(this.http.put<RoomTypeResponse>(this.roomTypesUrl(hotelId, id), body), toAdminRoomType);
+  }
+
+  /**
+   * One CalendarNight per night of [from, to) (ISO dates), ascending. Both must lie in the booking window
+   * ([today, today + 180) in Casablanca), else a 400.
+   */
+  calendar(roomTypeId: string, from: string, to: string): Observable<readonly CalendarNight[]> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    const call = this.http.get<CalendarNightResponse[]>(this.roomTypeUrl(roomTypeId, 'calendar'), { params });
+    return settle(call, (response) => {
+      if (!Array.isArray(response)) {
+        throw new ApiContractError('admin calendar: not a list');
+      }
+      return response.map(toCalendarNight);
+    });
+  }
+
+  /** All or nothing: a total below the rooms already reserved errors with AdminConflictError naming the nights. */
+  setTotals(roomTypeId: string, totals: readonly NightTotal[]): Observable<void> {
+    const body = totals as components['schemas']['InventoryNightRequest'][];
+    return settle(this.http.put<null>(this.roomTypeUrl(roomTypeId, 'inventory'), body), () => undefined);
+  }
+
+  /** All or nothing. */
+  setRates(roomTypeId: string, rates: readonly NightRate[]): Observable<void> {
+    const body = rates as components['schemas']['RateNightRequest'][];
+    return settle(this.http.put<null>(this.roomTypeUrl(roomTypeId, 'rates'), body), () => undefined);
   }
 }

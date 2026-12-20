@@ -287,3 +287,5 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-17] SESSION_START — Sprint 5, story 5.1
 - Resumed from 2026-12-16 SESSION_END. Branch feature/5.1-admin-hotels off main b99bab4.
+
+### [2026-12-18] SESSION_START — 5.1 SHIP logged (PR #35 green, unmerged); story 5.2 next

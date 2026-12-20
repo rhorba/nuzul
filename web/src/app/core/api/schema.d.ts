@@ -231,6 +231,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/room-types/{roomTypeId}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    roomTypeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CalendarNightResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/room-types/{roomTypeId}/inventory": {
         parameters: {
             query?: never;
@@ -651,6 +691,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CalendarNightResponse: {
+            /** Format: date */
+            night?: string;
+            priceMad?: number;
+            refundable?: boolean;
+            /** Format: int32 */
+            reserved?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         Cancelled: {
             /** Format: uuid */
             id?: string;
