@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-unconfirmed-uploads",
+      "Status": "Enabled",
+      "Filter": { "Tag": { "Key": "pending", "Value": "true" } },
+      "Expiration": { "Days": 1 }
+    }
+  ]
+}

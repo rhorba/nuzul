@@ -89,6 +89,40 @@ services:
       timeout: 3s
       retries: 10
 
+  # Story 5.3: S3 stand-in for hotel photos. API http://localhost:9000, console http://localhost:9001.
+  # MinIO no longer publishes community images (minio/minio, quay.io/minio refuse pulls since late 2025); Chainguard's
+  # free build serves :latest only, so it is pinned by digest (MinIO RELEASE.2026-12-14). It ships mc too.
+  minio:
+    image: &minio-image cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: nuzul-minio
+      MINIO_ROOT_PASSWORD: change-me-minio
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: bucket, anonymous GET (CDN_BASE_URL stands in for CloudFront locally) and the lifecycle rule that
+  # expires uploads still tagged pending=true (never confirmed) after a day. Idempotent; re-runs on every `up`.
+  # CORS: MinIO allows any origin on the S3 API by default, so the SPA's PUT from :4200 works without a rule.
+  minio-init:
+    image: *minio-image
+    depends_on:
+      minio: { condition: service_healthy }
+    volumes: ["./deploy/minio/lifecycle.json:/lifecycle.json:ro"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mc alias set local http://minio:9000 nuzul-minio change-me-minio &&
+        mc mb --ignore-existing local/nuzul-photos &&
+        mc anonymous set download local/nuzul-photos &&
+        mc ilm import local/nuzul-photos < /lifecycle.json
+    restart: "no"
+
   # Story 6.3: local Grafana + Prometheus + Tempo + Loki in one container (http://localhost:3000, no login).
   # Prometheus scrapes the API on the host; start the API with
   #   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces
@@ -112,3 +146,4 @@ services:
 volumes:
   pg-data:
   es-data:
+  minio-data:
