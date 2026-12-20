@@ -3,7 +3,7 @@
     {
       "ID": "expire-unconfirmed-uploads",
       "Status": "Enabled",
-      "Filter": { "Tag": { "Key": "pending", "Value": "true" } },
+      "Filter": { "Prefix": "uploads/" },
       "Expiration": { "Days": 1 }
     }
   ]

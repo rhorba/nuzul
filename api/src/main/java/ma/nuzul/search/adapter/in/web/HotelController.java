@@ -53,7 +53,13 @@ class HotelController {
         static HotelPageResponse from(HotelPage page) {
             return new HotelPageResponse(
                     new HotelPageHotel(
-                            page.id(), page.name(), page.city(), page.address(), page.stars(), page.amenities()),
+                            page.id(),
+                            page.name(),
+                            page.city(),
+                            page.address(),
+                            page.stars(),
+                            page.amenities(),
+                            page.photos()),
                     page.roomTypes().stream().map(HotelPageRoomType::from).toList());
         }
     }
@@ -64,7 +70,8 @@ class HotelController {
             String city,
             @Nullable String address,
             @Nullable Integer stars,
-            List<String> amenities) {}
+            List<String> amenities,
+            List<String> photos) {}
 
     record HotelPageRoomType(
             UUID roomTypeId,

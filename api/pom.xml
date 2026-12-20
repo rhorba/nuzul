@@ -24,6 +24,7 @@
 		<shedlock.version>7.10.1</shedlock.version>
 		<bucket4j.version>8.14.0</bucket4j.version>
 		<resilience4j.version>2.3.0</resilience4j.version>
+		<aws-sdk.version>2.61.4</aws-sdk.version>
 		<sonar.organization>rhorba</sonar.organization>
 		<sonar.projectKey>rhorba_nuzul</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -140,6 +141,19 @@
 			<version>${resilience4j.version}</version>
 		</dependency>
 
+		<!-- Story 5.3: hotel photos in S3 (MinIO locally): presigned PUT, HeadObject, tagging, delete. Sync client only
+		     (default Apache HTTP client), so the Netty async client is left out. Version from the AWS SDK BOM. -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
@@ -233,6 +247,11 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-minio</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-kafka-test</artifactId>
 			<scope>test</scope>
@@ -250,6 +269,13 @@
 				<groupId>org.springframework.modulith</groupId>
 				<artifactId>spring-modulith-bom</artifactId>
 				<version>${spring-modulith.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws-sdk.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

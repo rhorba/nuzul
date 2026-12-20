@@ -63,7 +63,14 @@ class HotelPageLoader {
                 .sorted(ORDER)
                 .toList();
         return new HotelPage(
-                hotel.id(), hotel.name(), hotel.city(), hotel.address(), hotel.stars(), hotel.amenities(), offers);
+                hotel.id(),
+                hotel.name(),
+                hotel.city(),
+                hotel.address(),
+                hotel.stars(),
+                hotel.amenities(),
+                offers,
+                hotel.photos());
     }
 
     private static RoomTypeOffer offer(PublicRoomType roomType, List<StayNight> nights, HotelStay stay) {

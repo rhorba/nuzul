@@ -107,7 +107,8 @@ services:
       retries: 20
 
   # One-shot: bucket, anonymous GET (CDN_BASE_URL stands in for CloudFront locally) and the lifecycle rule that
-  # expires uploads still tagged pending=true (never confirmed) after a day. Idempotent; re-runs on every `up`.
+  # expires everything under uploads/ after a day: browsers PUT there, confirm copies to hotels/ and deletes the
+  # upload, so only unconfirmed (or replayed) uploads are left for it. Idempotent; re-runs on every `up`.
   # CORS: MinIO allows any origin on the S3 API by default, so the SPA's PUT from :4200 works without a rule.
   minio-init:
     image: *minio-image
