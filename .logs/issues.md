@@ -357,3 +357,8 @@
 - Coverage: api lines 98.39% / branches 93.21% (JaCoCo unit + IT); web lines 99.77% / branches 97.12%.
 - Security: pass — npm audit --omit=dev 0 vulns; new GET is HOTEL_ADMIN + owner-scoped (404 other admin, IT-covered), ownership checked before any read; SQL bound params only; no innerHTML/bypassSecurityTrust/token storage in new web code; no new env vars or secrets.
 - Status: pass
+
+### [2026-12-20 21:50] [VERIFY] — Hdra shared infra (Redis NetworkPolicy, README, CI Trivy helm version)
+- Tests: kubeconform -strict redis.yaml 4/4 valid; ci.yml parses; Trivy config with --helm-kube-version 1.31.0: chart now scanned (6 templates), 0 HIGH/CRITICAL. No app code changed.
+- Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
+- Status: pass

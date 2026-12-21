@@ -172,3 +172,6 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Exists: PUT /admin/room-types/{id}/inventory and /rates (all-or-nothing, 409 INVENTORY_BELOW_RESERVED with nights, window 180 days, batch ≤ 180). Missing: any read of total/reserved/price for admins → new GET needed.
 - Track: 🟡 Standard (API read endpoint + web page, Backend + Frontend). No new env vars. No schema change expected.
 - Branch: stacked on feature/5.1-admin-hotels (PR #35 unmerged; grid links from the room types page).
+
+### [2026-12-20 21:40] [UNDERSTAND] — Hdra shared infra (from Hdra story 6.1)
+- Hdra's chart (approved in Hdra's 6.1 plan) uses Nuzul's Redis (DB 1), Kafka and Keycloak. Track: Standard (cross-repo infra). Only Redis's NetworkPolicy blocks it.
