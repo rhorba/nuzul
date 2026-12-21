@@ -175,6 +175,14 @@ export class HotelPage {
    * reload after a 409 may come from the API's short hotel-page cache and still call them available.
    */
   private readonly taken = signal<ReadonlySet<string>>(new Set());
+  /** Photo URLs that failed to load: left out of the gallery rather than shown as a broken image. */
+  private readonly brokenPhotos = signal<ReadonlySet<string>>(new Set());
+
+  /** The hotel's photos that can be shown, the cover first. */
+  protected readonly photos = computed(() => {
+    const broken = this.brokenPhotos();
+    return (this.hotel()?.photos ?? []).filter((url) => !broken.has(url));
+  });
 
   protected readonly stay = computed(() => {
     const query = this.query();
@@ -222,6 +230,10 @@ export class HotelPage {
   protected readonly availableCount = computed(
     () => this.view()?.roomTypes.filter((roomType) => roomType.available).length ?? 0,
   );
+
+  protected photoFailed(url: string): void {
+    this.brokenPhotos.update((broken) => new Set([...broken, url]));
+  }
 
   constructor() {
     this.requests

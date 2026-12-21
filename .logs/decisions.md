@@ -249,3 +249,16 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-18] [DECISION] — Vitest cold-start flake: raise global test timeout to 15 s in Batch 3 (separate chore commit)
 - User said "start" without picking; default taken because CI must stay green (CTS rule 11) and the flake rose to 1 in 3 local runs. Reversible one-liner.
+
+### [2026-12-20] [DECISION] — story 5.3 scope
+- User accepted all recommendations: Terraform photos bucket + CloudFront + IAM in 5.3 (mock-tested only); guest hotel page shows photos via CDN_BASE_URL; admin upload + delete only; no search thumbnail / HotelPhotoAdded indexing (YAGNI).
+
+### [2026-12-20] [DECISION] — story 5.3 approach: SIMPLE (presign → PUT → confirm)
+- Presign writes nothing; confirm HEADs object (size/type/key prefix) then inserts hotel_photo (V9); delete removes row + object; cap 30/hotel checked at presign + confirm.
+- Size/type enforced by signing Content-Type + Content-Length on the PUT (presigned PUT has no content-length-range).
+- Orphans from abandoned uploads: bucket lifecycle, no job. IAM widens to Put+Get+Delete on photos/* — update devops §113.
+- Rejected: BALANCED (PENDING rows + cleanup job), COMPREHENSIVE (S3 events/SQS, thumbnails) — YAGNI.
+
+### [2026-12-21 09:30] [DECISION] — 5.3: 409 PHOTO_ALREADY_CONFIRMED is a silent success
+- Choice: A. The admin photos page drops the upload row and re-reads the list, with no error toast (the photo is live).
+- Already implemented in admin-photos.page.ts and covered by two specs; this records the user's sign-off.

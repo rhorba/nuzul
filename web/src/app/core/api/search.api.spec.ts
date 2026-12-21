@@ -78,6 +78,7 @@ const hotelBody = {
     address: '12 Derb Sidi Bouloukat',
     stars: 4,
     amenities: ['wifi', 'pool'],
+    photos: ['https://cdn/p1.jpg', '', 'https://cdn/p2.jpg'],
   },
   roomTypes: [
     {
@@ -113,6 +114,7 @@ describe('hotel page mapping', () => {
         address: '12 Derb Sidi Bouloukat',
         stars: 4,
         amenities: ['wifi', 'pool'],
+        photos: ['https://cdn/p1.jpg', 'https://cdn/p2.jpg'],
       },
       roomTypes: [
         {
@@ -143,9 +145,17 @@ describe('hotel page mapping', () => {
     });
   });
 
-  it('treats a missing address, stars, amenities or room list safely', () => {
+  it('treats a missing address, stars, amenities, photos or room list safely', () => {
     const view = toHotelView({ hotel: { id: 'h1', name: 'Riad', city: 'Fès', stars: 9 } });
-    expect(view.hotel).toEqual({ id: 'h1', name: 'Riad', city: 'Fès', address: null, stars: null, amenities: [] });
+    expect(view.hotel).toEqual({
+      id: 'h1',
+      name: 'Riad',
+      city: 'Fès',
+      address: null,
+      stars: null,
+      amenities: [],
+      photos: [],
+    });
     expect(view.roomTypes).toEqual([]);
   });
 

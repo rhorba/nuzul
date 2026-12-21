@@ -289,3 +289,22 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Resumed from 2026-12-16 SESSION_END. Branch feature/5.1-admin-hotels off main b99bab4.
 
 ### [2026-12-18] SESSION_START — 5.1 SHIP logged (PR #35 green, unmerged); story 5.2 next
+
+### [2026-12-18] SESSION_END — story 5.2 shipped as PR #36 (CI partly pending; user ended session)
+- Done: 5.1 SHIP logged (PR #35 green, unmerged). 5.2 🟢 Simple: B1 GET /admin/room-types/{id}/calendar (27edd72), B2 calendar grid page (2c4564c), chore Vitest timeout 15 s (708f25e), B3 bulk edit + calendar.e2e.ts (9311e48). Every batch spec + quality PASS; fixes: tz-free generate_series, today recomputed per load, 409 reloads for fresh reserved counts.
+- VERIFY pass: api 617 unit + 401 IT (IdempotentConsumerIT Kafka-container flake, re-run 7/7), web 807/807, e2e 10/10, coverage api 98.39 % / web 99.77 %.
+- CI at end: web, deploy, terraform pass; api verify + SonarCloud running — check first next session (CTS rule 11).
+- Next: user merges #35 then #36 (auto-retargets to main) → main CI incl. e2e → story 5.3 (S3 presigned photos, MinIO locally) → 6.6 (PrimeUI key, recording, v1.0.0).
+- Follow-ups: springdoc doesn't mark @Nullable record fields nullable in OpenAPI; app.spec 30 s own-timeout seen once under load.
+- Local: compose + e2e stacks stopped. Uncommitted: these SHIP/SESSION_END entries (carry into the next branch).
+
+### [2026-12-20] SESSION_END — 5.3 photos: Batches 1–2 committed, Batch 3 in working tree awaiting fixes
+- Done: SONAR_TOKEN rotated, main + #36 green; #36 had merged into the 5.1 branch → PR #37 to main, merged, main CI green incl. e2e (run 50668670080).
+- 5.3 (Standard, SIMPLE presign→PUT→confirm, copy-on-confirm uploads/→hotels/): branch feature/5.3-photos rebased on main, local commits 06eef00 (MinIO compose, V9, env), 96610f4 (backend), 728f710 (race fixes), eeee15d (MinIO setup inside service for `up --wait`). Not pushed. Batch 2 spec + quality PASS.
+- MinIO official images gone → cgr.dev/chainguard/minio pinned by digest (compose + Testcontainers).
+- Batch 3 (frontend) UNCOMMITTED: spec review FAIL on 3 small items — add photos route to app.spec.ts guard/title tables; decide PHOTO_ALREADY_CONFIRMED silent-success (ask user); e2e assert progress bar visible/value. Then quality review, commit.
+- Next: Batch 4 — photos.tf (bucket, CloudFront OAC + nosniff headers policy serving hotels/* only, S3 CORS for SPA PUT, IAM Put/Get/Delete on uploads/* + hotels/*), tftest, API Helm env (S3_ENDPOINT empty, S3_*, CDN_BASE_URL), docs (devops §113, security §56, database §2, system-design API rows, e2e README, Chainguard image note). Then VERIFY (full api verify ~25 min + web coverage + e2e) → PR → CI watch.
+- Follow-ups: S3 outage → 500 on admin photo endpoints (no breaker); delete vs re-confirm race accepted.
+- Local: compose stack running (incl. MinIO). Uncommitted: Batch 3 + .logs/.
+
+### [2026-12-21] SESSION_START — resume 5.3 Batch 3 fixes (user: continue, option A)

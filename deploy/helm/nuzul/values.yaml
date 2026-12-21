@@ -118,6 +118,9 @@ web:
     WEB_OIDC_CLIENT_ID: nuzul-web
     # Relative: the SPA calls the API on its own origin (security doc §6, no CORS)
     WEB_API_BASE_URL: /api
+    # Story 5.3: photos are shown from the CDN (img-src) and uploaded straight to the S3 bucket (connect-src)
+    WEB_PHOTO_ORIGIN: https://photos.nuzul.example
+    WEB_UPLOAD_ORIGIN: https://nuzul-photos.s3.eu-west-3.amazonaws.com
 
 ingress:
   enabled: true

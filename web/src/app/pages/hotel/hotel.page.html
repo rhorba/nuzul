@@ -50,6 +50,43 @@
     }
   </header>
 
+  @if (hotel(); as h) {
+    <!-- The first photo large, the others in a strip that scrolls sideways; a photo that fails to load drops out. -->
+    <section class="gallery" [attr.aria-label]="'hotel.photos' | transloco">
+      @let shown = photos();
+      @if (shown.length === 0) {
+        <div class="no-photos">
+          <i class="pi pi-image" aria-hidden="true"></i>
+          <p>{{ 'hotel.noPhotos' | transloco }}</p>
+        </div>
+      } @else {
+        <img
+          class="cover"
+          [src]="shown[0]"
+          [alt]="'hotel.photoAlt' | transloco: { index: 1, name: h.name }"
+          fetchpriority="high"
+          decoding="async"
+          (error)="photoFailed(shown[0])"
+        />
+        @if (shown.length > 1) {
+          <ul class="strip" tabindex="0" [attr.aria-label]="'hotel.morePhotos' | transloco">
+            @for (url of shown.slice(1); track url; let i = $index) {
+              <li>
+                <img
+                  [src]="url"
+                  [alt]="'hotel.photoAlt' | transloco: { index: i + 2, name: h.name }"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="photoFailed(url)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+
   <!-- A Reserve notice is said here alone, and only here: the reload it may start does not repeat it. -->
   <p id="hotel-status" class="status" role="status" aria-live="polite">
     @if (notice(); as n) {

@@ -67,6 +67,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/admin-room-types.page').then((m) => m.AdminRoomTypesPage),
   },
   {
+    path: 'admin/hotels/:id/photos',
+    title: 'title.adminPhotos',
+    canMatch: [roleGuard('HOTEL_ADMIN')],
+    loadComponent: () => import('./pages/admin/admin-photos.page').then((m) => m.AdminPhotosPage),
+  },
+  {
     path: 'admin/hotels/:id',
     title: 'title.adminHotelEdit',
     canMatch: [roleGuard('HOTEL_ADMIN')],

@@ -172,3 +172,10 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Exists: PUT /admin/room-types/{id}/inventory and /rates (all-or-nothing, 409 INVENTORY_BELOW_RESERVED with nights, window 180 days, batch ≤ 180). Missing: any read of total/reserved/price for admins → new GET needed.
 - Track: 🟡 Standard (API read endpoint + web page, Backend + Frontend). No new env vars. No schema change expected.
 - Branch: stacked on feature/5.1-admin-hotels (PR #35 unmerged; grid links from the room types page).
+
+### [2026-12-20] [UNDERSTAND] — story 5.3 S3 presigned photos
+- Track: Standard (migration + owner-auth endpoint + infra; Backend, DBA, Security, DevOps, Frontend).
+- Binding: presign endpoint, private bucket, 5-min PUT, jpeg/png/webp ≤5 MB, CloudFront OAC, app never proxies bytes.
+- Found: MinIO missing from compose.yaml (story 0.2 gap); no photo table (next V9); S3 env vars exist; no photos bucket in Terraform.
+- New env vars proposed: APP_PHOTO_PRESIGN_TTL, APP_PHOTO_MAX_BYTES, MinIO root creds (local demo).
+- Open scope Qs to user: Terraform in 5.3? guest display? upload+delete only? search thumbnail (rec. skip).

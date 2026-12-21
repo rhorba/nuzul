@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, filter, map, throwError } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import { components } from './schema';
 import { ApiContractError } from './search.api';
@@ -9,6 +9,8 @@ type HotelResponse = components['schemas']['HotelResponse'];
 type HotelPageResponse = components['schemas']['PageResponseHotelResponse'];
 type RoomTypeResponse = components['schemas']['RoomTypeResponse'];
 type CalendarNightResponse = components['schemas']['CalendarNightResponse'];
+type PhotoResponse = components['schemas']['PhotoResponse'];
+type PhotoUploadResponse = components['schemas']['PhotoUploadResponse'];
 
 /** INACTIVE retires a hotel (there is no delete): it leaves search but stays in the admin's list. */
 export type HotelStatus = 'ACTIVE' | 'INACTIVE';
@@ -93,6 +95,33 @@ export interface NightRate {
   readonly refundable: boolean;
 }
 
+/** The image types the API accepts for a hotel photo. */
+export const PHOTO_CONTENT_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+/** The API's largest photo upload, in bytes (5 MB: app.photo.max-bytes). */
+export const PHOTO_MAX_BYTES = 5_242_880;
+/** Photos a hotel holds at most (app.photo.max-per-hotel). */
+export const PHOTO_MAX_PER_HOTEL = 30;
+
+/**
+ * Where and how the browser uploads one photo: a presigned PUT to `url` (another origin: S3, MinIO locally) with
+ * exactly `headers`, before `expiresAt`. `key` names the upload when it is confirmed.
+ */
+export interface PhotoUpload {
+  readonly key: string;
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly expiresAt: string;
+}
+
+/** One photo of a hotel, as the admin sees it. url is its public address (the CDN). */
+export interface AdminPhoto {
+  readonly id: string;
+  readonly url: string;
+  readonly contentType: string;
+  readonly sizeBytes: number;
+  readonly createdAt: string;
+}
+
 /**
  * The server refused the input (400 VALIDATION_FAILED). fieldErrors: the first message for each field named in the
  * problem's `errors` ("field: message"); generalErrors: entries naming no field, else the problem detail.
@@ -131,6 +160,18 @@ export class AdminConflictError extends Error {
     readonly nights: readonly string[],
   ) {
     super('Conflict');
+  }
+}
+
+/**
+ * 422: the request was understood but cannot be carried out in the current state. code is the problem's code
+ * (PHOTO_NOT_UPLOADED: nothing at the key yet; PHOTO_UPLOAD_MISMATCH: what was uploaded is not what was presigned).
+ */
+export class AdminUnprocessableError extends Error {
+  override readonly name = 'AdminUnprocessableError';
+
+  constructor(readonly code: string | null) {
+    super('Unprocessable');
   }
 }
 
@@ -215,11 +256,43 @@ export function toCalendarNight(response: CalendarNightResponse): CalendarNight 
   };
 }
 
+export function toAdminPhoto(response: PhotoResponse): AdminPhoto {
+  const where = 'admin photo';
+  return {
+    id: requireString(response.id, 'id', where),
+    url: requireString(response.url, 'url', where),
+    contentType: requireString(response.contentType, 'contentType', where),
+    sizeBytes: requireNumber(response.sizeBytes, 'sizeBytes', where),
+    createdAt: requireString(response.createdAt, 'createdAt', where),
+  };
+}
+
+export function toPhotoUpload(response: PhotoUploadResponse): PhotoUpload {
+  const where = 'photo upload';
+  if (response.method !== 'PUT') {
+    throw new ApiContractError(`${where}: "method" is not PUT`);
+  }
+  const headers = response.headers;
+  if (!headers || typeof headers !== 'object' || Object.values(headers).some((v) => typeof v !== 'string')) {
+    throw new ApiContractError(`${where}: "headers" missing`);
+  }
+  return {
+    key: requireString(response.key, 'key', where),
+    url: requireString(response.url, 'url', where),
+    headers: { ...headers },
+    expiresAt: requireString(response.expiresAt, 'expiresAt', where),
+  };
+}
+
+function problemCode(body: unknown): string | null {
+  const problem = body && typeof body === 'object' ? (body as { code?: unknown }) : {};
+  return typeof problem.code === 'string' && problem.code !== '' ? problem.code : null;
+}
+
 function toConflictError(body: unknown): AdminConflictError {
-  const problem = body && typeof body === 'object' ? (body as { code?: unknown; nights?: unknown }) : {};
-  const code = typeof problem.code === 'string' && problem.code !== '' ? problem.code : null;
+  const problem = body && typeof body === 'object' ? (body as { nights?: unknown }) : {};
   const nights = Array.isArray(problem.nights) ? problem.nights.filter((n) => typeof n === 'string') : [];
-  return new AdminConflictError(code, nights);
+  return new AdminConflictError(problemCode(body), nights);
 }
 
 function toValidationError(body: unknown): AdminValidationError {
@@ -243,7 +316,8 @@ function toValidationError(body: unknown): AdminValidationError {
 }
 
 /**
- * 400 → AdminValidationError, 404 → AdminNotFoundError, 409 → AdminConflictError; anything else is returned as is.
+ * 400 → AdminValidationError, 404 → AdminNotFoundError, 409 → AdminConflictError, 422 → AdminUnprocessableError;
+ * anything else is returned as is.
  */
 export function toAdminError(error: unknown): unknown {
   if (error instanceof HttpErrorResponse) {
@@ -255,6 +329,9 @@ export function toAdminError(error: unknown): unknown {
     }
     if (error.status === 409) {
       return toConflictError(error.error);
+    }
+    if (error.status === 422) {
+      return new AdminUnprocessableError(problemCode(error.error));
     }
   }
   return error;
@@ -275,7 +352,8 @@ function definedOnly<T extends object>(input: T): T {
 /**
  * A hotel admin's own hotels, their room types and each room type's calendar (HOTEL_ADMIN token, attached by the auth
  * interceptor). Calls error with AdminValidationError on a 400, AdminNotFoundError on a 404, AdminConflictError on a
- * 409, ApiContractError on a malformed success and the HttpErrorResponse otherwise.
+ * 409, AdminUnprocessableError on a 422, ApiContractError on a malformed success and the HttpErrorResponse otherwise.
+ * The photo upload itself (uploadPhoto) goes to S3, not the API: its errors are passed on as they are.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -290,6 +368,11 @@ export class AdminApi {
   private roomTypesUrl(hotelId: string, id?: string): string {
     const root = `${this.hotelsUrl(hotelId)}/room-types`;
     return id === undefined ? root : `${root}/${encodeURIComponent(id)}`;
+  }
+
+  private photosUrl(hotelId: string, part?: string): string {
+    const root = `${this.hotelsUrl(hotelId)}/photos`;
+    return part === undefined ? root : `${root}/${encodeURIComponent(part)}`;
   }
 
   private roomTypeUrl(roomTypeId: string, part: 'calendar' | 'inventory' | 'rates'): string {
@@ -361,5 +444,65 @@ export class AdminApi {
   setRates(roomTypeId: string, rates: readonly NightRate[]): Observable<void> {
     const body = rates as components['schemas']['RateNightRequest'][];
     return settle(this.http.put<null>(this.roomTypeUrl(roomTypeId, 'rates'), body), () => undefined);
+  }
+
+  /** Where to upload one photo. A full hotel errors with AdminConflictError PHOTO_LIMIT_REACHED. */
+  presignPhoto(hotelId: string, contentType: string, sizeBytes: number): Observable<PhotoUpload> {
+    const body: components['schemas']['PresignPhotoRequest'] = { contentType, sizeBytes };
+    return settle(this.http.post<PhotoUploadResponse>(this.photosUrl(hotelId, 'presign'), body), toPhotoUpload);
+  }
+
+  /**
+   * PUTs the file to the presigned URL with its signed headers, emitting the share sent so far (0 to 100), then
+   * completing once S3 answered 2xx. Content-Length is left to the browser, which sets it from the body and refuses it
+   * from scripts. The URL is not the API's, so the auth interceptor sends no token with it.
+   */
+  uploadPhoto(upload: PhotoUpload, file: Blob): Observable<number> {
+    const headers = Object.fromEntries(
+      Object.entries(upload.headers).filter(([name]) => name.toLowerCase() !== 'content-length'),
+    );
+    return this.http
+      .put(upload.url, file, {
+        headers,
+        observe: 'events',
+        reportUploadProgress: true,
+        responseType: 'text',
+      })
+      .pipe(
+        filter(
+          (event) =>
+            event.type === HttpEventType.Sent ||
+            event.type === HttpEventType.UploadProgress ||
+            event.type === HttpEventType.Response,
+        ),
+        map((event) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            const total = event.total ?? file.size;
+            return total > 0 ? Math.min(100, Math.round((event.loaded / total) * 100)) : 0;
+          }
+          return event.type === HttpEventType.Response ? 100 : 0;
+        }),
+      );
+  }
+
+  /** Makes an uploaded file one of the hotel's photos. */
+  confirmPhoto(hotelId: string, key: string): Observable<AdminPhoto> {
+    const body: components['schemas']['ConfirmPhotoRequest'] = { key };
+    return settle(this.http.post<PhotoResponse>(this.photosUrl(hotelId), body), toAdminPhoto);
+  }
+
+  /** Every photo of the hotel, oldest first. */
+  listPhotos(hotelId: string): Observable<readonly AdminPhoto[]> {
+    return settle(this.http.get<PhotoResponse[]>(this.photosUrl(hotelId)), (response) => {
+      if (!Array.isArray(response)) {
+        throw new ApiContractError('admin photos: not a list');
+      }
+      return response.map(toAdminPhoto);
+    });
+  }
+
+  /** A photo already gone errors with AdminNotFoundError (as does an unknown hotel). */
+  deletePhoto(hotelId: string, photoId: string): Observable<void> {
+    return settle(this.http.delete<null>(this.photosUrl(hotelId, photoId)), () => undefined);
   }
 }

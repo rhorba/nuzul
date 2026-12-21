@@ -1,0 +1,241 @@
+<div class="admin-photos-page">
+  @let s = state();
+  <div class="page-header">
+    <a class="back" routerLink="/admin/hotels">
+      <span class="pi pi-arrow-left" aria-hidden="true"></span>
+      {{ 'admin.photos.back' | transloco }}
+    </a>
+    <h1>
+      @switch (s.status) {
+        @case ('ready') {
+          {{ 'admin.photos.headingOf' | transloco: { name: s.hotel.name } }}
+        }
+        @case ('notFound') {
+          {{ 'admin.photos.notFound' | transloco }}
+        }
+        @default {
+          {{ 'admin.photos.heading' | transloco }}
+        }
+      }
+    </h1>
+  </div>
+
+  <!-- The page's one status: loads, failures, photos added or deleted. The visible notices carry no live role. -->
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @let st = status();
+    @if (st) {
+      <!-- A new node per message: the same words twice are read out twice -->
+      @for (a of [st]; track a.seq ?? 0) {
+        <span>{{ a.key | transloco: a.params }}</span>
+      }
+    }
+  </p>
+
+  @switch (s.status) {
+    @case ('loading') {
+      <ul class="photo-grid photos-skeleton" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <li><p-skeleton height="100%" /></li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <div class="state">
+        <p class="notice">{{ 'admin.photos.unavailable' | transloco }}</p>
+        <p-button
+          type="button"
+          class="retry"
+          [label]="'admin.photos.retry' | transloco"
+          icon="pi pi-refresh"
+          (onClick)="retry()"
+        />
+      </div>
+    }
+    @case ('notFound') {
+      <div class="state">
+        <p>{{ 'admin.photos.notFoundBody' | transloco }}</p>
+        <a class="back-to-hotels" routerLink="/admin/hotels">{{ 'admin.photos.backToHotels' | transloco }}</a>
+      </div>
+    }
+    @case ('ready') {
+      <p class="counter">{{ 'admin.photos.counter' | transloco: { count: s.photos.length, max: maxPhotos } }}</p>
+
+      <!-- Drop files anywhere on it; the button opens the file picker (keyboard and touch). -->
+      <div
+        class="drop-zone"
+        [class.over]="dragOver()"
+        [class.disabled]="full()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <span class="pi pi-images" aria-hidden="true"></span>
+        @if (full()) {
+          <p class="full" id="photo-full">{{ 'admin.photos.full' | transloco: { max: maxPhotos } }}</p>
+        } @else {
+          <p>{{ 'admin.photos.drop' | transloco }}</p>
+        }
+        <input
+          #picker
+          id="photo-files"
+          class="visually-hidden"
+          type="file"
+          multiple
+          tabindex="-1"
+          aria-hidden="true"
+          [accept]="accept"
+          [disabled]="full()"
+          (change)="onPick($event)"
+        />
+        <button
+          pButton
+          type="button"
+          class="choose-files"
+          [disabled]="full()"
+          [attr.aria-describedby]="full() ? 'photo-full' : 'photo-hint'"
+          (click)="picker.click()"
+        >
+          <span pButtonIcon class="pi pi-upload" aria-hidden="true"></span>
+          <span pButtonLabel>{{ 'admin.photos.choose' | transloco }}</span>
+        </button>
+        <p class="hint" id="photo-hint">{{ 'admin.photos.hint' | transloco: { max: maxMegabytes } }}</p>
+      </div>
+
+      @if (uploads().length > 0) {
+        <ul class="uploads" [attr.aria-label]="'admin.photos.uploads' | transloco">
+          @for (item of uploads(); track item.id) {
+            <li class="upload" [class]="item.status">
+              <span class="file-name">{{ item.file.name }}</span>
+              @switch (item.status) {
+                @case ('rejected') {
+                  <span class="upload-error">{{
+                    'admin.photos.rejected.' + item.reason | transloco: { max: maxPhotos, mb: maxMegabytes }
+                  }}</span>
+                }
+                @case ('failed') {
+                  <span class="upload-error">{{
+                    'admin.photos.failed.' + item.reason | transloco: { max: maxPhotos }
+                  }}</span>
+                  <span class="upload-actions">
+                    <button
+                      pButton
+                      type="button"
+                      class="retry-upload"
+                      severity="secondary"
+                      [text]="true"
+                      [attr.aria-label]="'admin.photos.retryUploadLabel' | transloco: { name: item.file.name }"
+                      (click)="retryUpload(item)"
+                    >
+                      <span pButtonLabel>{{ 'admin.photos.retryUpload' | transloco }}</span>
+                    </button>
+                    <button
+                      pButton
+                      type="button"
+                      class="dismiss"
+                      severity="secondary"
+                      [text]="true"
+                      [attr.aria-label]="'admin.photos.dismissLabel' | transloco: { name: item.file.name }"
+                      (click)="dismiss(item)"
+                    >
+                      <span pButtonLabel>{{ 'admin.photos.dismiss' | transloco }}</span>
+                    </button>
+                  </span>
+                }
+                @case ('queued') {
+                  <span class="upload-state">{{ 'admin.photos.queued' | transloco }}</span>
+                }
+                @case ('confirming') {
+                  <p-progressbar
+                    [value]="100"
+                    [showValue]="false"
+                    [attr.aria-label]="'admin.photos.progressLabel' | transloco: { name: item.file.name }"
+                  />
+                  <span class="upload-state">{{ 'admin.photos.confirming' | transloco }}</span>
+                }
+                @case ('uploading') {
+                  <p-progressbar
+                    [value]="item.progress"
+                    [attr.aria-label]="'admin.photos.progressLabel' | transloco: { name: item.file.name }"
+                  />
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (s.photos.length === 0) {
+        <p class="empty">{{ 'admin.photos.empty' | transloco }}</p>
+      } @else {
+        <ul class="photo-grid" [attr.aria-label]="'admin.photos.gridLabel' | transloco">
+          @for (photo of s.photos; track photo.id; let i = $index) {
+            <li class="photo">
+              <img
+                [src]="photo.url"
+                [alt]="'admin.photos.alt' | transloco: { index: i + 1, name: s.hotel.name }"
+                loading="lazy"
+                decoding="async"
+              />
+              <button
+                pButton
+                type="button"
+                class="delete"
+                severity="danger"
+                [text]="true"
+                [disabled]="deleting()"
+                [attr.aria-label]="'admin.photos.deleteLabel' | transloco: { index: i + 1 }"
+                (click)="askDelete(photo, i + 1, $event)"
+              >
+                <span pButtonIcon class="pi pi-trash" aria-hidden="true"></span>
+                <span pButtonLabel>{{ 'admin.photos.delete' | transloco }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  <p-dialog
+    [visible]="confirming() !== null"
+    (visibleChange)="$event ? null : cancelDelete()"
+    (onHide)="dialogClosed()"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="!deleting()"
+    [header]="'admin.photos.confirm.heading' | transloco"
+    [closeAriaLabel]="'admin.photos.confirm.close' | transloco"
+    styleClass="delete-photo-dialog"
+    [style]="{ width: '28rem', maxWidth: '95vw' }"
+  >
+    @if (confirming(); as c) {
+      <p class="confirm-body">{{ 'admin.photos.confirm.body' | transloco: { index: c.index } }}</p>
+      <div class="confirm-errors" aria-live="polite">
+        @if (deleteFailed()) {
+          <p-message severity="error">{{ 'admin.photos.confirm.failed' | transloco }}</p-message>
+        }
+      </div>
+      <div class="form-actions">
+        <p-button
+          type="button"
+          class="keep"
+          severity="secondary"
+          [text]="true"
+          [disabled]="deleting()"
+          [label]="'admin.photos.confirm.keep' | transloco"
+          (onClick)="cancelDelete()"
+        />
+        <p-button
+          type="button"
+          class="confirm-delete"
+          severity="danger"
+          [label]="(deleting() ? 'admin.photos.confirm.deleting' : 'admin.photos.confirm.delete') | transloco"
+          [loading]="deleting()"
+          [disabled]="deleting()"
+          (onClick)="confirmDelete()"
+        />
+      </div>
+    }
+  </p-dialog>
+</div>

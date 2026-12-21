@@ -357,3 +357,8 @@
 - Coverage: api lines 98.39% / branches 93.21% (JaCoCo unit + IT); web lines 99.77% / branches 97.12%.
 - Security: pass — npm audit --omit=dev 0 vulns; new GET is HOTEL_ADMIN + owner-scoped (404 other admin, IT-covered), ownership checked before any read; SQL bound params only; no innerHTML/bypassSecurityTrust/token storage in new web code; no new env vars or secrets.
 - Status: pass
+
+### [2026-12-20] [BLOCKER] — 5.3 B1: MinIO images no longer public
+- minio/minio, minio/mc (Docker Hub) and quay.io/minio/* refuse pulls (denied/auth required); MinIO stopped publishing community images in late 2025. Same image backs Testcontainers MinIOContainer.
+- Pullable: cgr.dev/chainguard/minio + minio-client (free tier: :latest only, pin by digest), localstack, rustfs, seaweedfs.
+- Raised to user with options A/B/C.
