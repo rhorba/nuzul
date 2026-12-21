@@ -69,3 +69,13 @@ variable "create_github_oidc_provider" {
   type        = bool
   default     = true
 }
+
+variable "web_origins" {
+  description = "Origins of the SPA (scheme://host[:port], no path) allowed to PUT photos straight to the bucket (S3 CORS)."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.web_origins) > 0 && alltrue([for o in var.web_origins : can(regex("^https://[a-z0-9.-]+(:[0-9]{1,5})?$", o))])
+    error_message = "web_origins must list at least one https origin, without a path or a wildcard."
+  }
+}

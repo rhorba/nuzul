@@ -1146,3 +1146,17 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
   - L: each live-region message is a new node (@for track seq), so a repeat is read out.
   - L: the hotel cover is eager with fetchpriority=high.
 - Checks: web 881/881 tests pass, coverage 99.76% lines, lint clean, e2e tsc OK. The e2e run is deferred to VERIFY (Docker down).
+
+### [2026-12-21 11:20] [EXECUTE] — 5.3 Batch 4: photo infrastructure, Helm, docs
+- infra/terraform/aws/photos.tf:
+  - Bucket nuzul-photos-<suffix>: private, TLS-only, versioned, SSE-S3. Lifecycle: uploads/ 1 day, deleted versions under hotels/ 7 days, abort multipart.
+  - CORS: PUT from var.web_origins only.
+  - CloudFront with OAC; the bucket policy lets only this distribution read hotels/*. Headers policy: nosniff, DENY framing, HSTS with preload.
+  - IAM user nuzul-photos-api: Put/Get/Delete on uploads/* and hotels/*, plus ListBucket for 404s. The plan role can read the photo and CloudFront configuration.
+- Outputs feed Helm: API S3_BUCKET, S3_REGION, S3_ENDPOINT "", CDN_BASE_URL; secretEnv AWS keys from nuzul-photos-s3; placeholder for the web upload origin.
+- Docs: devops (as built, Chainguard MinIO note), security, database (V9), system-design (four photo endpoints), deploy README (Secret), e2e README.
+- Checks:
+  - terraform fmt, validate and test: 14/14 pass (6 new photo runs).
+  - Checkov 3.4.11: 132 passed, 0 failed, 22 skipped, each with a reason. The first scan's CKV_AWS_259 was fixed with HSTS preload.
+  - helm lint --strict passes for both value sets.
+  - tflint is not installed locally; CI runs it.

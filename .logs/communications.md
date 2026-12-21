@@ -179,3 +179,8 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Found: MinIO missing from compose.yaml (story 0.2 gap); no photo table (next V9); S3 env vars exist; no photos bucket in Terraform.
 - New env vars proposed: APP_PHOTO_PRESIGN_TTL, APP_PHOTO_MAX_BYTES, MinIO root creds (local demo).
 - Open scope Qs to user: Terraform in 5.3? guest display? upload+delete only? search thumbnail (rec. skip).
+
+### [2026-12-21 10:20] HANDOFF — Orchestrator → DevOps/DevSecOps (5.3 Batch 4)
+- Context: Batches 1–3 committed (MinIO compose, backend presign/confirm, web page + CSP).
+- Need: photos.tf (bucket, CloudFront OAC hotels/* only + nosniff, CORS, IAM), tftest, Helm API env, docs.
+- Constraints: existing aws root style; S3_ENDPOINT empty in prod; reference cloud-security.md loaded.

@@ -63,6 +63,12 @@ api:
     APP_TIME_ZONE: Africa/Casablanca
     # Demo seeding stays off in any cluster (more than one replica would race; see the 6.1 seeder carry)
     APP_SEED_ENABLED: "false"
+    # Story 5.3: the photo bucket and its CDN, from infra/terraform/aws outputs (photos_bucket, photos_cdn_base_url).
+    # S3_ENDPOINT empty: real AWS, virtual-hosted URLs (the presigned PUT host is WEB_UPLOAD_ORIGIN below).
+    S3_BUCKET: nuzul-photos-example
+    S3_REGION: eu-west-3
+    S3_ENDPOINT: ""
+    CDN_BASE_URL: https://photos.nuzul.example
   # Secret settings, by reference only. optional: the pod starts without that Secret (the app default applies).
   secretEnv:
     - name: DB_USER
@@ -82,6 +88,14 @@ api:
       secret: nuzul-smtp
       key: password
       optional: true
+    # Access key of the IAM user nuzul-photos-api (Terraform output photos_api_user), created outside Terraform.
+    # Not optional: without it the app's defaults are compose's MinIO keys, and every photo call would fail.
+    - name: AWS_ACCESS_KEY_ID
+      secret: nuzul-photos-s3
+      key: access-key-id
+    - name: AWS_SECRET_ACCESS_KEY
+      secret: nuzul-photos-s3
+      key: secret-access-key
   probes:
     # Flyway migrations and context start: up to 5 minutes before liveness takes over
     startup:
@@ -120,7 +134,7 @@ web:
     WEB_API_BASE_URL: /api
     # Story 5.3: photos are shown from the CDN (img-src) and uploaded straight to the S3 bucket (connect-src)
     WEB_PHOTO_ORIGIN: https://photos.nuzul.example
-    WEB_UPLOAD_ORIGIN: https://nuzul-photos.s3.eu-west-3.amazonaws.com
+    WEB_UPLOAD_ORIGIN: https://nuzul-photos-example.s3.eu-west-3.amazonaws.com
 
 ingress:
   enabled: true

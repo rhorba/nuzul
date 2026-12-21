@@ -63,7 +63,14 @@ Alertmanager has no receiver yet: alerts show in Grafana and the Alertmanager UI
     --from-literal=username=keycloak --from-literal=password="$(openssl rand -base64 24)"
   kubectl -n nuzul create secret generic nuzul-smtp \
     --from-literal=username=... --from-literal=password=...   # optional until mail is sent
+  # Story 5.3: key of the IAM user nuzul-photos-api (infra/terraform/aws output photos_api_user)
+  aws iam create-access-key --user-name nuzul-photos-api   # copy AccessKeyId and SecretAccessKey below
+  kubectl -n nuzul create secret generic nuzul-photos-s3 \
+    --from-literal=access-key-id=... --from-literal=secret-access-key=...
   ```
+  Then set `S3_BUCKET`, `CDN_BASE_URL` (API) and `WEB_PHOTO_ORIGIN`, `WEB_UPLOAD_ORIGIN` (web) in
+  `helm/nuzul/values-prod.yaml` from the Terraform outputs `photos_bucket`, `photos_cdn_base_url` and
+  `photos_upload_origin`.
   The operators create the rest: `nuzul-pg-app` (CloudNativePG) and `nuzul-es-elastic-user` (ECK).
 - **Production realm**: `keycloak/realm-nuzul.json` is the local realm (demo users, localhost URIs). Import a
   production realm (KeycloakRealmImport, or the admin console) with the prod SPA origin in the `nuzul-web` client's

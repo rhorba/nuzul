@@ -262,3 +262,10 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 ### [2026-12-21 09:30] [DECISION] — 5.3: 409 PHOTO_ALREADY_CONFIRMED is a silent success
 - Choice: A. The admin photos page drops the upload row and re-reads the list, with no error toast (the photo is live).
 - Already implemented in admin-photos.page.ts and covered by two specs; this records the user's sign-off.
+
+### [2026-12-21 10:25] [DECISION] — 5.3 Batch 4 infra choices (DevOps, within the approved SIMPLE option)
+- SSE-S3, not KMS: hotels/* is public through the CDN anyway; KMS would need grants for CloudFront and presigned PUTs.
+- "hotels/* only" is enforced by the bucket policy (GetObject on hotels/* for this distribution's SourceArn), with one default cache behaviour.
+- The API user gets s3:ListBucket so a missing upload is 404 (PHOTO_NOT_UPLOADED), not 403; it lists names only.
+- The planned move to IA after 90 days was dropped (YAGNI: objects under 128 KB, CDN misses would pay retrieval). No WAF, logging or custom cert yet (checkov skips carry the reasons).
+- New required variable web_origins (https only, no wildcard) feeds S3 CORS.

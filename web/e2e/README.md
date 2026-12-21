@@ -1,7 +1,8 @@
 # Browser E2E tests (Playwright)
 
 The specs drive Chromium through the real stack: the production web image (nginx), the API, Keycloak, Postgres,
-Kafka, Elasticsearch and Mailpit. They are not part of `ng test` (Vitest runs `src/**/*.spec.ts` only); spec files
+Kafka, Elasticsearch, Mailpit and MinIO (S3 for hotel photos, `photos.e2e.ts`: the browser PUTs straight to
+http://localhost:9000, which the web image's CSP allows through `WEB_PHOTO_ORIGIN`/`WEB_UPLOAD_ORIGIN`). They are not part of `ng test` (Vitest runs `src/**/*.spec.ts` only); spec files
 here end in `.e2e.ts`.
 
 ## Run locally
