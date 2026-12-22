@@ -362,3 +362,8 @@
 - Tests: kubeconform -strict redis.yaml 4/4 valid; ci.yml parses; Trivy config with --helm-kube-version 1.31.0: chart now scanned (6 templates), 0 HIGH/CRITICAL. No app code changed.
 - Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
 - Status: pass
+
+### [2026-12-22 14:24] [VERIFY] — Hdra observability (Alloy tails namespace hdra)
+- Tests: alloy validate OK (v1.22.0), helm lint + kubeconform 0 invalid (14 + 17 + 25), promtool check + test rules OK
+- Security: pass (one more namespace read for logs; the Alloy chart's cluster role already covers it; no new port or secret)
+- Status: pass
