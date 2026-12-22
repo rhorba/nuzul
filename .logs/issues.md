@@ -372,3 +372,10 @@
 - Tests: kubeconform -strict redis.yaml 4/4 valid; ci.yml parses; Trivy config with --helm-kube-version 1.31.0: chart now scanned (6 templates), 0 HIGH/CRITICAL. No app code changed.
 - Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
 - Status: pass
+
+### [2026-12-22 16:00] [VERIFY] — story 5.3 hotel photos
+- Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; web unit 881/881; e2e full suite 11/11 (incl. photos.e2e.ts, first run); web lint clean. Terraform test 14/14, Checkov 0 failed, helm lint OK (2026-12-21, unchanged since). tflint runs in CI only.
+- Coverage: api lines 98.52% / branches 93.27% (JaCoCo unit + IT); web lines 99.76% / branches 96.86%.
+- Security: pass — npm audit --omit=dev 0 vulns; no secret patterns, innerHTML or bypassSecurityTrust in the diff.
+- Note: e2e web image was built from the committed tree (git archive), not the working folder. The 2026-12-21 errors were Docker memory; none recurred.
+- Status: pass
