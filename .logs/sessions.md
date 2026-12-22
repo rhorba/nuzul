@@ -317,3 +317,7 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 
 ### [2026-12-22 13:50] SESSION_START — resume 5.3 VERIFY (user: continue)
 - The repo was found split between the OneDrive Desktop and C:\Users\moham\Desktop (interrupted folder move). Merged without overwriting, worktree link repaired, fsck clean, 790/790 tracked files. Backup: C:\Users\moham\nuzul-backup. Old folder left untouched.
+
+### [2026-12-22 17:35] SESSION_END — story 5.3 verified and shipped to PR #39
+- Done: repo recovered after the interrupted OneDrive move; api 671 + 421, web 881, e2e 11/11; Tomcat 11.0.29 for CVE-2026-118028; CI green.
+- Next: user merges PR #39, then check the main-only e2e job (first e2e run with Tomcat 11.0.29). Keep C:\Users\moham\nuzul-backup and the old OneDrive Desktop folder until the user confirms everything is there.
