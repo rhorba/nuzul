@@ -1160,3 +1160,14 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
   - Checkov 3.4.11: 132 passed, 0 failed, 22 skipped, each with a reason. The first scan's CKV_AWS_259 was fixed with HSTS preload.
   - helm lint --strict passes for both value sets.
   - tflint is not installed locally; CI runs it.
+### [2026-12-20 21:40] [PLAN] — Hdra shared infra
+- 1) redis.yaml NetworkPolicy peer for hdra API pods 2) README "Shared with Hdra" 3) CI: TRIVY_HELM_KUBE_VERSION so Trivy scans the chart at all. Approved as part of Hdra 6.1 plan.
+
+### [2026-12-20 21:45] [EXECUTE] — Hdra shared infra
+- redis.yaml peer added; README section; CI Trivy env (Trivy's helm defaulted to k8s 1.20, failed kubeVersion >=1.29 and skipped the chart with only a log line).
+
+### [2026-12-20 21:55] [SHIP] — Hdra shared infra
+- Summary: feature/hdra-shared-infra (600dbee) pushed, PR opened; owner merges.
+- Status: complete
+
+### [2026-12-20 22:10] [CI] — feature/hdra-shared-infra PR #38: green (6/6, e2e skipped off main); Trivy now lists helm/nuzul/templates

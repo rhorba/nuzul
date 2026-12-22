@@ -184,3 +184,5 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Context: Batches 1–3 committed (MinIO compose, backend presign/confirm, web page + CSP).
 - Need: photos.tf (bucket, CloudFront OAC hotels/* only + nosniff, CORS, IAM), tftest, Helm API env, docs.
 - Constraints: existing aws root style; S3_ENDPOINT empty in prod; reference cloud-security.md loaded.
+### [2026-12-20 21:40] [UNDERSTAND] — Hdra shared infra (from Hdra story 6.1)
+- Hdra's chart (approved in Hdra's 6.1 plan) uses Nuzul's Redis (DB 1), Kafka and Keycloak. Track: Standard (cross-repo infra). Only Redis's NetworkPolicy blocks it.

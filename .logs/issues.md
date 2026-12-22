@@ -368,3 +368,7 @@
 - Web: 881/881 pass, 99.76% lines; terraform test 14/14; Checkov 0 failed; helm lint OK; npm audit 0 vulns.
 - Security: pass (diff grep clean, npm audit 0)
 - Status: fail — local Docker cannot hold the Testcontainers suite under current memory; e2e not run
+### [2026-12-20 21:50] [VERIFY] — Hdra shared infra (Redis NetworkPolicy, README, CI Trivy helm version)
+- Tests: kubeconform -strict redis.yaml 4/4 valid; ci.yml parses; Trivy config with --helm-kube-version 1.31.0: chart now scanned (6 templates), 0 HIGH/CRITICAL. No app code changed.
+- Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
+- Status: pass

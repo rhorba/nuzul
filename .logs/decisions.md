@@ -269,3 +269,5 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - The API user gets s3:ListBucket so a missing upload is 404 (PHOTO_NOT_UPLOADED), not 403; it lists names only.
 - The planned move to IA after 90 days was dropped (YAGNI: objects under 128 KB, CDN misses would pay retrieval). No WAF, logging or custom cert yet (checkov skips carry the reasons).
 - New required variable web_origins (https only, no wildcard) feeds S3 CORS.
+### [2026-12-20 21:40] [BRAINSTORM] — Admitting Hdra to the shared platform
+- Picked (owner, Hdra 6.1 "do the recommended"): keep Redis passwordless, add one NetworkPolicy peer (namespace hdra AND its api pods); hdra realm imported by hand like nuzul's, no KeycloakRealmImport. Rejected: Redis ACL users (needs password rollout in Nuzul too).

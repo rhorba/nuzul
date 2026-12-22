@@ -114,6 +114,15 @@ spec:
             matchLabels:
               app.kubernetes.io/name: api
               app.kubernetes.io/instance: nuzul
+        # Hdra (../hdra/deploy) shares this Redis on its own DB index; only its API pods, in its namespace. Redis has
+        # no password, so this policy is the whole access control (Hdra security doc, accepted gap).
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hdra
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+              app.kubernetes.io/instance: hdra
       ports:
         - port: redis
           protocol: TCP

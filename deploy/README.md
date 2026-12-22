@@ -78,6 +78,14 @@ Alertmanager has no receiver yet: alerts show in Grafana and the Alertmanager UI
 - **Images**: `ghcr.io/rhorba/nuzul-{api,web,postgres}` are public, amd64 + arm64; no pull secret is needed.
 - **After the first deploy**: `POST /api/v1/admin/search/reindex` (devops doc, "Post-deploy steps").
 
+## Shared with Hdra
+
+Hdra (`../hdra/deploy`, namespace `hdra`) runs on the same node and uses this platform rather than its own:
+Redis on DB index 1 (`platform/redis.yaml` admits the `hdra` API pods; Redis has no password, so that NetworkPolicy
+is the only gate), Kafka on its own topic `hdra.chat.messages` (the plain listener is open in-cluster), and Keycloak
+through its public URL, with a realm `hdra` imported by hand like the production `nuzul` realm. Sync this repository's
+platform before Hdra's. Deleting or renaming these objects breaks Hdra too.
+
 ## Checks
 
 ```sh
