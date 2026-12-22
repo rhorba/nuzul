@@ -379,3 +379,10 @@
 - Security: pass — npm audit --omit=dev 0 vulns; no secret patterns, innerHTML or bypassSecurityTrust in the diff.
 - Note: e2e web image was built from the committed tree (git archive), not the working folder. The 2026-12-21 errors were Docker memory; none recurred.
 - Status: pass
+
+### [2026-12-22 17:20] [VERIFY] — Tomcat 11.0.29 for CVE-2026-118028 (PR #39)
+- CI on PR #39: api, web, deploy, terraform (incl. tflint) green; images job red: Trivy CRITICAL CVE-2026-118028 in tomcat-embed-core 11.0.27 (managed by Spring Boot 4.1.2). RewriteValve is not used in our code.
+- Fix: tomcat.version=11.0.29 in api/pom.xml; remove once Boot manages 11.0.29 or later.
+- Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; packaged jar contains 11.0.29. e2e not rerun after this bump (CI runs it on main).
+- Security: the image scan runs in CI on push.
+- Status: pass
