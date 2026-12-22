@@ -308,3 +308,12 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 - Local: compose stack running (incl. MinIO). Uncommitted: Batch 3 + .logs/.
 
 ### [2026-12-21] SESSION_START — resume 5.3 Batch 3 fixes (user: continue, option A)
+
+### [2026-12-21 15:40] SESSION_END — story 5.3 photos, stopped in VERIFY
+- Done: Batches 1-4 committed on feature/5.3-photos (06eef00..c65fa3e), NOT pushed. Web, Terraform, Checkov, Helm, audit all green. JaCoCo (partial run) 98.51% lines / 93.31% branches — not logged as gate coverage since the run errored.
+- Blocked: local `mvnw verify` errors from Docker (502 / ES container dying) under memory pressure; e2e (photos.e2e.ts) not run. Dev compose stack stopped.
+- Next: free memory or raise Docker Desktop memory, re-run `cd api && ./mvnw verify` alone, then `web/e2e/stack-up.sh` + `npm run e2e`; log VERIFY pass + coverage; push, open PR, watch CI (tflint runs there).
+- Update 2026-12-21: created ~/.wslconfig (memory=10GB, swap=8GB); Docker now 9.7 GB. A 4th verify run was started then stopped at user request — steps 2-4 above deferred to next session.
+
+### [2026-12-22 13:50] SESSION_START — resume 5.3 VERIFY (user: continue)
+- The repo was found split between the OneDrive Desktop and C:\Users\moham\Desktop (interrupted folder move). Merged without overwriting, worktree link repaired, fsck clean, 790/790 tracked files. Backup: C:\Users\moham\nuzul-backup. Old folder left untouched.

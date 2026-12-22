@@ -362,3 +362,9 @@
 - minio/minio, minio/mc (Docker Hub) and quay.io/minio/* refuse pulls (denied/auth required); MinIO stopped publishing community images in late 2025. Same image backs Testcontainers MinIOContainer.
 - Pullable: cgr.dev/chainguard/minio + minio-client (free tier: :latest only, pin by digest), localstack, rustfs, seaweedfs.
 - Raised to user with options A/B/C.
+
+### [2026-12-21 15:40] [VERIFY] — story 5.3 full API verify (local)
+- Tests: 421 run / 0 failures / 67 errors (all environment: Docker 502 on Testcontainers start, Elasticsearch container connection refused mid-run; classes Search*, HotelSearch*, ReindexIT, ConfirmIT, ActiveHoldCapIT — none touch photos). Earlier run: 14 errors, same Docker 502 cause. A third run was killed for low system memory.
+- Web: 881/881 pass, 99.76% lines; terraform test 14/14; Checkov 0 failed; helm lint OK; npm audit 0 vulns.
+- Security: pass (diff grep clean, npm audit 0)
+- Status: fail — local Docker cannot hold the Testcontainers suite under current memory; e2e not run
