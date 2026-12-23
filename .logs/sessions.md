@@ -321,3 +321,7 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 ### [2026-12-22 17:35] SESSION_END — story 5.3 verified and shipped to PR #39
 - Done: repo recovered after the interrupted OneDrive move; api 671 + 421, web 881, e2e 11/11; Tomcat 11.0.29 for CVE-2026-118028; CI green.
 - Next: user merges PR #39, then check the main-only e2e job (first e2e run with Tomcat 11.0.29). Keep C:\Users\moham\nuzul-backup and the old OneDrive Desktop folder until the user confirms everything is there.
+
+### [2026-12-23 21:12] SESSION_END — v1.0.0 released
+- Done: story 6.6 complete, tag v1.0.0 on e86e8ef, GitHub release with 10 videos.
+- Next: user merges the docs PR from chore/6.6-release-v1.0.0. All planned stories are done. Keep C:\Users\moham\nuzul-backup and the old OneDrive Desktop folder until the user confirms everything is there.

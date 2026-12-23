@@ -409,3 +409,8 @@
 - Browser, same image: with the key no badge and no license warning on / and /search; without it the badge and warning show and the app works. No other console errors either way.
 - Security: pass — npm audit --omit=dev 0 vulns; the key is only in the git-ignored .env, not in the diff or the container logs; quotes, backslashes, spaces and newlines in it stop the container.
 - Status: pass
+
+### [2026-12-23 21:11] [VERIFY] — v1.0.0 release commit e86e8ef
+- Tests: main CI run 51331053081 on this commit, 6/6 jobs green incl. e2e; e2e 11/11 locally while recording. No api or web changes since. No tests rerun for the tag itself.
+- Security: pass — npm audit --omit=dev 0 vulns (rerun now); Trivy image scan and Checkov green in the same CI run.
+- Status: pass
