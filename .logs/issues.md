@@ -393,3 +393,9 @@
 - Tests: api 671 unit + 421 IT, 0 failures / 0 errors (run separately, JaCoCo data merged). e2e not rerun locally; CI runs it on main.
 - Security: pass — local Trivy scan of the amd64 Jib image, CRITICAL + ignore-unfixed, vulnerabilities only: 0 findings.
 - Status: pass
+
+### [2026-12-23 11:34] [VERIFY] — story 6.6 step 2, PrimeUI license setting
+- Tests: web unit 889/889, e2e 11/11 locally with the key, test-config.sh passes (Alpine + Windows), lint and build clean.
+- Browser, same image: with the key no badge and no license warning on / and /search; without it the badge and warning show and the app works. No other console errors either way.
+- Security: pass — npm audit --omit=dev 0 vulns; the key is only in the git-ignored .env, not in the diff or the container logs; quotes, backslashes, spaces and newlines in it stop the container.
+- Status: pass
