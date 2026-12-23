@@ -7,6 +7,9 @@
 # empty: left out, and the CSP is as without photos (photo images and uploads are then blocked by it).
 #   WEB_PHOTO_ORIGIN   where photos are served from, added to img-src (CloudFront; MinIO http://localhost:9000 locally)
 #   WEB_UPLOAD_ORIGIN  where the browser PUTs uploads (the presigned URLs' S3 endpoint), added to connect-src
+#
+# Optional (story 6.6): WEB_PRIMEUI_LICENSE, the PrimeUI license key, added to config.json (so it is public). Unset or
+# empty: left out, and PrimeNG shows its license badge.
 set -eu
 
 : "${WEB_OIDC_ISSUER:?WEB_OIDC_ISSUER is required}"
@@ -20,8 +23,9 @@ NEWLINE='
 
 WEB_PHOTO_ORIGIN=${WEB_PHOTO_ORIGIN:-}
 WEB_UPLOAD_ORIGIN=${WEB_UPLOAD_ORIGIN:-}
+WEB_PRIMEUI_LICENSE=${WEB_PRIMEUI_LICENSE:-}
 
-for name in WEB_OIDC_ISSUER WEB_OIDC_CLIENT_ID WEB_API_BASE_URL WEB_PHOTO_ORIGIN WEB_UPLOAD_ORIGIN; do
+for name in WEB_OIDC_ISSUER WEB_OIDC_CLIENT_ID WEB_API_BASE_URL WEB_PHOTO_ORIGIN WEB_UPLOAD_ORIGIN WEB_PRIMEUI_LICENSE; do
   eval "value=\${$name}"
   # grep reads line by line, so an embedded newline would split the value and slip past it
   case "$value" in
@@ -73,8 +77,9 @@ optional_origin() {
 PHOTO_ORIGIN=$(optional_origin WEB_PHOTO_ORIGIN "$WEB_PHOTO_ORIGIN")
 UPLOAD_ORIGIN=$(optional_origin WEB_UPLOAD_ORIGIN "$WEB_UPLOAD_ORIGIN")
 
-printf '{"oidcIssuer":"%s","oidcClientId":"%s","apiBaseUrl":"%s"}\n' \
-  "$WEB_OIDC_ISSUER" "$WEB_OIDC_CLIENT_ID" "$WEB_API_BASE_URL" > "$CONFIG_DIR/config.json"
+printf '{"oidcIssuer":"%s","oidcClientId":"%s","apiBaseUrl":"%s"%s}\n' \
+  "$WEB_OIDC_ISSUER" "$WEB_OIDC_CLIENT_ID" "$WEB_API_BASE_URL" \
+  "${WEB_PRIMEUI_LICENSE:+,\"primeuiLicense\":\"$WEB_PRIMEUI_LICENSE\"}" > "$CONFIG_DIR/config.json"
 echo "40-nuzul-config.sh: wrote $CONFIG_DIR/config.json"
 
 # style-src needs 'unsafe-inline': PrimeNG injects its theme as <style> at runtime. frame-src: the silent

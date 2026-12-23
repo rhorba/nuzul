@@ -47,6 +47,18 @@ describe('parseAppConfig', () => {
   it.each(['api', '//evil.example/api', 'javascript:alert(1)'])('rejects API base %s', (apiBaseUrl) => {
     expect(() => parseAppConfig({ ...valid, apiBaseUrl })).toThrow('"apiBaseUrl" must be a path');
   });
+
+  it('keeps a PrimeUI license key, trimmed', () => {
+    expect(parseAppConfig({ ...valid, primeuiLicense: ' abc.DEF-1_2 ' }).primeuiLicense).toBe('abc.DEF-1_2');
+  });
+
+  it.each([undefined, null, '', '  '])('starts without a PrimeUI license key (%s)', (primeuiLicense) => {
+    expect(parseAppConfig({ ...valid, primeuiLicense })).not.toHaveProperty('primeuiLicense');
+  });
+
+  it('rejects a PrimeUI license key that is not a string', () => {
+    expect(() => parseAppConfig({ ...valid, primeuiLicense: 7 })).toThrow('"primeuiLicense" must be a string');
+  });
 });
 
 describe('loadAppConfig', () => {

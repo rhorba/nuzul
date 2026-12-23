@@ -8,6 +8,8 @@ export interface AppConfig {
   readonly oidcClientId: string;
   /** Where the API lives: a path on this origin (/api) or an absolute http(s) URL */
   readonly apiBaseUrl: string;
+  /** PrimeUI license key (public: every visitor can read it). Absent: PrimeNG shows its license badge */
+  readonly primeuiLicense?: string;
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG');
@@ -35,6 +37,17 @@ function requireString(raw: Record<string, unknown>, key: keyof AppConfig): stri
   return value.trim();
 }
 
+function optionalString(raw: Record<string, unknown>, key: keyof AppConfig): string | undefined {
+  const value = raw[key];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new AppConfigError(`config.json: "${key}" must be a string`);
+  }
+  return value.trim() || undefined;
+}
+
 /** Validates the raw JSON; throws AppConfigError naming the first bad key. Trailing slashes are removed. */
 export function parseAppConfig(raw: unknown): AppConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -55,7 +68,8 @@ export function parseAppConfig(raw: unknown): AppConfig {
   if (!relativePath && !isHttpUrl(apiBaseUrl)) {
     throw new AppConfigError('config.json: "apiBaseUrl" must be a path starting with / or an http(s) URL');
   }
-  return { oidcIssuer, oidcClientId, apiBaseUrl };
+  const primeuiLicense = optionalString(record, 'primeuiLicense');
+  return { oidcIssuer, oidcClientId, apiBaseUrl, ...(primeuiLicense && { primeuiLicense }) };
 }
 
 /** Fetches /config.json without caching; any failure becomes an AppConfigError. */

@@ -25,7 +25,7 @@ First time only: `npx playwright install chromium` (in `web/`).
 | Piece | Where | Notes |
 |---|---|---|
 | e2e proxy (`nginx:1.29-alpine`) | http://localhost:4200 (bound to 127.0.0.1) | `/api/` → API on the host, the rest → web container ([proxy.conf](proxy.conf)) |
-| web image `nuzul-web:e2e` | network `nuzul-e2e` only | `WEB_API_BASE_URL=/api`, issuer `http://localhost:8180/realms/nuzul`, client `nuzul-web` |
+| web image `nuzul-web:e2e` | network `nuzul-e2e` only | `WEB_API_BASE_URL=/api`, issuer `http://localhost:8180/realms/nuzul`, client `nuzul-web`; `WEB_PRIMEUI_LICENSE` from the shell or the root `.env` when set |
 | API jar | http://localhost:8080 | `APP_HOLD_MINUTES=1`, `APP_EXPIRY_INTERVAL=PT5S` |
 
 Why a proxy: the API sends no CORS headers by design (same origin only, security doc §6), so the SPA can only

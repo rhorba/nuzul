@@ -152,6 +152,7 @@ SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM
 SONAR_TOKEN (CI secret), GHCR via GITHUB_TOKEN
 APP_HOLD_MINUTES=10   (no CORS setting: the SPA reaches the API on its own origin, security doc §6)
 WEB_OIDC_ISSUER, WEB_OIDC_CLIENT_ID, WEB_API_BASE_URL   (web image → /config.json + CSP at container start)
+WEB_PRIMEUI_LICENSE   (web image, optional → /config.json; publicly readable; not set in the Helm values, which are in git)
 ```
 Prod for the web image: Keycloak on a subdomain of the SPA's site (silent sign-in needs a same-site cookie), and the
 prod SPA origin added to the `nuzul-web` client's redirect URIs, web origins and post-logout URIs.

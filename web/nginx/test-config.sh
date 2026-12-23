@@ -8,11 +8,12 @@ OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 FAILED=0
 
-# run ISSUER API [PHOTO_ORIGIN [UPLOAD_ORIGIN]] -> exit status of the config script, output files in $OUT.
-# A photo or upload origin not given is left unset (not empty) in the script's environment.
+# run ISSUER API [PHOTO_ORIGIN [UPLOAD_ORIGIN [LICENSE]]] -> exit status of the config script, output files in $OUT.
+# A photo origin, upload origin or license not given is left unset (not empty) in the script's environment.
 run() {
   rm -f "$OUT"/*
-  env -u WEB_PHOTO_ORIGIN -u WEB_UPLOAD_ORIGIN ${3+"WEB_PHOTO_ORIGIN=$3"} ${4+"WEB_UPLOAD_ORIGIN=$4"} \
+  env -u WEB_PHOTO_ORIGIN -u WEB_UPLOAD_ORIGIN -u WEB_PRIMEUI_LICENSE \
+    ${3+"WEB_PHOTO_ORIGIN=$3"} ${4+"WEB_UPLOAD_ORIGIN=$4"} ${5+"WEB_PRIMEUI_LICENSE=$5"} \
     NUZUL_CONFIG_DIR="$OUT" WEB_OIDC_ISSUER="$1" WEB_OIDC_CLIENT_ID=nuzul-web WEB_API_BASE_URL="$2" \
     sh "$SCRIPT" >/dev/null 2>&1
 }
@@ -25,6 +26,9 @@ fail() {
 expect_csp() {
   grep -qF -- "$1" "$OUT/csp.conf" || fail "CSP lacks: $1"
 }
+
+NL='
+'
 
 # Local defaults
 if run "http://localhost:8180/realms/nuzul" "/api"; then
@@ -76,9 +80,24 @@ else
   fail "empty photo origins were refused"
 fi
 
+# PrimeUI license key: in config.json when set, no trace of it when empty
+if run "http://localhost:8180/realms/nuzul" "/api" "" "" "abc.DEF-1_2="; then
+  grep -qF '"apiBaseUrl":"/api","primeuiLicense":"abc.DEF-1_2="}' "$OUT/config.json" || fail "config.json lacks the license"
+else
+  fail "valid license was refused"
+fi
+if run "http://localhost:8180/realms/nuzul" "/api" "" "" ""; then
+  grep -qF '"apiBaseUrl":"/api"}' "$OUT/config.json" || fail "config.json with an empty license"
+else
+  fail "empty license was refused"
+fi
+for license in 'a"b' 'a\b' 'a b' "a${NL}b"; do
+  if run "http://kc/realms" "/api" "" "" "$license"; then
+    fail "accepted WEB_PRIMEUI_LICENSE=[$license]"
+  fi
+done
+
 # Hostile or malformed values must stop the container
-NL='
-'
 for pair in \
   "http://kc/realms/x; script-src *|/api" \
   "http://kc/realms/x|/api path" \

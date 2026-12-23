@@ -1179,3 +1179,15 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 ### [2026-12-23 09:26] [EXECUTE] — Spring Boot 4.1.3 on PR #39
 - Understand: images job red on CVE-2026-59414. Brainstorm: upgrade vs Trivy ignore; user picked the upgrade. Plan: bump, full api tests + local Trivy, push, watch CI.
 - Merge is still the user's call.
+
+### [2026-12-23 09:38] [SHIP] — Spring Boot 4.1.3 on PR #39
+- Summary: feature/5.3-photos (3f5e470) pushed; PR CI checked after the push, see gh pr checks 39. e2e runs only on main, after merge.
+- Merge is the user's call.
+- Status: complete
+
+### [2026-12-23 09:49] [PLAN] — story 6.6 (Standard)
+- 1) optional WEB_PRIMEUI_LICENSE → config.json → PrimeNG 2) verify with and without the key 3) PR, user merges 4) record all flows 5) v1.0.0 tag + release, only after asking the user.
+
+### [2026-12-23 09:49] [EXECUTE] — story 6.6 step 1, license setting
+- AppConfig.primeuiLicense (optional), primeNgConfig(), 40-nuzul-config.sh, stack-up.sh (shell or root .env), .env.example, docs. Not set in Helm values (they are in git).
+- Checks: web 889/889, lint and build clean, lines 99.76% / branches 96.87%; test-config.sh passes on Windows and Alpine. Browser check with and without the key: open.
