@@ -1198,3 +1198,18 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 ### [2026-12-23 09:55] [CI] — main after PR #39 merge (6ce8218), run 51300400391: checked, see run; includes the first CI e2e run on Spring Boot 4.1.3 + Tomcat 11.0.29
 - Result: GREEN on attempt 2. e2e 11/11. Attempt 1: images job failed pushing to GHCR (404 BLOB_UNKNOWN) after clean Trivy scans; re-run without changes passed.
 - License key: Community, valid until 2027-12-23, renewal is free. After that the badge returns unless renewed.
+
+### [2026-12-23 11:47] [SHIP] — story 6.6 license setting (PR #41)
+- Summary: feature/6.6-primeui-license (5a54d63) pushed; PR CI run 51322287858 finished. Merge is the user's call. Next: recording on merged main, then v1.0.0 after the user approves.
+- Status: complete
+
+### [2026-12-23 12:52] [CI] — main after PR #41 merge (e86e8ef), run 51331053081: GREEN, 6/6 incl. e2e and image publishing
+### [2026-12-23 12:52] [EXECUTE] — story 6.6 step 4, v1.0.0 recording
+- VIDEO_RECORDED: .recordings/v1.0.0-2026-12-23.webm (194 s) + .recordings/v1.0.0-2026-12-23/ (01 sign-in, 02 search-book-pay, 03 cancel-refund, 04 sold-out, 05 hold-expires, 06 admin hotel + room types, 07 admin calendar, 08 admin photos, 09 guest has no admin access). Full e2e 11/11 on the main build, no license badge.
+- Tag v1.0.0 + GitHub release: waiting for the user's approval.
+
+### [2026-12-23 21:11] [PLAN] — v1.0.0 release (Standard)
+- User approved: tag e86e8ef as is (the tested and recorded commit), full GitHub release with 10 videos, docs PR. Placeholder versions in pom/package.json/Chart stay; images are pinned by commit SHA.
+
+### [2026-12-23 21:12] [EXECUTE] — story 6.6 step 5, v1.0.0 released
+- Annotated tag v1.0.0 on e86e8ef, GitHub release https://github.com/rhorba/nuzul/releases/tag/v1.0.0 (latest, not a pre-release) with 10 videos. Story 6.6 marked done; docs PR follows, merge is the user's call.
