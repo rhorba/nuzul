@@ -53,3 +53,4 @@
 - [2026-12-23] Coverage: n/a — merge of main into PR #40, manifest and docs only
 - [2026-12-23] Coverage: 99.76% (web lines, Vitest, story 6.6; branches 96.87%; api unchanged, 98.52%)
 - [2026-12-23] Coverage: 98.52% (api lines, unit + IT combined) / 99.76% (web lines, Vitest); measured for story 6.6 and Boot 4.1.3, code unchanged since
+- [2026-12-23] Coverage: n/a — log files only

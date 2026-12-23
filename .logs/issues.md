@@ -414,3 +414,8 @@
 - Tests: main CI run 51331053081 on this commit, 6/6 jobs green incl. e2e; e2e 11/11 locally while recording. No api or web changes since. No tests rerun for the tag itself.
 - Security: pass — npm audit --omit=dev 0 vulns (rerun now); Trivy image scan and Checkov green in the same CI run.
 - Status: pass
+
+### [2026-12-23 21:45] [VERIFY] — log-only commits left on local branches
+- Tests: not run; the unpushed commits change only .logs/ files, no code. Main CI is green on 85e69df.
+- Security: pass — unpushed commits scanned for key and password patterns, 0 found.
+- Status: pass
