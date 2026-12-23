@@ -386,3 +386,10 @@
 - Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; packaged jar contains 11.0.29. e2e not rerun after this bump (CI runs it on main).
 - Security: the image scan runs in CI on push.
 - Status: pass
+
+### [2026-12-23 09:26] [VERIFY] — Spring Boot 4.1.3 for CVE-2026-59414 (PR #39)
+- CI on 86ad374: attempt 1 failed on a SonarCloud 502 after a green build; attempt 2 api green, images red: Trivy CRITICAL CVE-2026-59414 in spring-boot-security 4.1.2 (EndpointRequest/PathRequest trailing slash). Neither matcher is used in api/src/main.
+- Fix: spring-boot-starter-parent 4.1.3 in api/pom.xml. tomcat.version=11.0.29 stays: Boot 4.1.3 still manages 11.0.27.
+- Tests: api 671 unit + 421 IT, 0 failures / 0 errors (run separately, JaCoCo data merged). e2e not rerun locally; CI runs it on main.
+- Security: pass — local Trivy scan of the amd64 Jib image, CRITICAL + ignore-unfixed, vulnerabilities only: 0 findings.
+- Status: pass

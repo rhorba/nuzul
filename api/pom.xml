@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>ma.nuzul</groupId>
@@ -25,7 +25,7 @@
 		<bucket4j.version>8.14.0</bucket4j.version>
 		<resilience4j.version>2.3.0</resilience4j.version>
 		<aws-sdk.version>2.61.4</aws-sdk.version>
-		<!-- CVE-2026-118028 (critical): Spring Boot 4.1.2 manages 11.0.27. Remove once Boot manages 11.0.29 or later. -->
+		<!-- CVE-2026-118028 (critical): Spring Boot 4.1.3 manages 11.0.27. Remove once Boot manages 11.0.29 or later. -->
 		<tomcat.version>11.0.29</tomcat.version>
 		<sonar.organization>rhorba</sonar.organization>
 		<sonar.projectKey>rhorba_nuzul</sonar.projectKey>

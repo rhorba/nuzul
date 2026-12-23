@@ -48,3 +48,4 @@
 - [2026-12-20] Coverage: n/a — manifests, CI config and docs only (Hdra shared infra)
 - [2026-12-22] Coverage: 98.52% (api lines, unit + IT combined, story 5.3; branches 93.27%) / 99.76% (web lines, Vitest)
 - [2026-12-22] Coverage: 98.52% (api lines, unit + IT combined, Tomcat 11.0.29; branches 93.27%)
+- [2026-12-23] Coverage: 98.52% (api lines, unit + IT combined, Spring Boot 4.1.3; branches 93.17%)

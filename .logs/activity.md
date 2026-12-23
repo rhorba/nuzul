@@ -1175,3 +1175,7 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 ### [2026-12-22 17:35] [SHIP] — story 5.3 hotel photos (PR #39)
 - Pushed feature/5.3-photos (e96df2f). CI green on run 51091441228: api, web, deploy, terraform (incl. tflint), images (Trivy clean after Tomcat 11.0.29). e2e job runs only on main, after merge.
 - Merge is the user's call.
+
+### [2026-12-23 09:26] [EXECUTE] — Spring Boot 4.1.3 on PR #39
+- Understand: images job red on CVE-2026-59414. Brainstorm: upgrade vs Trivy ignore; user picked the upgrade. Plan: bump, full api tests + local Trivy, push, watch CI.
+- Merge is still the user's call.
