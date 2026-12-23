@@ -1213,3 +1213,11 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-23 21:12] [EXECUTE] — story 6.6 step 5, v1.0.0 released
 - Annotated tag v1.0.0 on e86e8ef, GitHub release https://github.com/rhorba/nuzul/releases/tag/v1.0.0 (latest, not a pre-release) with 10 videos. Story 6.6 marked done; docs PR follows, merge is the user's call.
+
+### [2026-12-23 21:12] [SHIP] — v1.0.0 release and docs PR #42
+- Summary: tag v1.0.0 (e86e8ef) and GitHub release published; chore/6.6-release-v1.0.0 (d866ba6) pushed, PR https://github.com/rhorba/nuzul/pull/42. Merge is the user's call.
+- Status: complete
+
+### [2026-12-23 21:24] [CI] — PR #42 (d866ba6), run 51439298511: success
+
+### [2026-12-23 21:38] [CI] — main after PR #42 merge (85e69df), run 51441516650: GREEN, 6/6 incl. e2e

@@ -325,3 +325,7 @@ Resuming 3.3 EXECUTE: B2 quality fix round (working tree unverified) → re-revi
 ### [2026-12-23 21:12] SESSION_END — v1.0.0 released
 - Done: story 6.6 complete, tag v1.0.0 on e86e8ef, GitHub release with 10 videos.
 - Next: user merges the docs PR from chore/6.6-release-v1.0.0. All planned stories are done. Keep C:\Users\moham\nuzul-backup and the old OneDrive Desktop folder until the user confirms everything is there.
+
+### [2026-12-23 21:38] SESSION_END — v1.0.0 released, PR #42 merged, OneDrive move checked
+- Done: all planned stories; main green incl. e2e. Old OneDrive Desktop and nuzul-backup compared with the current Desktop by name and size: no project file missing, only regenerable or empty files.
+- Next: no planned work. The user decides whether to delete the old OneDrive Desktop folder and C:\Users\moham\nuzul-backup.
