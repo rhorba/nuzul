@@ -1172,6 +1172,9 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-20 22:10] [CI] — feature/hdra-shared-infra PR #38: green (6/6, e2e skipped off main); Trivy now lists helm/nuzul/templates
 
+### [2026-12-22 14:24] [EXECUTE] — Hdra observability (Alloy, requested by Hdra story 6.3)
+- UNDERSTAND/BRAINSTORM/PLAN: part of Hdra's approved 6.3 plan (reuse this monitoring stack, Alloy change as its own PR). monitoring.yaml: Alloy also tails namespace hdra; README "Shared with Hdra". Done in a separate worktree, story 5.3's files untouched.
+
 ### [2026-12-22 17:35] [SHIP] — story 5.3 hotel photos (PR #39)
 - Pushed feature/5.3-photos (e96df2f). CI green on run 51091441228: api, web, deploy, terraform (incl. tflint), images (Trivy clean after Tomcat 11.0.29). e2e job runs only on main, after merge.
 - Merge is the user's call.

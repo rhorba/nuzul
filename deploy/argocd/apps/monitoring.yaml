@@ -3,8 +3,8 @@
 #                          Grafana (dashboards from ConfigMaps labelled grafana_dashboard, in any namespace)
 #   loki                   logs, single binary on a filesystem PVC
 #   tempo                  traces, single binary on a filesystem PVC
-#   alloy                  one collector: tails the nuzul pods' logs through the Kubernetes API (no hostPath) into
-#                          Loki, and receives the API's OTLP traces on :4318 for Tempo
+#   alloy                  one collector: tails the nuzul and hdra pods' logs through the Kubernetes API (no
+#                          hostPath) into Loki, and receives both APIs' OTLP traces on :4318 for Tempo
 # Versions: newest releases at least two weeks old on 2026-12-13. Wave -2 like the operators: the ServiceMonitor and
 # PrometheusRule CRDs must exist before the nuzul release (wave 0). Automated without prune, like the operators.
 # Grafana is not on the Ingress: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80.
@@ -287,13 +287,14 @@ spec:
               protocol: TCP
           configMap:
             content: |-
-              // Logs: every container of namespace nuzul → Loki. The API logs Boot's plain pattern (emails masked,
-              // logback-spring.xml): <time>  <LEVEL> <pid> --- [app] [thread] [traceId-spanId] logger : message.
+              // Logs: every container of namespaces nuzul and hdra → Loki. Both APIs log Boot's plain
+              // pattern (Nuzul masks emails, logback-spring.xml):
+              // <time>  <LEVEL> <pid> --- [app] [thread] [traceId-spanId] logger : message.
               // A stack trace is joined to its line; the level becomes a label, the rest stays in the line.
               discovery.kubernetes "pods" {
                 role = "pod"
                 namespaces {
-                  names = ["nuzul"]
+                  names = ["nuzul", "hdra"]
                 }
               }
 
@@ -342,7 +343,7 @@ spec:
                 }
               }
 
-              // Traces: the API's OTLP/HTTP export → Tempo
+              // Traces: both APIs' OTLP/HTTP export → Tempo
               otelcol.receiver.otlp "default" {
                 http {
                   endpoint = "0.0.0.0:4318"

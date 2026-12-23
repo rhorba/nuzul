@@ -86,6 +86,10 @@ is the only gate), Kafka on its own topic `hdra.chat.messages` (the plain listen
 through its public URL, with a realm `hdra` imported by hand like the production `nuzul` realm. Sync this repository's
 platform before Hdra's. Deleting or renaming these objects breaks Hdra too.
 
+The monitoring stack is shared as well (Hdra story 6.3): Prometheus finds Hdra's ServiceMonitor, Grafana its dashboard
+"Hdra API", Alloy tails the pods of namespace `hdra` into Loki and forwards its traces to Tempo. In Loki, tell the two
+apart by the `namespace` label.
+
 ## Checks
 
 ```sh

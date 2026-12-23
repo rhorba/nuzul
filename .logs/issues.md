@@ -373,6 +373,11 @@
 - Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
 - Status: pass
 
+### [2026-12-22 14:24] [VERIFY] — Hdra observability (Alloy tails namespace hdra)
+- Tests: alloy validate OK (v1.22.0), helm lint + kubeconform 0 invalid (14 + 17 + 25), promtool check + test rules OK
+- Security: pass (one more namespace read for logs; the Alloy chart's cluster role already covers it; no new port or secret)
+- Status: pass
+
 ### [2026-12-22 16:00] [VERIFY] — story 5.3 hotel photos
 - Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; web unit 881/881; e2e full suite 11/11 (incl. photos.e2e.ts, first run); web lint clean. Terraform test 14/14, Checkov 0 failed, helm lint OK (2026-12-21, unchanged since). tflint runs in CI only.
 - Coverage: api lines 98.52% / branches 93.27% (JaCoCo unit + IT); web lines 99.76% / branches 96.86%.
@@ -392,6 +397,11 @@
 - Fix: spring-boot-starter-parent 4.1.3 in api/pom.xml. tomcat.version=11.0.29 stays: Boot 4.1.3 still manages 11.0.27.
 - Tests: api 671 unit + 421 IT, 0 failures / 0 errors (run separately, JaCoCo data merged). e2e not rerun locally; CI runs it on main.
 - Security: pass — local Trivy scan of the amd64 Jib image, CRITICAL + ignore-unfixed, vulnerabilities only: 0 findings.
+- Status: pass
+
+### [2026-12-23 09:55] [VERIFY] — PR #40 updated from main (Spring Boot 4.1.3, Tomcat 11.0.29)
+- Tests: the diff against main is monitoring.yaml, deploy/README.md and logs only; api and web are main's (green on PR #39). validate.sh exit 0 (kubeconform 14 + 17 + 25 valid, promtool OK); alloy validate OK (v1.22.0).
+- Security: pass (no new code; both CVE fixes come from main, the image scan runs in CI)
 - Status: pass
 
 ### [2026-12-23 11:34] [VERIFY] — story 6.6 step 2, PrimeUI license setting
