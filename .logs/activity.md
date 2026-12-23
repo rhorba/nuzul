@@ -1075,6 +1075,91 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - web unit 807/807 (one earlier run: app.spec 30 s own-timeout under load, unrelated), lint + tsc clean, lines 99.77%. e2e calendar 3× green, full e2e 10/10 (before the reload fix; e2e file unchanged).
 - Chore committed separately: web/vitest-base.config.mts testTimeout 15 s + angular.json runnerConfig.
 
+### [2026-12-18 16:35] [SHIP] — story 5.2 availability grid with bulk edit (PR #36, stacked on #35)
+- Summary: feature/5.2-availability-grid pushed; PR https://github.com/rhorba/nuzul/pull/36 (base feature/5.1-admin-hotels → retargets to main after #35 merges).
+- [2026-12-18] CI check on PR #36 (run 50321338930): web, deploy, terraform pass; api verify + SonarCloud still running at session end.
+- Status: complete (pending CI green)
+
+### [2026-12-20] [CI] — status check at session start
+- PR #35 merged. main run 50334471207 and PR #36 run 50321338930: RED on `api — verify + SonarCloud` only.
+- Cause: SonarCloud scanner bootstrap HTTP 403 (SONAR_TOKEN rejected) since 2026-12-18; all api tests pass. Last green Sonar: 2026-12-17.
+- Action: blocker raised to user — token must be regenerated and the repo secret updated. Other work paused (rule 11).
+
+### [2026-12-20] [CI] — SONAR_TOKEN rotated, CI green
+- User rotated SONAR_TOKEN; re-ran failed jobs: main 50334471207 GREEN, PR #36 50321338930 GREEN.
+- Issue: PR #36 was merged into feature/5.1-admin-hotels (base never retargeted), so story 5.2 was not on main.
+- Fix: opened PR #37 feature/5.2-availability-grid → main (same commits). CI watch started.
+
+### [2026-12-20] [CI] — PR #37 green
+- Run 50609957585: api+Sonar, web, deploy, terraform, images pass; e2e skipped (main only). Ready for user merge.
+
+### [2026-12-20] [PLAN] — story 5.3 photos (awaiting user confirmation)
+- B1 compose MinIO + mc init, V9 hotel_photo, env vars. B2 AWS SDK S3 adapter, HotelPhotoAdminService, 4 admin endpoints + public photo URLs, unit + MinIO IT.
+- B3 Angular admin photos panel (drag-drop, progress, delete) + public gallery + vitest + photos.e2e.ts. B4 photos.tf (bucket, CloudFront OAC, IAM), tftest, doc updates. B5 VERIFY + SHIP.
+- Branch feature/5.3-photos from main after PR #37 merge.
+
+### [2026-12-20] [EXECUTE] — 5.3 Batch 1 done
+- compose: MinIO (cgr.dev/chainguard/minio pinned by digest; official images gone) + minio-init (bucket, anon GET, pending-tag ILM). deploy/minio/lifecycle.json.
+- V9__hotel_photo.sql (plain FK like room_type, UNIQUE object_key, type CHECK, (hotel_id, created_at) index). Env vars: MinIO keys, APP_PHOTO_PRESIGN_TTL/MAX_BYTES/MAX_PER_HOTEL.
+- Checked: compose config ok; init ok; CORS preflight 204 from :4200; anon GET 200 / PUT 403; ILM rule listed; Flyway applies V9 (CitiesIT pass).
+- Blocker resolved: user chose A (Chainguard image). Doc updates (database §2, devops) in Batch 4.
+
+### [2026-12-20] [EXECUTE] — 5.3 Batch 2 reviews
+- Implementer: done; reports verify green (657 unit / 416 IT, 98.48 %).
+- Spec review: PASS (60 unit + 15 HotelPhotoIT re-run).
+- Quality review: FAIL — high: same-key double confirm at last slot deletes the committed object (cap checked before duplicate). medium: presigned PUT replay re-tags pending → lifecycle deletes confirmed photo. lows: tag removed before failed insert (orphan), delete/re-confirm race (accept), MinIO defaults in prod config (Helm B4), nosniff on CloudFront (B4).
+- Awaiting user choice on medium fix (rec. copy-on-confirm from uploads/ prefix).
+
+### [2026-12-20] [EXECUTE] — 5.3 Batch 2 done
+- Rework after quality FAIL: duplicate-before-cap under lock (+ JdbcHotelPhotoRepositoryIT), copy-on-confirm uploads/→hotels/ (lifecycle prefix uploads/, tagging removed), final-copy compensation on cap/insert failure.
+- Spec re-review PASS; quality re-review PASS (3 lows open: copy NoSuchKey → 500 instead of 409, catch-all insert failure may delete a committed row's object, V9 comment edit changes checksum — local-only, unpushed).
+- Implementer full verify: 666 unit / 421 IT green, JaCoCo 98.51 % (to be re-run at VERIFY).
+
+### [2026-12-20] [CI] — main green after PR #37 merge
+- Run 50668670080: api+Sonar, web, deploy, terraform, images (pushed), e2e Playwright all success. Story 5.2 live on main.
+
+### [2026-12-20] [EXECUTE] — 5.3 Batch 2 low findings fixed + rebase
+- 728f710: copy() returns false on missing source → 409 PHOTO_ALREADY_CONFIRMED / 422 instead of 500; failed insert deletes the final copy only when no row points at it (exists-check failure keeps it).
+- Tests: HotelPhotoServiceTest 49, S3PhotoStorageTest 4, Modularity + Hexagonal pass; HotelPhotoIT 17/17. V9 checksum finding: no action (unpushed).
+- Branch rebased onto main (f6a8682, PR #37 merge) cleanly.
+
+### [2026-12-20] [EXECUTE] — 5.3 compose fix + Batch 3 dispatched
+- Found: CI e2e `docker compose up -d --wait` fails when one-shot minio-init exits (reproduced, compose 2.28). eeee15d folds bucket setup into the minio service; healthy only after setup; --wait + restart verified.
+- Found: web CSP blocks CDN images (img-src) and S3 PUT (connect-src) → Batch 3 adds WEB_PHOTO_ORIGIN / WEB_UPLOAD_ORIGIN.
+- Batch 3 (admin photos page, public gallery, CSP, photos.e2e.ts) sent to cts:implementer.
+
+### [2026-12-20] [EXECUTE] — 5.3 Batch 3 spec review FAIL (minor)
+- Implementer: admin photos page, public gallery, CSP WEB_PHOTO_ORIGIN/WEB_UPLOAD_ORIGIN, withXhr(), photos.e2e.ts; reports 873 unit (lines 99.73 %), lint/build/test-config pass, e2e 11/11 locally.
+- Spec review FAIL: (1) photos route missing from app.spec.ts adminPaths + title tables; (2) PHOTO_ALREADY_CONFIRMED treated as silent success (deviation — needs user accept/reject); (3) e2e never asserts progress. withXhr() judged necessary (FetchBackend throws on upload progress).
+- Batch 3 left UNCOMMITTED in the working tree (not yet quality-reviewed).
+
+### [2026-12-21 09:31] [EXECUTE] — 5.3 Batch 3: spec-review fixes
+- app.spec.ts: /admin/hotels/h-1/photos added to guard tables (signed out → login, no role → not found) and title table ("Photos · Nuzul"); AdminApi stub gains listPhotos.
+- photos.e2e.ts: PUT held via page.route until progressbar "Envoi de patio.png" is visible with aria-valuenow 0–100, then released.
+- PHOTO_ALREADY_CONFIRMED: user picked silent success (already implemented).
+- Checks: app.spec + admin-photos.page.spec 79/79 pass, e2e tsc OK, ng lint clean. The e2e run is deferred: Docker Desktop is down.
+
+### [2026-12-21 10:05] [EXECUTE] — 5.3 Batch 3: quality review PASS, findings fixed, committed
+- Quality review: PASS, no critical or high findings. Fixed all four:
+  - M: re-reads go through one Subject + switchMap, keeping what was added or deleted here meanwhile. A failed re-read keeps the grid and announces it (refreshFailed); only a 404 changes the page.
+  - L: e2e uses allHeaders() for the authorization and content-type checks.
+  - L: each live-region message is a new node (@for track seq), so a repeat is read out.
+  - L: the hotel cover is eager with fetchpriority=high.
+- Checks: web 881/881 tests pass, coverage 99.76% lines, lint clean, e2e tsc OK. The e2e run is deferred to VERIFY (Docker down).
+
+### [2026-12-21 11:20] [EXECUTE] — 5.3 Batch 4: photo infrastructure, Helm, docs
+- infra/terraform/aws/photos.tf:
+  - Bucket nuzul-photos-<suffix>: private, TLS-only, versioned, SSE-S3. Lifecycle: uploads/ 1 day, deleted versions under hotels/ 7 days, abort multipart.
+  - CORS: PUT from var.web_origins only.
+  - CloudFront with OAC; the bucket policy lets only this distribution read hotels/*. Headers policy: nosniff, DENY framing, HSTS with preload.
+  - IAM user nuzul-photos-api: Put/Get/Delete on uploads/* and hotels/*, plus ListBucket for 404s. The plan role can read the photo and CloudFront configuration.
+- Outputs feed Helm: API S3_BUCKET, S3_REGION, S3_ENDPOINT "", CDN_BASE_URL; secretEnv AWS keys from nuzul-photos-s3; placeholder for the web upload origin.
+- Docs: devops (as built, Chainguard MinIO note), security, database (V9), system-design (four photo endpoints), deploy README (Secret), e2e README.
+- Checks:
+  - terraform fmt, validate and test: 14/14 pass (6 new photo runs).
+  - Checkov 3.4.11: 132 passed, 0 failed, 22 skipped, each with a reason. The first scan's CKV_AWS_259 was fixed with HSTS preload.
+  - helm lint --strict passes for both value sets.
+  - tflint is not installed locally; CI runs it.
 ### [2026-12-20 21:40] [PLAN] — Hdra shared infra
 - 1) redis.yaml NetworkPolicy peer for hdra API pods 2) README "Shared with Hdra" 3) CI: TRIVY_HELM_KUBE_VERSION so Trivy scans the chart at all. Approved as part of Hdra 6.1 plan.
 
@@ -1089,3 +1174,11 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-22 14:24] [EXECUTE] — Hdra observability (Alloy, requested by Hdra story 6.3)
 - UNDERSTAND/BRAINSTORM/PLAN: part of Hdra's approved 6.3 plan (reuse this monitoring stack, Alloy change as its own PR). monitoring.yaml: Alloy also tails namespace hdra; README "Shared with Hdra". Done in a separate worktree, story 5.3's files untouched.
+
+### [2026-12-22 17:35] [SHIP] — story 5.3 hotel photos (PR #39)
+- Pushed feature/5.3-photos (e96df2f). CI green on run 51091441228: api, web, deploy, terraform (incl. tflint), images (Trivy clean after Tomcat 11.0.29). e2e job runs only on main, after merge.
+- Merge is the user's call.
+
+### [2026-12-23 09:26] [EXECUTE] — Spring Boot 4.1.3 on PR #39
+- Understand: images job red on CVE-2026-59414. Brainstorm: upgrade vs Trivy ignore; user picked the upgrade. Plan: bump, full api tests + local Trivy, push, watch CI.
+- Merge is still the user's call.

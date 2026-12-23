@@ -19,7 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The mapper is this adapter's own, not the application's, so the wire format does not move with
  * {@code spring.jackson.*} settings. BigDecimal is written with {@code toString()} and read back from the exact text,
  * so the scale survives (450.00 stays 450.00). Reading is strict: an unknown or missing field, a wrong type or an
- * unknown enum constant makes the value unreadable, and an unreadable value or any Redis failure is a miss.
+ * unknown enum constant makes the value unreadable, and an unreadable value or any Redis failure is a miss. That is
+ * also why adding {@code photos} (story 5.3) kept the {@value #VERSION} prefix: a page cached before it lacks the
+ * field, so it reads as a miss and is recomputed, and no such page outlives the TTL after a deploy.
  */
 @Component
 class RedisHotelPageCache implements HotelPageCache {

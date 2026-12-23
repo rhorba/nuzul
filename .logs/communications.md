@@ -173,5 +173,16 @@ Constraints: devops doc path infra/terraform/aws; CI step fmt -check + validate;
 - Track: 🟡 Standard (API read endpoint + web page, Backend + Frontend). No new env vars. No schema change expected.
 - Branch: stacked on feature/5.1-admin-hotels (PR #35 unmerged; grid links from the room types page).
 
+### [2026-12-20] [UNDERSTAND] — story 5.3 S3 presigned photos
+- Track: Standard (migration + owner-auth endpoint + infra; Backend, DBA, Security, DevOps, Frontend).
+- Binding: presign endpoint, private bucket, 5-min PUT, jpeg/png/webp ≤5 MB, CloudFront OAC, app never proxies bytes.
+- Found: MinIO missing from compose.yaml (story 0.2 gap); no photo table (next V9); S3 env vars exist; no photos bucket in Terraform.
+- New env vars proposed: APP_PHOTO_PRESIGN_TTL, APP_PHOTO_MAX_BYTES, MinIO root creds (local demo).
+- Open scope Qs to user: Terraform in 5.3? guest display? upload+delete only? search thumbnail (rec. skip).
+
+### [2026-12-21 10:20] HANDOFF — Orchestrator → DevOps/DevSecOps (5.3 Batch 4)
+- Context: Batches 1–3 committed (MinIO compose, backend presign/confirm, web page + CSP).
+- Need: photos.tf (bucket, CloudFront OAC hotels/* only + nosniff, CORS, IAM), tftest, Helm API env, docs.
+- Constraints: existing aws root style; S3_ENDPOINT empty in prod; reference cloud-security.md loaded.
 ### [2026-12-20 21:40] [UNDERSTAND] — Hdra shared infra (from Hdra story 6.1)
 - Hdra's chart (approved in Hdra's 6.1 plan) uses Nuzul's Redis (DB 1), Kafka and Keycloak. Track: Standard (cross-repo infra). Only Redis's NetworkPolicy blocks it.

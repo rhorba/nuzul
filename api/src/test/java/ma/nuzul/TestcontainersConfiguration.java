@@ -9,6 +9,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.kafka.KafkaContainer;
@@ -133,6 +134,47 @@ public class TestcontainersConfiguration {
         return registry -> {
             registry.add("spring.mail.host", mailpit::getHost);
             registry.add("spring.mail.port", () -> mailpit.getMappedPort(MailpitContainer.SMTP_PORT));
+        };
+    }
+
+    /**
+     * The hotel photo bucket's S3 (story 5.3): MinIO, the same Chainguard build compose pins (the official minio/minio
+     * images can no longer be pulled). Like Mailpit, one container per test JVM shared by every context; objects
+     * outlive each test class, and keys are random per photo. The bucket is not created here: the ITs that touch S3
+     * create it (idempotently) themselves.
+     */
+    public static final class MinioContainer extends MinIOContainer {
+
+        public static final String BUCKET = "nuzul-photos";
+
+        MinioContainer() {
+            super(DockerImageName.parse(
+                            "cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6")
+                    .asCompatibleSubstituteFor("minio/minio"));
+        }
+
+        @Override
+        public void stop() {
+            // shared by every context of this JVM; Ryuk stops it
+        }
+    }
+
+    public static final MinioContainer MINIO = new MinioContainer();
+
+    @Bean
+    MinioContainer minioContainer() {
+        return MINIO;
+    }
+
+    /** Points {@code app.s3.*} at MinIO, and photo URLs at its bucket (anonymous GET is not needed by the tests). */
+    @Bean
+    DynamicPropertyRegistrar minioProperties(MinioContainer minio) {
+        return registry -> {
+            registry.add("app.s3.endpoint", minio::getS3URL);
+            registry.add("app.s3.access-key-id", minio::getUserName);
+            registry.add("app.s3.secret-access-key", minio::getPassword);
+            registry.add("app.s3.bucket", () -> MinioContainer.BUCKET);
+            registry.add("app.photo.cdn-base-url", () -> minio.getS3URL() + "/" + MinioContainer.BUCKET);
         };
     }
 }

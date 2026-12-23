@@ -55,6 +55,17 @@
         },
         "type" : "object"
       },
+      "ConfirmPhotoRequest" : {
+        "properties" : {
+          "key" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "key" ],
+        "type" : "object"
+      },
       "ConfirmReservationRequest" : {
         "properties" : {
           "paymentToken" : {
@@ -146,6 +157,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "photos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "stars" : {
             "format" : "int32",
@@ -376,6 +393,69 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "PhotoResponse" : {
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PhotoUploadResponse" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "headers" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PresignPhotoRequest" : {
+        "properties" : {
+          "contentType" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contentType", "sizeBytes" ],
         "type" : "object"
       },
       "RateNightRequest" : {
@@ -742,6 +822,132 @@
           }
         },
         "tags" : [ "hotel-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/hotels/{hotelId}/photos" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hotelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PhotoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "hotel-photo-admin-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hotelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmPhotoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "hotel-photo-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/hotels/{hotelId}/photos/presign" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hotelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PresignPhotoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoUploadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "hotel-photo-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/hotels/{hotelId}/photos/{photoId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hotelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "hotel-photo-admin-controller" ]
       }
     },
     "/api/v1/admin/hotels/{hotelId}/room-types" : {

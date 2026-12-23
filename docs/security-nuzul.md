@@ -54,6 +54,19 @@ address in log messages and stack traces (plain-text logs; JSON logging would ne
 has `autocomplete="off"` so browsers do not offer saved real cards). The `Idempotency-Key` for a hold lives in
 `sessionStorage` for at most 9 minutes per attempt (room type, stay, rooms) and holds no personal data.
 S3 bucket is private; reads go through CloudFront with OAC, writes through 5-minute presigned PUTs limited to `image/jpeg|png|webp` and 5 MB.
+*As built (story 5.3):*
+- The presigned PUT signs the exact Content-Type and Content-Length and names only an `uploads/` key.
+- On confirm the API HEADs the upload, checks its type and size against what was signed, then copies it to a
+  server-generated `hotels/` key. No presigned URL can overwrite a live photo, and a replayed PUT only lands in
+  `uploads/`, which expires after a day.
+- Only `hotels/*` is readable, by the distribution alone. Every response carries `nosniff`, so an upload is never
+  run as script or HTML, and the photo origin is not the SPA's.
+- The SPA never sends its bearer token to S3: the interceptor matches the API origin and path only. A unit test and
+  the e2e test check this.
+- CSP gains exactly two origins: `img-src` gets the CDN (`WEB_PHOTO_ORIGIN`), `connect-src` gets the bucket
+  (`WEB_UPLOAD_ORIGIN`). Both are validated at container start.
+- The API's IAM user may Put, Get and Delete on `uploads/*` and `hotels/*`, plus ListBucket (404s), and nothing
+  else. It cannot reach the backups, and the backup user cannot reach the photos.
 
 ## 6. Requirements for the dev team
 - Validate all input with Bean Validation; errors as `problem+json` with no stack traces.

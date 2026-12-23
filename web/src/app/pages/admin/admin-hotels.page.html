@@ -85,6 +85,12 @@
                   [attr.aria-label]="'admin.hotels.roomTypesLabel' | transloco: { name: hotel.name }"
                   >{{ 'admin.hotels.roomTypes' | transloco }}</a
                 >
+                <a
+                  class="photos"
+                  [routerLink]="['/admin/hotels', hotel.id, 'photos']"
+                  [attr.aria-label]="'admin.hotels.photosLabel' | transloco: { name: hotel.name }"
+                  >{{ 'admin.hotels.photos' | transloco }}</a
+                >
               </td>
             </tr>
           </ng-template>

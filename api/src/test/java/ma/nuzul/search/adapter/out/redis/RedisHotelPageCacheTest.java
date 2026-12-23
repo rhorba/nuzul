@@ -76,7 +76,8 @@ class RedisHotelPageCacheTest {
                             null,
                             List.of(new NightPrice(CHECK_IN, new BigDecimal("100.5")))),
                     new RoomTypeOffer(
-                            new UUID(0, 7), "Empty", 2, null, false, UnavailableReason.SOLD_OUT, null, List.of())));
+                            new UUID(0, 7), "Empty", 2, null, false, UnavailableReason.SOLD_OUT, null, List.of())),
+            List.of("http://cdn.test/hotels/a.png", "http://cdn.test/hotels/b.webp"));
 
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> ops = mock(ValueOperations.class);
@@ -114,6 +115,17 @@ class RedisHotelPageCacheTest {
                 .containsExactly(new UUID(0, 9), new UUID(0, 1), new UUID(0, 5), new UUID(0, 7));
         assertThat(decoded.address()).isNull();
         assertThat(decoded.stars()).isNull();
+        assertThat(decoded.photos()).containsExactly("http://cdn.test/hotels/a.png", "http://cdn.test/hotels/b.webp");
+    }
+
+    /* Story 5.3 added photos under the same v1 prefix: a page cached before then lacks the field and must be a miss. */
+    @Test
+    void aPageCachedBeforePhotosExistedIsAMiss() {
+        String withoutPhotos = RedisHotelPageCache.encode(PAGE)
+                .replace(",\"photos\":[\"http://cdn.test/hotels/a.png\",\"http://cdn.test/hotels/b.webp\"]", "");
+
+        assertThat(withoutPhotos).doesNotContain("photos");
+        assertThat(RedisHotelPageCache.decode(withoutPhotos)).isEmpty();
     }
 
     @Test
@@ -125,7 +137,8 @@ class RedisHotelPageCacheTest {
                 "12 Derb Sidi",
                 4,
                 List.of(),
-                List.of(PAGE.roomTypes().getFirst()));
+                List.of(PAGE.roomTypes().getFirst()),
+                List.of());
 
         assertThat(RedisHotelPageCache.decode(RedisHotelPageCache.encode(rated)))
                 .contains(rated);

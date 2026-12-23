@@ -70,3 +70,7 @@
 ### [2026-12-17] — story 5.1 Batch 2 review corrections
 - Save-time 404 kept the brief's behaviour (general error, keep edits) instead of implementer's "not found" screen.
 - Accepted extras beyond brief: focus first invalid field, live-region announcements, "(optional)" label markers, badInput "Enter a number" check.
+
+### [2026-12-20] [CORRECTION] — 5.3 orphan cleanup
+- BRAINSTORM claimed a plain bucket lifecycle clears orphan uploads; it cannot tell orphans from confirmed photos.
+- Fix: presigned PUT signs x-amz-tagging pending=true; confirm deletes the tag; lifecycle expires pending=true after 1 day. Adds s3:PutObjectTagging to IAM.

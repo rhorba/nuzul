@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
@@ -15,7 +15,8 @@ export function createAppConfig(config: AppConfig): ApplicationConfig {
     providers: [
       { provide: APP_CONFIG, useValue: config },
       provideBrowserGlobalErrorListeners(),
-      provideHttpClient(withInterceptors([authInterceptor])),
+      // XHR, not the default fetch backend: fetch cannot report upload progress (hotel photos, story 5.3)
+      provideHttpClient(withInterceptors([authInterceptor]), withXhr()),
       provideRouter(routes),
       ...provideI18n(),
       ...provideNuzulAuth(config),

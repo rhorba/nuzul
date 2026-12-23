@@ -2,6 +2,7 @@
 bucket_suffix     = "CHANGE-ME"
 state_bucket      = "nuzul-tfstate-CHANGE-ME"
 state_kms_key_arn = "arn:aws:kms:eu-west-3:000000000000:key/CHANGE-ME"
+web_origins       = ["https://nuzul.example"]
 
 # Defaults, shown for reference
 # region                      = "eu-west-3"

@@ -2,6 +2,11 @@
 # Writes /config.json for the SPA and the Content-Security-Policy snippet from WEB_* env vars. Exits non-zero
 # (container does not start) when one is missing or holds a character that would break the JSON or the nginx
 # header; the SPA validates the values themselves at startup.
+#
+# Optional (story 5.3, hotel photos), each one http(s) origin; a URL with a path is cut to its origin. Unset or
+# empty: left out, and the CSP is as without photos (photo images and uploads are then blocked by it).
+#   WEB_PHOTO_ORIGIN   where photos are served from, added to img-src (CloudFront; MinIO http://localhost:9000 locally)
+#   WEB_UPLOAD_ORIGIN  where the browser PUTs uploads (the presigned URLs' S3 endpoint), added to connect-src
 set -eu
 
 : "${WEB_OIDC_ISSUER:?WEB_OIDC_ISSUER is required}"
@@ -13,7 +18,10 @@ CONFIG_DIR=${NUZUL_CONFIG_DIR:-/usr/share/nginx/config}
 NEWLINE='
 '
 
-for name in WEB_OIDC_ISSUER WEB_OIDC_CLIENT_ID WEB_API_BASE_URL; do
+WEB_PHOTO_ORIGIN=${WEB_PHOTO_ORIGIN:-}
+WEB_UPLOAD_ORIGIN=${WEB_UPLOAD_ORIGIN:-}
+
+for name in WEB_OIDC_ISSUER WEB_OIDC_CLIENT_ID WEB_API_BASE_URL WEB_PHOTO_ORIGIN WEB_UPLOAD_ORIGIN; do
   eval "value=\${$name}"
   # grep reads line by line, so an embedded newline would split the value and slip past it
   case "$value" in
@@ -52,6 +60,19 @@ case "$WEB_API_BASE_URL" in
     ;;
 esac
 
+# Optional photo origins: one origin each, refused like the issuer when not an http(s) URL with a plain host
+optional_origin() {
+  [ -n "$2" ] || return 0
+  origin=$(origin_of "$2")
+  if [ -z "$origin" ]; then
+    echo "40-nuzul-config.sh: $1 must be an http(s) URL with a plain host" >&2
+    return 1
+  fi
+  printf ' %s' "$origin"
+}
+PHOTO_ORIGIN=$(optional_origin WEB_PHOTO_ORIGIN "$WEB_PHOTO_ORIGIN")
+UPLOAD_ORIGIN=$(optional_origin WEB_UPLOAD_ORIGIN "$WEB_UPLOAD_ORIGIN")
+
 printf '{"oidcIssuer":"%s","oidcClientId":"%s","apiBaseUrl":"%s"}\n' \
   "$WEB_OIDC_ISSUER" "$WEB_OIDC_CLIENT_ID" "$WEB_API_BASE_URL" > "$CONFIG_DIR/config.json"
 echo "40-nuzul-config.sh: wrote $CONFIG_DIR/config.json"
@@ -59,8 +80,8 @@ echo "40-nuzul-config.sh: wrote $CONFIG_DIR/config.json"
 # style-src needs 'unsafe-inline': PrimeNG injects its theme as <style> at runtime. frame-src: the silent
 # prompt=none check runs Keycloak in a hidden iframe, which Keycloak redirects back to our own silent-renew.html;
 # browsers re-check frame-src on that redirect, so 'self' is required too.
-CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
-CSP="$CSP; connect-src 'self' $ISSUER_ORIGIN$API_ORIGIN; frame-src 'self' $ISSUER_ORIGIN; frame-ancestors 'self'"
+CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:$PHOTO_ORIGIN; font-src 'self'"
+CSP="$CSP; connect-src 'self' $ISSUER_ORIGIN$API_ORIGIN$UPLOAD_ORIGIN; frame-src 'self' $ISSUER_ORIGIN; frame-ancestors 'self'"
 CSP="$CSP; object-src 'none'; base-uri 'self'; form-action 'self' $ISSUER_ORIGIN"
 printf 'add_header Content-Security-Policy "%s" always;\n' "$CSP" > "$CONFIG_DIR/csp.conf"
 echo "40-nuzul-config.sh: wrote $CONFIG_DIR/csp.conf"

@@ -52,6 +52,7 @@ class HotelPageLoaderTest {
         assertThat(page.address()).isEqualTo("1 Derb");
         assertThat(page.stars()).isEqualTo(4);
         assertThat(page.amenities()).containsExactly("wifi");
+        assertThat(page.photos()).containsExactly("http://cdn.test/hotels/1.png", "http://cdn.test/hotels/2.jpg");
         RoomTypeOffer offer = page.roomTypes().getFirst();
         assertThat(offer.roomTypeId()).isEqualTo(twin);
         assertThat(offer.name()).isEqualTo("Twin");
@@ -220,7 +221,15 @@ class HotelPageLoaderTest {
     }
 
     private void hotel(PublicRoomType... roomTypes) {
-        hotels.hotel = new PublicHotel(hotelId, "Riad", "Marrakech", "1 Derb", 4, List.of("wifi"), List.of(roomTypes));
+        hotels.hotel = new PublicHotel(
+                hotelId,
+                "Riad",
+                "Marrakech",
+                "1 Derb",
+                4,
+                List.of("wifi"),
+                List.of(roomTypes),
+                List.of("http://cdn.test/hotels/1.png", "http://cdn.test/hotels/2.jpg"));
     }
 
     private HotelStay stay(int guests, int rooms) {

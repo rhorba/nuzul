@@ -358,6 +358,16 @@
 - Security: pass — npm audit --omit=dev 0 vulns; new GET is HOTEL_ADMIN + owner-scoped (404 other admin, IT-covered), ownership checked before any read; SQL bound params only; no innerHTML/bypassSecurityTrust/token storage in new web code; no new env vars or secrets.
 - Status: pass
 
+### [2026-12-20] [BLOCKER] — 5.3 B1: MinIO images no longer public
+- minio/minio, minio/mc (Docker Hub) and quay.io/minio/* refuse pulls (denied/auth required); MinIO stopped publishing community images in late 2025. Same image backs Testcontainers MinIOContainer.
+- Pullable: cgr.dev/chainguard/minio + minio-client (free tier: :latest only, pin by digest), localstack, rustfs, seaweedfs.
+- Raised to user with options A/B/C.
+
+### [2026-12-21 15:40] [VERIFY] — story 5.3 full API verify (local)
+- Tests: 421 run / 0 failures / 67 errors (all environment: Docker 502 on Testcontainers start, Elasticsearch container connection refused mid-run; classes Search*, HotelSearch*, ReindexIT, ConfirmIT, ActiveHoldCapIT — none touch photos). Earlier run: 14 errors, same Docker 502 cause. A third run was killed for low system memory.
+- Web: 881/881 pass, 99.76% lines; terraform test 14/14; Checkov 0 failed; helm lint OK; npm audit 0 vulns.
+- Security: pass (diff grep clean, npm audit 0)
+- Status: fail — local Docker cannot hold the Testcontainers suite under current memory; e2e not run
 ### [2026-12-20 21:50] [VERIFY] — Hdra shared infra (Redis NetworkPolicy, README, CI Trivy helm version)
 - Tests: kubeconform -strict redis.yaml 4/4 valid; ci.yml parses; Trivy config with --helm-kube-version 1.31.0: chart now scanned (6 templates), 0 HIGH/CRITICAL. No app code changed.
 - Security: pass — the new peer is namespace AND pod-label scoped (not namespace-wide); Redis stays passwordless (accepted, recorded in Hdra security doc).
@@ -366,4 +376,30 @@
 ### [2026-12-22 14:24] [VERIFY] — Hdra observability (Alloy tails namespace hdra)
 - Tests: alloy validate OK (v1.22.0), helm lint + kubeconform 0 invalid (14 + 17 + 25), promtool check + test rules OK
 - Security: pass (one more namespace read for logs; the Alloy chart's cluster role already covers it; no new port or secret)
+- Status: pass
+
+### [2026-12-22 16:00] [VERIFY] — story 5.3 hotel photos
+- Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; web unit 881/881; e2e full suite 11/11 (incl. photos.e2e.ts, first run); web lint clean. Terraform test 14/14, Checkov 0 failed, helm lint OK (2026-12-21, unchanged since). tflint runs in CI only.
+- Coverage: api lines 98.52% / branches 93.27% (JaCoCo unit + IT); web lines 99.76% / branches 96.86%.
+- Security: pass — npm audit --omit=dev 0 vulns; no secret patterns, innerHTML or bypassSecurityTrust in the diff.
+- Note: e2e web image was built from the committed tree (git archive), not the working folder. The 2026-12-21 errors were Docker memory; none recurred.
+- Status: pass
+
+### [2026-12-22 17:20] [VERIFY] — Tomcat 11.0.29 for CVE-2026-118028 (PR #39)
+- CI on PR #39: api, web, deploy, terraform (incl. tflint) green; images job red: Trivy CRITICAL CVE-2026-118028 in tomcat-embed-core 11.0.27 (managed by Spring Boot 4.1.2). RewriteValve is not used in our code.
+- Fix: tomcat.version=11.0.29 in api/pom.xml; remove once Boot manages 11.0.29 or later.
+- Tests: api `mvnw clean verify` 671 unit + 421 IT, 0 failures / 0 errors; packaged jar contains 11.0.29. e2e not rerun after this bump (CI runs it on main).
+- Security: the image scan runs in CI on push.
+- Status: pass
+
+### [2026-12-23 09:26] [VERIFY] — Spring Boot 4.1.3 for CVE-2026-59414 (PR #39)
+- CI on 86ad374: attempt 1 failed on a SonarCloud 502 after a green build; attempt 2 api green, images red: Trivy CRITICAL CVE-2026-59414 in spring-boot-security 4.1.2 (EndpointRequest/PathRequest trailing slash). Neither matcher is used in api/src/main.
+- Fix: spring-boot-starter-parent 4.1.3 in api/pom.xml. tomcat.version=11.0.29 stays: Boot 4.1.3 still manages 11.0.27.
+- Tests: api 671 unit + 421 IT, 0 failures / 0 errors (run separately, JaCoCo data merged). e2e not rerun locally; CI runs it on main.
+- Security: pass — local Trivy scan of the amd64 Jib image, CRITICAL + ignore-unfixed, vulnerabilities only: 0 findings.
+- Status: pass
+
+### [2026-12-23 09:55] [VERIFY] — PR #40 updated from main (Spring Boot 4.1.3, Tomcat 11.0.29)
+- Tests: the diff against main is monitoring.yaml, deploy/README.md and logs only; api and web are main's (green on PR #39). validate.sh exit 0 (kubeconform 14 + 17 + 25 valid, promtool OK); alloy validate OK (v1.22.0).
+- Security: pass (no new code; both CVE fixes come from main, the image scan runs in CI)
 - Status: pass

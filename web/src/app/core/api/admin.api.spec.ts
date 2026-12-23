@@ -1,12 +1,15 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpEventType, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, lastValueFrom } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
+import { authInterceptor } from '../auth/auth.interceptor';
+import { AuthService } from '../auth/auth.service';
 import {
   AdminApi,
   AdminConflictError,
   AdminNotFoundError,
+  AdminUnprocessableError,
   AdminValidationError,
   HotelInput,
   HotelUpdate,
@@ -15,7 +18,9 @@ import {
   toAdminHotel,
   toAdminHotelPage,
   toAdminRoomType,
+  toAdminPhoto,
   toCalendarNight,
+  toPhotoUpload,
 } from './admin.api';
 import { ApiContractError } from './search.api';
 
@@ -46,6 +51,22 @@ const hotelInput: HotelInput = {
 };
 const hotelUpdate: HotelUpdate = { ...hotelInput, status: 'INACTIVE' };
 const roomTypeInput: RoomTypeInput = { name: 'Double', capacity: 2, bedConfig: '1 queen' };
+
+const photo = {
+  id: 'p-1',
+  url: 'http://localhost:9000/nuzul-photos/hotels/h-1/p-1.png',
+  contentType: 'image/png',
+  sizeBytes: 102_400,
+  createdAt: '2026-12-20T10:00:00Z',
+};
+const S3_URL = 'http://localhost:9000/nuzul-photos/uploads/h-1/k-1?X-Amz-Signature=abc';
+const presigned = {
+  key: 'uploads/h-1/k-1',
+  url: S3_URL,
+  method: 'PUT',
+  headers: { 'Content-Type': 'image/png', 'Content-Length': '102400' },
+  expiresAt: '2026-12-20T10:05:00Z',
+};
 
 function validation(errors?: unknown, detail?: string): HttpErrorResponse {
   return new HttpErrorResponse({
@@ -93,6 +114,35 @@ describe('admin mapping', () => {
 
   it.each(['id', 'hotelId', 'name', 'capacity'] as const)('refuses a room type without %s', (field) => {
     expect(() => toAdminRoomType({ ...roomType, [field]: undefined })).toThrow(ApiContractError);
+  });
+});
+
+describe('photo mapping', () => {
+  it('maps a photo', () => {
+    expect(toAdminPhoto(photo)).toEqual(photo);
+  });
+
+  it.each(['id', 'url', 'contentType', 'sizeBytes', 'createdAt'] as const)('refuses a photo without %s', (field) => {
+    expect(() => toAdminPhoto({ ...photo, [field]: undefined })).toThrow(ApiContractError);
+  });
+
+  it('maps a presigned upload', () => {
+    expect(toPhotoUpload(presigned)).toEqual({
+      key: presigned.key,
+      url: S3_URL,
+      headers: presigned.headers,
+      expiresAt: presigned.expiresAt,
+    });
+  });
+
+  it.each(['key', 'url', 'expiresAt'] as const)('refuses a presigned upload without %s', (field) => {
+    expect(() => toPhotoUpload({ ...presigned, [field]: undefined })).toThrow(ApiContractError);
+  });
+
+  it('refuses a presigned upload that is not a PUT, or has no usable headers', () => {
+    expect(() => toPhotoUpload({ ...presigned, method: 'POST' })).toThrow('"method" is not PUT');
+    expect(() => toPhotoUpload({ ...presigned, headers: undefined })).toThrow('"headers" missing');
+    expect(() => toPhotoUpload({ ...presigned, headers: { 'Content-Type': 7 as never } })).toThrow('"headers" missing');
   });
 });
 
@@ -180,6 +230,13 @@ describe('admin error mapping', () => {
     expect(error).toBeInstanceOf(AdminConflictError);
     expect((error as AdminConflictError).code).toBeNull();
     expect((error as AdminConflictError).nights).toEqual([]);
+  });
+
+  it('maps a 422 to an unprocessable error with its code', () => {
+    const error = toAdminError(new HttpErrorResponse({ status: 422, error: { code: 'PHOTO_NOT_UPLOADED' } }));
+    expect(error).toBeInstanceOf(AdminUnprocessableError);
+    expect((error as AdminUnprocessableError).code).toBe('PHOTO_NOT_UPLOADED');
+    expect((toAdminError(new HttpErrorResponse({ status: 422 })) as AdminUnprocessableError).code).toBeNull();
   });
 
   it.each([401, 403, 500, 0])('passes a %i on as it is', (status) => {
@@ -372,10 +429,113 @@ describe('AdminApi', () => {
     ],
     ['setTotals', '/api/v1/admin/room-types/rt-9/inventory', (a: AdminApi) => a.setTotals('rt-9', [])],
     ['setRates', '/api/v1/admin/room-types/rt-9/rates', (a: AdminApi) => a.setRates('rt-9', [])],
+    ['presignPhoto', '/api/v1/admin/hotels/h-9/photos/presign', (a: AdminApi) => a.presignPhoto('h-9', 'image/png', 1)],
+    ['confirmPhoto', '/api/v1/admin/hotels/h-9/photos', (a: AdminApi) => a.confirmPhoto('h-9', 'k')],
+    ['listPhotos', '/api/v1/admin/hotels/h-9/photos', (a: AdminApi) => a.listPhotos('h-9')],
+    ['deletePhoto', '/api/v1/admin/hotels/h-9/photos/p-1', (a: AdminApi) => a.deletePhoto('h-9', 'p-1')],
   ] as const)('errors with not-found when %s answers 404 (unknown, or another admin\'s)', async (_, path, call) => {
     const result = firstValueFrom(call(api) as Observable<unknown>);
     http.expectOne(path).flush({ code: 'HOTEL_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
     await expect(result).rejects.toBeInstanceOf(AdminNotFoundError);
+  });
+
+  it('presigns a photo upload with a POST of its type and size', async () => {
+    const result = firstValueFrom(api.presignPhoto('h/1', 'image/png', 102_400));
+    const req = http.expectOne('/api/v1/admin/hotels/h%2F1/photos/presign');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ contentType: 'image/png', sizeBytes: 102_400 });
+    req.flush(presigned);
+    expect((await result).key).toBe('uploads/h-1/k-1');
+  });
+
+  it('errors with PHOTO_LIMIT_REACHED when the hotel is full (409)', async () => {
+    const result = firstValueFrom(api.presignPhoto('h-1', 'image/png', 1));
+    http
+      .expectOne('/api/v1/admin/hotels/h-1/photos/presign')
+      .flush({ code: 'PHOTO_LIMIT_REACHED', maxPerHotel: 30 }, { status: 409, statusText: 'Conflict' });
+    const error = await result.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AdminConflictError);
+    expect((error as AdminConflictError).code).toBe('PHOTO_LIMIT_REACHED');
+  });
+
+  it('PUTs the file to the presigned URL with its signed type, emitting progress up to 100', async () => {
+    const file = new Blob(['x'.repeat(200)], { type: 'image/png' });
+    const seen: number[] = [];
+    let done = false;
+    api
+      .uploadPhoto(toPhotoUpload(presigned), file)
+      .subscribe({ next: (p) => seen.push(p), complete: () => (done = true) });
+    const req = http.expectOne(S3_URL);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toBe(file);
+    expect(req.request.headers.get('Content-Type')).toBe('image/png');
+    // The browser sets Content-Length from the body and refuses it from scripts
+    expect(req.request.headers.has('Content-Length')).toBe(false);
+    expect(req.request.reportUploadProgress).toBe(true);
+    // The testing backend has already sent its Sent event (0)
+    req.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 200 });
+    req.event({ type: HttpEventType.UploadProgress, loaded: 200 });
+    req.event({ type: HttpEventType.DownloadProgress, loaded: 0 });
+    expect(done).toBe(false);
+    req.flush('', { status: 200, statusText: 'OK' });
+    expect(seen).toEqual([0, 25, 100, 100]);
+    expect(done).toBe(true);
+  });
+
+  it('reports 0 for an upload of unknown and zero size', () => {
+    const seen: number[] = [];
+    api.uploadPhoto(toPhotoUpload(presigned), new Blob([])).subscribe((p) => seen.push(p));
+    const req = http.expectOne(S3_URL);
+    req.event({ type: HttpEventType.UploadProgress, loaded: 0 });
+    req.flush('');
+    expect(seen).toEqual([0, 0, 100]);
+  });
+
+  it('passes an S3 refusal on as it is (no API error mapping)', async () => {
+    const result = lastValueFrom(api.uploadPhoto(toPhotoUpload(presigned), new Blob(['x'])));
+    http.expectOne(S3_URL).flush('<Error/>', { status: 403, statusText: 'Forbidden' });
+    const error = await result.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpErrorResponse);
+    expect((error as HttpErrorResponse).status).toBe(403);
+  });
+
+  it('confirms an uploaded photo with a POST of its key', async () => {
+    const result = firstValueFrom(api.confirmPhoto('h-1', 'uploads/h-1/k-1'));
+    const req = http.expectOne('/api/v1/admin/hotels/h-1/photos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ key: 'uploads/h-1/k-1' });
+    req.flush(photo, { status: 201, statusText: 'Created' });
+    expect(await result).toEqual(photo);
+  });
+
+  it.each(['PHOTO_NOT_UPLOADED', 'PHOTO_UPLOAD_MISMATCH'])('errors with %s on a 422 confirm', async (code) => {
+    const result = firstValueFrom(api.confirmPhoto('h-1', 'k'));
+    http.expectOne('/api/v1/admin/hotels/h-1/photos').flush({ code }, { status: 422, statusText: 'Unprocessable' });
+    const error = await result.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AdminUnprocessableError);
+    expect((error as AdminUnprocessableError).code).toBe(code);
+  });
+
+  it('lists the photos of a hotel (a plain array)', async () => {
+    const result = firstValueFrom(api.listPhotos('h-1'));
+    const req = http.expectOne('/api/v1/admin/hotels/h-1/photos');
+    expect(req.request.method).toBe('GET');
+    req.flush([photo]);
+    expect(await result).toEqual([photo]);
+  });
+
+  it('refuses a photo list that is not a list', async () => {
+    const result = firstValueFrom(api.listPhotos('h-1'));
+    http.expectOne('/api/v1/admin/hotels/h-1/photos').flush({});
+    await expect(result).rejects.toBeInstanceOf(ApiContractError);
+  });
+
+  it('deletes a photo (204), its id encoded', async () => {
+    const result = firstValueFrom(api.deletePhoto('h-1', 'p/1'), { defaultValue: 'done' });
+    const req = http.expectOne('/api/v1/admin/hotels/h-1/photos/p%2F1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(await result).toBeUndefined();
   });
 
   it('passes other failures on as they are', async () => {
@@ -390,5 +550,34 @@ describe('AdminApi', () => {
     const result = firstValueFrom(api.getHotel('h-1'));
     http.expectOne('/api/v1/admin/hotels/h-1').flush({ id: 'h-1' });
     await expect(result).rejects.toBeInstanceOf(ApiContractError);
+  });
+});
+
+describe('AdminApi photo upload behind the auth interceptor', () => {
+  it('sends the token to the API but never to the S3 URL', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        {
+          provide: APP_CONFIG,
+          useValue: { oidcIssuer: 'http://kc', oidcClientId: 'web', apiBaseUrl: '/api' },
+        },
+        { provide: AuthService, useValue: { accessToken: () => 'access-token' } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const api = TestBed.inject(AdminApi);
+
+    api.presignPhoto('h-1', 'image/png', 1).subscribe();
+    const presign = http.expectOne('/api/v1/admin/hotels/h-1/photos/presign');
+    expect(presign.request.headers.get('Authorization')).toBe('Bearer access-token');
+    presign.flush(presigned);
+
+    api.uploadPhoto(toPhotoUpload(presigned), new Blob(['x'])).subscribe();
+    const put = http.expectOne(S3_URL);
+    expect(put.request.headers.has('Authorization')).toBe(false);
+    put.flush('');
+    http.verify();
   });
 });
