@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param stars 1 to 5, null when unrated
  * @param roomTypes available room types first, cheapest stay total first, then the unavailable ones; ties and the
  *     unavailable group by name, then id
+ * @param photos public URLs of the hotel's photos, oldest first (story 5.3); empty when it has none
  */
 public record HotelPage(
         UUID id,
@@ -21,11 +22,13 @@ public record HotelPage(
         @Nullable String address,
         @Nullable Integer stars,
         List<String> amenities,
-        List<RoomTypeOffer> roomTypes) {
+        List<RoomTypeOffer> roomTypes,
+        List<String> photos) {
 
     public HotelPage {
         amenities = List.copyOf(amenities);
         roomTypes = List.copyOf(roomTypes);
+        photos = List.copyOf(photos);
     }
 
     /** Why a room type cannot take the stay. */

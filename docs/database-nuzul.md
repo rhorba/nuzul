@@ -81,6 +81,15 @@ CREATE TABLE email_outbox (id UUID PRIMARY KEY, event_id UUID NOT NULL UNIQUE,  
   last_error TEXT,  -- exception class name only, never a message
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), sent_at TIMESTAMPTZ);
 CREATE INDEX email_outbox_due ON email_outbox (next_attempt_at) WHERE status = 'PENDING';
+
+-- V9 (story 5.3): confirmed hotel photos only; the bytes live in S3. object_key is the server-generated
+-- hotels/{hotel_id}/{uuid}.{ext}, UNIQUE so a key is confirmed once (a second confirm answers 409
+-- PHOTO_ALREADY_CONFIRMED). At most app.photo.max-per-hotel (30) rows per hotel, counted under the hotel row's lock (FOR NO KEY UPDATE).
+CREATE TABLE hotel_photo (id UUID PRIMARY KEY, hotel_id UUID NOT NULL REFERENCES hotel(id),
+  object_key TEXT NOT NULL UNIQUE,
+  content_type TEXT NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+  size_bytes BIGINT NOT NULL CHECK (size_bytes > 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX hotel_photo_hotel ON hotel_photo (hotel_id, created_at);  -- list oldest first, and count for the cap
 ```
 
 ### 2.1 Partitioning (pg_partman)

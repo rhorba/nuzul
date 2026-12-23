@@ -89,6 +89,39 @@ services:
       timeout: 3s
       retries: 10
 
+  # Story 5.3: S3 stand-in for hotel photos. API http://localhost:9000, console http://localhost:9001.
+  # MinIO no longer publishes community images (minio/minio, quay.io/minio refuse pulls since late 2025); Chainguard's
+  # free build serves :latest only, so it is pinned by digest (MinIO RELEASE.2026-12-14). It ships mc too.
+  # Bucket setup runs in this container once the server answers: the bucket, anonymous GET (CDN_BASE_URL stands in for
+  # CloudFront locally) and the lifecycle rule that expires everything under uploads/ after a day (browsers PUT there,
+  # confirm copies to hotels/ and deletes the upload, so only unconfirmed or replayed uploads are left for it).
+  # Idempotent. Healthy only after setup, so `docker compose up --wait` (CI) works: a separate one-shot init service
+  # would make --wait fail when it exits. CORS: MinIO allows any origin on the S3 API by default (SPA PUT from :4200).
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        rm -f /tmp/nuzul-ready;
+        minio server /data --console-address :9001 & server=$$!;
+        until mc ready local >/dev/null 2>&1; do sleep 1; done;
+        mc alias set nuzul http://localhost:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        mc mb --ignore-existing nuzul/nuzul-photos &&
+        mc anonymous set download nuzul/nuzul-photos &&
+        mc ilm import nuzul/nuzul-photos < /lifecycle.json &&
+        touch /tmp/nuzul-ready;
+        wait $$server
+    environment:
+      MINIO_ROOT_USER: nuzul-minio
+      MINIO_ROOT_PASSWORD: change-me-minio
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/data, "./deploy/minio/lifecycle.json:/lifecycle.json:ro"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/nuzul-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   # Story 6.3: local Grafana + Prometheus + Tempo + Loki in one container (http://localhost:3000, no login).
   # Prometheus scrapes the API on the host; start the API with
   #   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces
@@ -112,3 +145,4 @@ services:
 volumes:
   pg-data:
   es-data:
+  minio-data:

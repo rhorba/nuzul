@@ -58,7 +58,7 @@ async function setUp(lang: 'fr' | 'en') {
             of({
               found: true,
               view: {
-                hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès', address: null, stars: null, amenities: [] },
+                hotel: { id: 'h-1', name: 'Riad Yasmine', city: 'Fès', address: null, stars: null, amenities: [], photos: [] },
                 roomTypes: [],
               },
             }),
@@ -87,7 +87,7 @@ async function setUp(lang: 'fr' | 'en') {
             }),
         },
       },
-      // The admin pages: no hotels yet; an edit form, a room types page and a calendar that are still loading
+      // The admin pages: no hotels yet; an edit form, a room types page, a calendar and a photos page still loading
       {
         provide: AdminApi,
         useValue: {
@@ -95,6 +95,7 @@ async function setUp(lang: 'fr' | 'en') {
           getHotel: () => NEVER,
           listRoomTypes: () => NEVER,
           calendar: () => NEVER,
+          listPhotos: () => NEVER,
         },
       },
       provideRouter(routes),
@@ -331,6 +332,7 @@ describe('routes', { timeout: 30_000 }, () => {
     '/admin/hotels/h-1',
     '/admin/hotels/h-1/room-types',
     '/admin/hotels/h-1/room-types/rt-1/calendar',
+    '/admin/hotels/h-1/photos',
   ];
 
   it.each(adminPaths)('%s signed out: starts login with that path', async (path) => {
@@ -354,6 +356,7 @@ describe('routes', { timeout: 30_000 }, () => {
     ['/admin/hotels/h-1', 'Edit hotel', 'Edit hotel · Nuzul'],
     ['/admin/hotels/h-1/room-types', 'Room types', 'Room types · Nuzul'],
     ['/admin/hotels/h-1/room-types/rt-1/calendar', 'Calendar', 'Calendar · Nuzul'],
+    ['/admin/hotels/h-1/photos', 'Photos', 'Photos · Nuzul'],
   ])('%s renders its admin page for a hotel admin, with a translated title', async (path, heading, title) => {
     await setUp('en');
     auth.user.set({ name: 'Admin' });

@@ -109,6 +109,8 @@ MSYS_NO_PATHCONV=1 docker run -d --name "$WEB_CONTAINER" --network "$NETWORK" \
   -e WEB_OIDC_ISSUER="$OIDC_ISSUER" \
   -e WEB_OIDC_CLIENT_ID=nuzul-web \
   -e WEB_API_BASE_URL=/api \
+  -e WEB_PHOTO_ORIGIN=http://localhost:9000 \
+  -e WEB_UPLOAD_ORIGIN=http://localhost:9000 \
   "$WEB_IMAGE" >/dev/null
 # Same-origin front on 127.0.0.1:4200 (never on other interfaces): /api/ to the API on the host, the rest to the
 # web container. The config travels in an env var rather than a bind mount (no Windows path translation).

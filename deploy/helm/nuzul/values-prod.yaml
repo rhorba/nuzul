@@ -18,6 +18,9 @@ web:
     tag: "5e2814ab236261019b9d518a446e8215bdea6728"
   env:
     WEB_OIDC_ISSUER: https://auth.nuzul.example/realms/nuzul
+    # Placeholders until Terraform's outputs are known: the CloudFront domain and the photo bucket's S3 endpoint
+    WEB_PHOTO_ORIGIN: https://photos.nuzul.example
+    WEB_UPLOAD_ORIGIN: https://nuzul-photos-example.s3.eu-west-3.amazonaws.com
 
 monitoring:
   enabled: true

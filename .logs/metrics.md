@@ -46,3 +46,6 @@
 - [2026-12-17] Coverage: 99.73% (web lines, Vitest v8, story 5.1; branch 97.0%; app/pages/admin 99.8%). API unchanged at 98.4% (story 6.4)
 - [2026-12-18] Coverage: 98.39% (api lines, unit + IT combined, story 5.2; branches 93.21%) / 99.77% (web lines, Vitest)
 - [2026-12-20] Coverage: n/a — manifests, CI config and docs only (Hdra shared infra)
+- [2026-12-22] Coverage: 98.52% (api lines, unit + IT combined, story 5.3; branches 93.27%) / 99.76% (web lines, Vitest)
+- [2026-12-22] Coverage: 98.52% (api lines, unit + IT combined, Tomcat 11.0.29; branches 93.27%)
+- [2026-12-23] Coverage: 98.52% (api lines, unit + IT combined, Spring Boot 4.1.3; branches 93.17%)

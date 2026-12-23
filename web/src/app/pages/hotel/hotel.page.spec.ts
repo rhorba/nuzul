@@ -125,9 +125,12 @@ const VIEW: HotelView = {
     address: '12 Derb Sidi Bouloukat',
     stars: 4,
     amenities: ['wifi', 'hammam', 'helipad'],
+    photos: [],
   },
   roomTypes: [DOUBLE, SUITE, SINGLE],
 };
+const PHOTOS = ['https://cdn.example/h-1/a.jpg', 'https://cdn.example/h-1/b.jpg', 'https://cdn.example/h-1/c.jpg'];
+const WITH_PHOTOS: HotelView = { ...VIEW, hotel: { ...VIEW.hotel, photos: PHOTOS } };
 
 let api: FakeSearchApi;
 let reservations: FakeReservationApi;
@@ -790,6 +793,76 @@ describe('HotelPage', () => {
       await reply({ ok: false, failure: 'rate-limited' });
       expect(text(reserveButton('rt-double'))).toBe('Réserver');
       expect(notice('rt-double')).toBe('Trop de tentatives. Attendez une minute et réessayez.');
+    });
+  });
+
+  describe('photos', () => {
+    const cover = () => el().querySelector<HTMLImageElement>('.gallery img.cover');
+    const strip = () => Array.from(el().querySelectorAll<HTMLImageElement>('.gallery .strip img'));
+
+    it('shows the first photo large and eager, the others in a strip, lazy, with alt text', async () => {
+      await open(`/hotels/h-1?${STAY}`);
+      expect(el().querySelector('.gallery')).toBeNull();
+      await answer(api.last(), { found: true, view: WITH_PHOTOS });
+      expect(el().querySelector('.gallery')!.getAttribute('aria-label')).toBe('Photos');
+      expect(cover()!.getAttribute('src')).toBe(PHOTOS[0]);
+      expect(cover()!.alt).toBe('Photo 1 of Riad Yasmine');
+      expect(strip().map((img) => [img.getAttribute('src'), img.alt])).toEqual([
+        [PHOTOS[1], 'Photo 2 of Riad Yasmine'],
+        [PHOTOS[2], 'Photo 3 of Riad Yasmine'],
+      ]);
+      // The cover is above the fold: fetched first, never lazy
+      expect(cover()!.getAttribute('loading')).toBeNull();
+      expect(cover()!.getAttribute('fetchpriority')).toBe('high');
+      for (const img of strip()) {
+        expect(img.getAttribute('loading')).toBe('lazy');
+      }
+      for (const img of [cover()!, ...strip()]) {
+        expect(img.getAttribute('decoding')).toBe('async');
+      }
+      const list = el().querySelector('.strip')!;
+      expect(list.getAttribute('tabindex')).toBe('0');
+      expect(list.getAttribute('aria-label')).toBe('More photos');
+      expect(el().querySelector('.no-photos')).toBeNull();
+    });
+
+    it('shows the cover alone when there is one photo', async () => {
+      await open(`/hotels/h-1?${STAY}`);
+      await answer(api.last(), { found: true, view: { ...VIEW, hotel: { ...VIEW.hotel, photos: [PHOTOS[0]] } } });
+      expect(cover()).not.toBeNull();
+      expect(el().querySelector('.strip')).toBeNull();
+    });
+
+    it('shows a placeholder when the hotel has no photos', async () => {
+      await open(`/hotels/h-1?${STAY}`, 'fr');
+      await answer(api.last(), { found: true, view: VIEW });
+      expect(cover()).toBeNull();
+      expect(text(el().querySelector('.no-photos'))).toBe('Pas encore de photos');
+    });
+
+    it('drops a photo that fails to load instead of showing a broken image', async () => {
+      await open(`/hotels/h-1?${STAY}`);
+      await answer(api.last(), { found: true, view: WITH_PHOTOS });
+      strip()[0].dispatchEvent(new Event('error'));
+      await stable();
+      expect(strip().map((img) => img.getAttribute('src'))).toEqual([PHOTOS[2]]);
+      expect(strip()[0].alt).toBe('Photo 2 of Riad Yasmine');
+
+      // The cover too: the next one takes its place; with none left, the placeholder
+      cover()!.dispatchEvent(new Event('error'));
+      await stable();
+      expect(cover()!.getAttribute('src')).toBe(PHOTOS[2]);
+      expect(el().querySelector('.strip')).toBeNull();
+      cover()!.dispatchEvent(new Event('error'));
+      await stable();
+      expect(cover()).toBeNull();
+      expect(text(el().querySelector('.no-photos'))).toBe('No photos yet');
+    });
+
+    it('shows no gallery for an unknown hotel', async () => {
+      await open(`/hotels/h-1?${STAY}`);
+      await answer(api.last(), { found: false });
+      expect(el().querySelector('.gallery')).toBeNull();
     });
   });
 });

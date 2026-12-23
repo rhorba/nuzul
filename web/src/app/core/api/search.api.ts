@@ -40,6 +40,8 @@ export interface HotelDetails {
   readonly address: string | null;
   readonly stars: number | null;
   readonly amenities: readonly string[];
+  /** Photo URLs, oldest first (the first is the cover); empty when it has none. */
+  readonly photos: readonly string[];
 }
 
 /** One night of the stay; the price is per room, null when the night has no price set. */
@@ -171,6 +173,7 @@ export function toHotelView(response: HotelPageResponse): HotelView {
       address: optionalString(hotel.address),
       stars: toStars(hotel.stars),
       amenities: strings(hotel.amenities),
+      photos: strings(hotel.photos).filter((url) => url !== ''),
     },
     roomTypes: (response.roomTypes ?? []).map(toRoomType),
   };

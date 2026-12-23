@@ -168,7 +168,10 @@ Answer: `200 {id, status: CANCELLED, refund: NONE|PENDING|COMPLETED, refundMad}`
 | PUT | `/admin/room-types/{id}/inventory` | Bulk `[{night, total}]`; refused if `total < reserved` |
 | PUT | `/admin/room-types/{id}/rates` | Bulk `[{night, priceMad, refundable}]` |
 | GET | `/admin/room-types/{id}/calendar?from&to` | Own room type only (story 5.2) → `200 [{night, total, reserved, priceMad, refundable}]`, one entry per night of `[from, to)` ascending, nights with no row included (`total`/`priceMad`/`refundable` null, `reserved` 0); at most 180 nights inside the booking window · `400 VALIDATION_FAILED`/`NIGHT_OUTSIDE_WINDOW` · `404 ROOM_TYPE_NOT_FOUND` |
-| POST | `/admin/hotels/{id}/photos/presign` | Returns an S3 presigned PUT URL |
+| POST | `/admin/hotels/{id}/photos/presign` | Own hotel only (story 5.3). `{contentType, sizeBytes}` (JPEG/PNG/WebP, at most 5 MB) → `200 {key, url, method: PUT, headers, expiresAt}`: a 5-minute presigned PUT under `uploads/`, with Content-Type and Content-Length signed · `400 VALIDATION_FAILED` · `404` · `409 PHOTO_LIMIT_REACHED` (30) |
+| POST | `/admin/hotels/{id}/photos` | `{key}` once the PUT succeeded → HEAD + type/size check, copy to `hotels/`, row inserted → `201 {id, url, contentType, sizeBytes, createdAt}` · `422 PHOTO_NOT_UPLOADED`/`PHOTO_UPLOAD_MISMATCH` · `409 PHOTO_ALREADY_CONFIRMED`/`PHOTO_LIMIT_REACHED` |
+| GET | `/admin/hotels/{id}/photos` | Own hotel only → `200 [{id, url, contentType, sizeBytes, createdAt}]`, oldest first; the public `GET /hotels/{id}` returns `photos[]` (CDN URLs) too |
+| DELETE | `/admin/hotels/{id}/photos/{photoId}` | → `204`; row deleted, then the object (if S3 fails, the object is left orphaned under a random key, no longer listed, and only a WARN is logged) · `404 PHOTO_NOT_FOUND` |
 
 Errors use RFC 9457 `application/problem+json` with a stable `code`.
 

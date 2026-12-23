@@ -23,7 +23,7 @@ class HotelPageServiceTest {
     private static final HotelStay STAY =
             new HotelStay(UUID.randomUUID(), LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13), 2, 1);
     private static final HotelPage PAGE =
-            new HotelPage(STAY.hotelId(), "Riad", "Marrakech", null, null, List.of(), List.of());
+            new HotelPage(STAY.hotelId(), "Riad", "Marrakech", null, null, List.of(), List.of(), List.of());
 
     private final HotelPageCache cache = mock(HotelPageCache.class);
     private final HotelPageLoader loader = mock(HotelPageLoader.class);

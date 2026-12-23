@@ -57,6 +57,7 @@ async function open(lang: 'fr' | 'en' = 'en'): Promise<HTMLElement> {
         { path: 'admin/hotels', component: AdminHotelsPage },
         { path: 'admin/hotels/new', component: Blank },
         { path: 'admin/hotels/:id/room-types', component: Blank },
+        { path: 'admin/hotels/:id/photos', component: Blank },
         { path: 'admin/hotels/:id', component: Blank },
       ]),
       ...provideI18n(),
@@ -130,6 +131,10 @@ describe('AdminHotelsPage', () => {
     expect(text(roomTypes)).toBe('Room types');
     expect(roomTypes.getAttribute('aria-label')).toBe('Room types of Riad Yasmine');
     expect(roomTypes.getAttribute('href')).toBe('/admin/hotels/h-1/room-types');
+    const photos = first.querySelector<HTMLAnchorElement>('a.photos')!;
+    expect(text(photos)).toBe('Photos');
+    expect(photos.getAttribute('aria-label')).toBe('Photos of Riad Yasmine');
+    expect(photos.getAttribute('href')).toBe('/admin/hotels/h-1/photos');
     expect(status()).toBe('2 hotels.');
   });
 

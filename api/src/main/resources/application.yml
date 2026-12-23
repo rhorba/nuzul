@@ -204,6 +204,23 @@ app:
       capacity: ${APP_RATE_LIMIT_RESERVATION_POST_CAPACITY:30}
       period: ${APP_RATE_LIMIT_RESERVATION_POST_PERIOD:PT1M}
     max-active-holds: ${APP_RATE_LIMIT_MAX_ACTIVE_HOLDS:5}
+  photo:
+    # Story 5.3: hotel photos. The browser PUTs straight to S3 with a presigned URL valid presign-ttl, its exact
+    # Content-Length (at most max-bytes) and Content-Type signed in, then confirms the key. Photos are served from
+    # cdn-base-url + "/" + key: CloudFront in production, MinIO's bucket URL locally (anonymous GET).
+    presign-ttl: ${APP_PHOTO_PRESIGN_TTL:PT5M}
+    max-bytes: ${APP_PHOTO_MAX_BYTES:5242880}
+    max-per-hotel: ${APP_PHOTO_MAX_PER_HOTEL:30}
+    cdn-base-url: ${CDN_BASE_URL:http://localhost:9000/nuzul-photos}
+  s3:
+    # Story 5.3: the photo bucket. A non-blank endpoint (MinIO locally) switches to path-style addressing; on AWS set
+    # S3_ENDPOINT to an empty value. Blank keys fall back to the SDK's default credentials chain. The defaults are
+    # compose's MinIO, like the database password above.
+    bucket: ${S3_BUCKET:nuzul-photos}
+    region: ${S3_REGION:eu-west-3}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    access-key-id: ${AWS_ACCESS_KEY_ID:nuzul-minio}
+    secret-access-key: ${AWS_SECRET_ACCESS_KEY:change-me-minio}
   seed:
     # Demo data (story 1.5). Off by default; the owner is the realm-pinned admin@nuzul.local user id.
     enabled: ${APP_SEED_ENABLED:false}

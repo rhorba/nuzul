@@ -5,6 +5,7 @@
 #                          documented exception to "no IAM users for applications". The key is created outside
 #                          Terraform (aws iam create-access-key) so the secret never lands in the state file.
 #   3. nuzul-tf-plan     — GitHub Actions (OIDC, no stored keys) runs terraform plan with read-only access.
+# The photo API user (story 5.3) lives with its bucket in photos.tf.
 
 locals {
   oidc_host         = "token.actions.githubusercontent.com"
@@ -96,7 +97,20 @@ locals {
           "s3:GetEncryptionConfiguration", "s3:GetAccelerateConfiguration", "s3:GetAnalyticsConfiguration",
           "s3:GetIntelligentTieringConfiguration", "s3:GetInventoryConfiguration", "s3:GetMetricsConfiguration",
         ]
-        Resource = [local.backups_arn, local.replica_arn]
+        Resource = [local.backups_arn, local.replica_arn, local.photos_arn]
+      },
+      {
+        Sid    = "ReadCdn"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetDistribution", "cloudfront:GetOriginAccessControl", "cloudfront:GetResponseHeadersPolicy",
+          "cloudfront:ListTagsForResource",
+        ]
+        Resource = [
+          "arn:aws:cloudfront::${local.account_id}:distribution/*",
+          "arn:aws:cloudfront::${local.account_id}:origin-access-control/*",
+          "arn:aws:cloudfront::${local.account_id}:response-headers-policy/*",
+        ]
       },
       {
         Sid      = "ReadIam"
