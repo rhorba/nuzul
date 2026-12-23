@@ -106,7 +106,7 @@ green full runs in a row. Not covered yet: admin bulk edit (no admin UI).
 ## Guest app shell and login (story 4.1)
 - Vitest: `config.json` validation (hostile issuer/API values refused), bilingual startup error; WCAG AA contrast of every text token in both schemes; theme and language choice order and blocked storage; FR/EN key parity; translated titles.
 - Auth: in-memory storage keeps tokens out of Web Storage; a callback runs through the **real** library with WebCrypto-signed tokens (verifier restored, return path landed, no library navigation, storages empty); startup caps (5 s silent, 30 s code exchange), late silent sign-in restarts renewal; interceptor origin/path matching incl. look-alike hosts and `//host`; return-path open-redirect cases; `roleGuard`.
-- `web/nginx/test-config.sh` (CI): every CSP directive, `config.json` content, 12 hostile env values stop the container.
+- `web/nginx/test-config.sh` (CI): every CSP directive, `config.json` content, hostile env values stop the container; the optional PrimeUI license key is written only when set (story 6.6).
 - Manual browser run (2026-12-01, local Keycloak): sign in (S256, `ui_locales`), reload signs back in silently, FR/EN switch, dark mode, sign out ends the Keycloak session, return path after login; repeated on the nginx image under its CSP with no violations. Playwright follows in story 4.6.
 
 ## Observability (story 6.3)

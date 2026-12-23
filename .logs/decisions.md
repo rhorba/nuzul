@@ -271,3 +271,6 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 - New required variable web_origins (https only, no wildcard) feeds S3 CORS.
 ### [2026-12-20 21:40] [BRAINSTORM] — Admitting Hdra to the shared platform
 - Picked (owner, Hdra 6.1 "do the recommended"): keep Redis passwordless, add one NetworkPolicy peer (namespace hdra AND its api pods); hdra realm imported by hand like nuzul's, no KeycloakRealmImport. Rejected: Redis ACL users (needs password rollout in Nuzul too).
+
+### [2026-12-23 09:49] [DECISION] — story 6.6: PrimeUI license key first (option 🟡)
+- User picked "Add the key first" over releasing v1.0.0 with the badge. Supersedes the 2026-12-16 "ship as is". Key: free Community License, requested by the user, in the local .env as WEB_PRIMEUI_LICENSE, never committed.

@@ -51,3 +51,4 @@
 - [2026-12-22] Coverage: 98.52% (api lines, unit + IT combined, Tomcat 11.0.29; branches 93.27%)
 - [2026-12-23] Coverage: 98.52% (api lines, unit + IT combined, Spring Boot 4.1.3; branches 93.17%)
 - [2026-12-23] Coverage: n/a — merge of main into PR #40, manifest and docs only
+- [2026-12-23] Coverage: 99.76% (web lines, Vitest, story 6.6; branches 96.87%; api unchanged, 98.52%)

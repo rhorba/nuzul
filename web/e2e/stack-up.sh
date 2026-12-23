@@ -11,6 +11,7 @@
 #   E2E_OIDC_ISSUER        default http://localhost:8180/realms/nuzul
 #   E2E_API_URL            default http://localhost:8080 (port must be 8080: the API and proxy.conf use it)
 #   E2E_BASE_URL           default http://localhost:4200 (port must be 4200: the only redirect URI the realm allows)
+#   WEB_PRIMEUI_LICENSE    PrimeUI license key for the web image; default: the value in the repository's .env, if any
 set -euo pipefail
 trap '[ $? -eq 0 ] || echo "[stack-up] failed: run bash $(dirname "$0")/stack-down.sh to clean up what started" >&2' EXIT
 
@@ -100,6 +101,12 @@ if [ "${E2E_SKIP_WEB_BUILD:-}" != "1" ]; then
   log "building $WEB_IMAGE"
   docker build -t "$WEB_IMAGE" "$WEB_DIR"
 fi
+# License key: only this line of .env is read, and only its presence is logged
+if [ -z "${WEB_PRIMEUI_LICENSE:-}" ] && [ -f "$WEB_DIR/../.env" ]; then
+  WEB_PRIMEUI_LICENSE=$(sed -n 's/^WEB_PRIMEUI_LICENSE=//p' "$WEB_DIR/../.env" | tail -n 1 | tr -d "\r\"'")
+fi
+export WEB_PRIMEUI_LICENSE=${WEB_PRIMEUI_LICENSE:-}
+log "PrimeUI license key: $([ -n "$WEB_PRIMEUI_LICENSE" ] && echo set || echo 'not set (license badge shows)')"
 docker rm -f "$PROXY_CONTAINER" "$WEB_CONTAINER" >/dev/null 2>&1 || true
 docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK" >/dev/null
 # Relative API base, as behind the production ingress: the API sends no CORS headers (same origin only, security doc
@@ -111,6 +118,7 @@ MSYS_NO_PATHCONV=1 docker run -d --name "$WEB_CONTAINER" --network "$NETWORK" \
   -e WEB_API_BASE_URL=/api \
   -e WEB_PHOTO_ORIGIN=http://localhost:9000 \
   -e WEB_UPLOAD_ORIGIN=http://localhost:9000 \
+  -e WEB_PRIMEUI_LICENSE \
   "$WEB_IMAGE" >/dev/null
 # Same-origin front on 127.0.0.1:4200 (never on other interfaces): /api/ to the API on the host, the rest to the
 # web container. The config travels in an env var rather than a bind mount (no Windows path translation).

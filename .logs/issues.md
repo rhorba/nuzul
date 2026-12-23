@@ -403,3 +403,9 @@
 - Tests: the diff against main is monitoring.yaml, deploy/README.md and logs only; api and web are main's (green on PR #39). validate.sh exit 0 (kubeconform 14 + 17 + 25 valid, promtool OK); alloy validate OK (v1.22.0).
 - Security: pass (no new code; both CVE fixes come from main, the image scan runs in CI)
 - Status: pass
+
+### [2026-12-23 11:34] [VERIFY] — story 6.6 step 2, PrimeUI license setting
+- Tests: web unit 889/889, e2e 11/11 locally with the key, test-config.sh passes (Alpine + Windows), lint and build clean.
+- Browser, same image: with the key no badge and no license warning on / and /search; without it the badge and warning show and the app works. No other console errors either way.
+- Security: pass — npm audit --omit=dev 0 vulns; the key is only in the git-ignored .env, not in the diff or the container logs; quotes, backslashes, spaces and newlines in it stop the container.
+- Status: pass
