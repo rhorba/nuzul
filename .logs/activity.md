@@ -1224,3 +1224,17 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-23 21:45] [EXECUTE] — push leftover local commits (user request)
 - chore/6.6-release-v1.0.0 and feature/3.3-search-query pushed as branches; log files only, no PR.
+
+### [2026-12-25 19:15] [QUICK] — Docker cleanup: unused images and build cache
+- Specialist: DevOps (skill file not loaded)
+- Understand: finish the cleanup approved 2026-12-23, after hdra confirmed its Docker work was over
+- Approach: remove images by name without force; keep hdra-api:ab-old/ab-new, local/oci-cli, tabibdemo-backend
+- Result: images 15.8 to 8.0 GB, build cache to 0; disk trimmed. Compacting docker_data.vhdx (99.3 GB, 37.8 GB used) still needs an administrator shell
+- Verify: volume and container lists identical before and after (324 volumes, 8 containers)
+
+### [2026-12-25 20:26] [QUICK] — Docker disk compacted, cleanup finished
+- Specialist: DevOps (skill file not loaded)
+- Understand: reclaim the space freed inside docker_data.vhdx
+- Approach: Optimize-VHD -Mode Full, elevated through the Windows prompt, with Docker and WSL stopped
+- Result: file 99.3 to 41.6 GB; C: free 66.4 to 127 GB
+- Verify: Docker 27.0.3 starts; 324 volumes, 8 containers and the 4 kept images present
