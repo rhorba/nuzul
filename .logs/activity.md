@@ -1218,3 +1218,6 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 - HANDOFF: DevOps → Security → Tester. Spring Boot 4.1.4, lz4-java 1.15.0, snappy-java 1.1.10.13, base image eclipse-temurin:21-jre-ubi10-minimal.
 - Chart: optional web.secretEnv for the PrimeUI key. validate.sh also covers the preprod files.
 - Not pushed, nothing applied to the server.
+
+### [2027-01-01] [SHIP] — PR #43 merged (bce8f1c), CI on main green
+- Images for bce8f1c pushed to ghcr.io (amd64 + arm64), main-only e2e passed. Next: chore/preprod-images pins the demo to them. Nothing applied to the server.

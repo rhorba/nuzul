@@ -423,3 +423,8 @@
 - Security: pass. 3 images with 0 fixable HIGH/CRITICAL (amd64), Trivy config clean, shellcheck clean.
 - Not checked: arm64, a real Let's Encrypt certificate, Argo CD sync, alert rule tests (unchanged, CI runs them).
 - Status: pass
+
+### [2027-01-01] [VERIFY] — chore/preprod-images
+- Tests: main CI green on bce8f1c, e2e included; validate.sh all manifests valid (alert rule tests not run locally, CI runs them).
+- Security: pass. The three arm64 images have 0 fixable HIGH/CRITICAL.
+- Status: pass
