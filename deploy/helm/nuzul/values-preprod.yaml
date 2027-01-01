@@ -3,7 +3,7 @@
 
 api:
   image:
-    tag: "85e69df21e18e47786afe7f50987b7e42124b24b"
+    tag: "bce8f1cb94da4cc62d2a2236157fbfaa026f3d98"
   # One replica: demo seeding must not run twice at once
   autoscaling:
     enabled: false
@@ -28,7 +28,7 @@ api:
 
 web:
   image:
-    tag: "85e69df21e18e47786afe7f50987b7e42124b24b"
+    tag: "bce8f1cb94da4cc62d2a2236157fbfaa026f3d98"
   replicas: 1
   podDisruptionBudget:
     minAvailable: 0

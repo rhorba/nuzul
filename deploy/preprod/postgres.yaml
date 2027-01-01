@@ -40,7 +40,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: ghcr.io/rhorba/nuzul-postgres:85e69df21e18e47786afe7f50987b7e42124b24b
+          image: ghcr.io/rhorba/nuzul-postgres:bce8f1cb94da4cc62d2a2236157fbfaa026f3d98
           env:
             - { name: POSTGRES_DB, value: nuzul }
             - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
