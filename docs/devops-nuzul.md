@@ -69,7 +69,8 @@ exists (`deploy/README.md`, "Backups").
 ### Time-zone data (tzdata ≥ 2026c)
 "Today" for business rules is computed in `app.time-zone` (Africa/Casablanca) from the JVM's own tzdata. Morocco has
 been on GMT all year since 2026-09-20 (IANA tzdata 2026c); a JVM with older data still applies UTC+1, so dates
-computed between 23:00 and midnight would be one day ahead. The api image uses the floating `eclipse-temurin:21-jre`
+computed between 23:00 and midnight would be one day ahead. The api image uses the floating
+`eclipse-temurin:21-jre-ubi10-minimal`
 tag, so every build picks up the current JDK patch and its tzdata; CI's Temurin 21 is current too. At startup the
 api logs its tzdata version, and `TzdataCheck` logs a WARN (it never fails startup) when Casablanca is not +00:00 in
 December 2026: on a developer machine, update the JDK; on an image, rebuild it. Tests never depend on tzdata: they

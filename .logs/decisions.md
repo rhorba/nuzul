@@ -274,3 +274,7 @@ Rationale: market data — Angular 35/53, React 21/53, gaps MongoDB 13, AWS 12, 
 
 ### [2026-12-23 09:49] [DECISION] — story 6.6: PrimeUI license key first (option 🟡)
 - User picked "Add the key first" over releasing v1.0.0 with the badge. Supersedes the 2026-12-16 "ship as is". Key: free Community License, requested by the user, in the local .env as WEB_PRIMEUI_LICENSE, never committed.
+
+### [2027-01-01] [DECISION] — public demo beside Mizan, light version (owner)
+- Owner picked the light version over the full platform: the full one installs a second cert-manager and, with Hdra, asks for more than the node's 4 CPUs. Shared: Mizan's Kafka, Keycloak, Traefik, cert-manager, otel-lgtm. Own: PostgreSQL, Elasticsearch, Redis, one API, one web.
+- Off in the demo: photo upload (no bucket), emails (no mail server), self-registration, backups.

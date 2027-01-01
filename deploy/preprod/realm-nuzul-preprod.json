@@ -1,0 +1,208 @@
+{
+  "realm": "nuzul",
+  "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "GUEST",
+        "description": "Books rooms"
+      },
+      {
+        "name": "HOTEL_ADMIN",
+        "description": "Manages own hotels (scope checked in DB)"
+      },
+      {
+        "name": "PLATFORM_ADMIN",
+        "description": "Platform operations"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "GUEST"
+  ],
+  "clients": [
+    {
+      "clientId": "nuzul-web",
+      "name": "Nuzul SPA",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://nuzul.144.24.200.83.sslip.io/*"
+      ],
+      "webOrigins": [
+        "https://nuzul.144.24.200.83.sslip.io"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://nuzul.144.24.200.83.sslip.io/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-nuzul-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "nuzul-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "nuzul-api",
+      "name": "Nuzul API (resource server)",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "guest@nuzul.demo",
+      "email": "guest@nuzul.demo",
+      "emailVerified": true,
+      "firstName": "Amina",
+      "lastName": "Guest",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__GUEST_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GUEST"
+      ]
+    },
+    {
+      "id": "5f0c3a1e-7b2d-4c8e-9a41-2d6e8b7a1f35",
+      "username": "admin@nuzul.demo",
+      "email": "admin@nuzul.demo",
+      "emailVerified": true,
+      "firstName": "Youssef",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__ADMIN_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GUEST",
+        "HOTEL_ADMIN"
+      ]
+    }
+  ],
+  "sslRequired": "external",
+  "bruteForceProtected": true,
+  "resetPasswordAllowed": false,
+  "requiredActions": [
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_EMAIL",
+      "name": "Update Email",
+      "providerId": "UPDATE_EMAIL",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "name": "Recovery Authentication Codes",
+      "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register-passwordless",
+      "name": "Webauthn Register Passwordless",
+      "providerId": "webauthn-register-passwordless",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 80,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 100,
+      "config": {}
+    }
+  ]
+}

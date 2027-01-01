@@ -56,6 +56,19 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "nuzul.name" $ctx }}
+          {{- with $web.secretEnv }}
+          env:
+            {{- range . }}
+            - name: {{ .name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secret }}
+                  key: {{ .key }}
+                  {{- if .optional }}
+                  optional: true
+                  {{- end }}
+            {{- end }}
+          {{- end }}
           # config.json is written at start and served as a static file: its presence means the app is configured
           livenessProbe:
             httpGet:

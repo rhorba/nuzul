@@ -1,0 +1,114 @@
+# One Elasticsearch node, no operator. The index is rebuilt from PostgreSQL, so losing it loses nothing.
+apiVersion: v1
+kind: Service
+metadata:
+  name: nuzul-es
+  namespace: nuzul
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: elasticsearch
+    app.kubernetes.io/instance: nuzul
+  ports:
+    - name: http
+      port: 9200
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nuzul-es
+  namespace: nuzul
+spec:
+  serviceName: nuzul-es
+  replicas: 1
+  selector:
+    matchLabels: &labels
+      app.kubernetes.io/name: elasticsearch
+      app.kubernetes.io/instance: nuzul
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Elasticsearch writes its keystore beside its settings: give it a writable copy of the image's directory
+        - name: copy-config
+          image: &image elasticsearch:9.4.8@sha256:7d23da0662fd93355ac005abaca0e128ed8ed64ed92fd80cc5b3da6d5fcdc5f7
+          command: ["sh", "-c", "cp -R /usr/share/elasticsearch/config/. /config/"]
+          resources: &small
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext: &hardened
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: config, mountPath: /config }
+      containers:
+        - name: elasticsearch
+          image: *image
+          env:
+            - { name: discovery.type, value: single-node }
+            - { name: node.store.allow_mmap, value: "false" }
+            - { name: xpack.security.enabled, value: "true" }
+            # Plain HTTP inside the cluster; the NetworkPolicy admits only the API
+            - { name: xpack.security.http.ssl.enabled, value: "false" }
+            - { name: xpack.ml.enabled, value: "false" }
+            - { name: ingest.geoip.downloader.enabled, value: "false" }
+            - { name: ES_JAVA_OPTS, value: "-Xms512m -Xmx512m" }
+            - name: ELASTIC_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: nuzul-es-elastic-user, key: elastic }
+          ports:
+            - name: http
+              containerPort: 9200
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "curl -fs -u \"elastic:$ELASTIC_PASSWORD\" 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=2s' > /dev/null"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 1280Mi }
+            limits: { memory: 1280Mi }
+          securityContext: *hardened
+          volumeMounts:
+            - { name: data, mountPath: /usr/share/elasticsearch/data }
+            - { name: config, mountPath: /usr/share/elasticsearch/config }
+            - { name: logs, mountPath: /usr/share/elasticsearch/logs }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: config
+          emptyDir: {}
+        - name: logs
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi

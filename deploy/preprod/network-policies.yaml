@@ -1,0 +1,75 @@
+# Nuzul's own stores accept only the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nuzul-stores
+  namespace: nuzul
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/instance: nuzul }
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [postgres, elasticsearch] }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: nuzul }
+      ports:
+        - port: 5432
+        - port: 9200
+---
+# The rest opens Mizan's shared services to the Nuzul API only. NetworkPolicies add up, so these sit beside the
+# ones in the mizan-v2 repository (deploy/base/network-policies.yaml) and nothing changes there.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka-from-nuzul
+  namespace: platform
+spec:
+  podSelector:
+    matchLabels: { app: kafka }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: nuzul }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: nuzul }
+      ports:
+        - port: 9092
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-from-nuzul
+  namespace: platform
+spec:
+  podSelector:
+    matchLabels: { app: keycloak }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: nuzul }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: nuzul }
+      ports:
+        - port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: otel-lgtm-from-nuzul
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels: { app: otel-lgtm }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: nuzul }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: nuzul }
+      ports:
+        - port: 4318

@@ -1,0 +1,18 @@
+# Nuzul's data services on the shared preprod node (README.md). redis.yaml is the production one, so the build needs
+# --load-restrictor LoadRestrictionsNone, which the node's Argo CD already sets.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - elasticsearch.yaml
+  - ../platform/redis.yaml
+  - network-policies.yaml
+  - auth-route.yaml
+configMapGenerator:
+  - name: nuzul-pg-init
+    namespace: nuzul
+    files:
+      - pg-init.sh
+    options:
+      disableNameSuffixHash: true

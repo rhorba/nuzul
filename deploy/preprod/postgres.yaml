@@ -1,0 +1,101 @@
+# Nuzul's own PostgreSQL (the project image: pg_partman). One instance, no operator. Not backed up: demo data only,
+# and the demo hotels are recreated by the API at startup.
+apiVersion: v1
+kind: Service
+metadata:
+  name: nuzul-pg
+  namespace: nuzul
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/instance: nuzul
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nuzul-pg
+  namespace: nuzul
+spec:
+  serviceName: nuzul-pg
+  replicas: 1
+  selector:
+    matchLabels: &labels
+      app.kubernetes.io/name: postgres
+      app.kubernetes.io/instance: nuzul
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: ghcr.io/rhorba/nuzul-postgres:85e69df21e18e47786afe7f50987b7e42124b24b
+          env:
+            - { name: POSTGRES_DB, value: nuzul }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: nuzul-pg-superuser, key: password }
+            - name: NUZUL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: nuzul-pg-app, key: password }
+          ports:
+            - name: postgres
+              containerPort: 5432
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "nuzul", "-d", "nuzul"]
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "nuzul", "-d", "nuzul"]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "nuzul", "-d", "nuzul"]
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: init
+          configMap:
+            name: nuzul-pg-init
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi

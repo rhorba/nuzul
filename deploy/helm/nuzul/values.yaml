@@ -135,6 +135,12 @@ web:
     # Story 5.3: photos are shown from the CDN (img-src) and uploaded straight to the S3 bucket (connect-src)
     WEB_PHOTO_ORIGIN: https://photos.nuzul.example
     WEB_UPLOAD_ORIGIN: https://nuzul-photos-example.s3.eu-west-3.amazonaws.com
+  # Story 6.6: the PrimeUI license key. Visitors can read it in /config.json, but it stays out of git.
+  secretEnv:
+    - name: WEB_PRIMEUI_LICENSE
+      secret: nuzul-primeui
+      key: license
+      optional: true
 
 ingress:
   enabled: true

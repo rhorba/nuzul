@@ -1,0 +1,21 @@
+# Sign-in for the nuzul realm on the shared Keycloak. Mizan's own route serves /realms/mizan/ and /resources/ on this
+# host. Only the sign-in paths are public: no account console, so nobody can change the shared demo accounts.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: auth-nuzul
+  namespace: platform
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: >-
+        Host(`auth.144.24.200.83.sslip.io`) && (PathPrefix(`/realms/nuzul/protocol/`)
+        || PathPrefix(`/realms/nuzul/login-actions/`) || PathPrefix(`/realms/nuzul/.well-known/`))
+      kind: Rule
+      middlewares:
+        - name: security-headers
+      services:
+        - name: keycloak
+          port: 8080
+  tls:
+    secretName: auth-tls
