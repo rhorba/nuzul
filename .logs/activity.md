@@ -1213,3 +1213,8 @@ Context: Balanced plan confirmed. Need: B1 harness. Constraints: local only, rea
 
 ### [2026-12-23 21:12] [EXECUTE] — story 6.6 step 5, v1.0.0 released
 - Annotated tag v1.0.0 on e86e8ef, GitHub release https://github.com/rhorba/nuzul/releases/tag/v1.0.0 (latest, not a pre-release) with 10 videos. Story 6.6 marked done; docs PR follows, merge is the user's call.
+
+### [2027-01-01] [EXECUTE] — feature/light-preprod: deploy/preprod, values-preprod.yaml, CVE fixes
+- HANDOFF: DevOps → Security → Tester. Spring Boot 4.1.4, lz4-java 1.15.0, snappy-java 1.1.10.13, base image eclipse-temurin:21-jre-ubi10-minimal.
+- Chart: optional web.secretEnv for the PrimeUI key. validate.sh also covers the preprod files.
+- Not pushed, nothing applied to the server.

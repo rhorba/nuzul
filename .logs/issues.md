@@ -414,3 +414,12 @@
 - Tests: main CI run 51331053081 on this commit, 6/6 jobs green incl. e2e; e2e 11/11 locally while recording. No api or web changes since. No tests rerun for the tag itself.
 - Security: pass — npm audit --omit=dev 0 vulns (rerun now); Trivy image scan and Checkov green in the same CI run.
 - Status: pass
+
+### [2027-01-01] [VERIFY] — feature/light-preprod
+- Tests: API 671 unit + 421 integration passed, 0 failed. Web code unchanged, unit tests not rerun (CI will).
+- Cluster: throwaway k3s v1.37.1 (amd64) with Mizan's real Kafka, Keycloak, PostgreSQL and NetworkPolicies. setup.sh twice, all pods ready, 60 demo hotels, restart of API and database without loss. Only the API reaches the shared services; it cannot reach Mizan's database.
+- Browser: smoke, book, cancel, sold-out, admin, calendar passed, email checks stubbed. book failed once on the cold first run (city list closed), then passed 5 of 5. Not run: photos (no bucket), expired (needs a 1-minute hold).
+- Found and fixed: the shared guest could change its own password through kc_action; the realm now disables every required action.
+- Security: pass. 3 images with 0 fixable HIGH/CRITICAL (amd64), Trivy config clean, shellcheck clean.
+- Not checked: arm64, a real Let's Encrypt certificate, Argo CD sync, alert rule tests (unchanged, CI runs them).
+- Status: pass

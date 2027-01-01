@@ -9,6 +9,7 @@ Story 6.1. Everything here is checked offline in CI (job `deploy`); nothing has 
 | `argocd/` | `root.yaml` (app of apps) and the Applications in `apps/`, operators included | applied once by hand |
 | `postgres/`, `keycloak/` | The Postgres image (compose, Testcontainers, GHCR) and the local realm | not in the cluster as is |
 | `observability/` | promtool unit tests of the alerts; the local Prometheus and dashboard provisioning (compose `lgtm`) | CI and local |
+| `preprod/` | The public demo on the node Mizan already uses: shares its Kafka and Keycloak ([README](preprod/README.md)) | Argo CD, automated |
 | `validate.sh` | `helm lint` + `helm template \| kubeconform -strict` with CRD schemas, `promtool` check + test of the alerts | CI and local |
 
 ## Install order

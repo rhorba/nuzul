@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nuzul
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# HSTS, like Mizan's routes; referenced by the Ingress annotation in ../helm/nuzul/values-preprod.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  namespace: nuzul
+spec:
+  headers:
+    stsSeconds: 31536000

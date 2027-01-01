@@ -1,0 +1,46 @@
+# The public demo, on the same node as Mizan (deploy/preprod): one replica of each, and Mizan's Kafka, Keycloak,
+# Traefik, cert-manager and otel-lgtm. Both image tags are a commit SHA that CI pushed from main.
+
+api:
+  image:
+    tag: "85e69df21e18e47786afe7f50987b7e42124b24b"
+  # One replica: demo seeding must not run twice at once
+  autoscaling:
+    enabled: false
+  replicas: 1
+  podDisruptionBudget:
+    minAvailable: 0
+  env:
+    DB_URL: jdbc:postgresql://nuzul-pg:5432/nuzul
+    ES_URL: http://nuzul-es:9200
+    KAFKA_BOOTSTRAP: kafka.platform.svc.cluster.local:9092
+    # Tokens carry the public issuer; the signing keys are read inside the cluster
+    OIDC_ISSUER_URI: https://auth.144.24.200.83.sslip.io/realms/nuzul
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak.platform.svc.cluster.local:8080/realms/nuzul/protocol/openid-connect/certs
+    APP_SEED_ENABLED: "true"
+    # No mail server: bookings work, their emails stay unsent
+    APP_NOTIFICATION_SENDER_ENABLED: "false"
+    SMTP_HOST: localhost
+    # No photo bucket: photo upload does not work here
+    S3_ENDPOINT: http://localhost:9
+    CDN_BASE_URL: https://nuzul.144.24.200.83.sslip.io
+    MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://otel-lgtm.observability.svc.cluster.local:4318/v1/traces
+
+web:
+  image:
+    tag: "85e69df21e18e47786afe7f50987b7e42124b24b"
+  replicas: 1
+  podDisruptionBudget:
+    minAvailable: 0
+  env:
+    WEB_OIDC_ISSUER: https://auth.144.24.200.83.sslip.io/realms/nuzul
+    WEB_PHOTO_ORIGIN: ""
+    WEB_UPLOAD_ORIGIN: ""
+
+ingress:
+  host: nuzul.144.24.200.83.sslip.io
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # HTTPS only: Mizan's catch-all route redirects plain HTTP
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: nuzul-security-headers@kubernetescrd

@@ -1,0 +1,46 @@
+# Applied once by hand (README.md). The data application never prunes: a file removed from git deletes no database.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nuzul-preprod-data
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhorba/nuzul.git
+    targetRevision: main
+    path: deploy/preprod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nuzul
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nuzul-preprod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhorba/nuzul.git
+    targetRevision: main
+    path: deploy/helm/nuzul
+    helm:
+      releaseName: nuzul
+      valueFiles:
+        - values-preprod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nuzul
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
